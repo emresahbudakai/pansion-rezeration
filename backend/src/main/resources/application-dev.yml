@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/pansiyon
+    username: pansiyon
+    password: pansiyon
+app:
+  jwt:
+    secret: dev-only-secret-change-me-0123456789abcdef
