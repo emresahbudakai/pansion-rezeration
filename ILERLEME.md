@@ -1,0 +1,98 @@
+# İlerleme
+
+Son güncelleme: 2026-12-03
+
+## Şu anki aşama
+
+Tasarım bitti, kodlama başlıyor.
+
+## Yapılanlar
+
+- Soru-cevap tamamlandı. Spec yazıldı, bağımsız incelemeden geçti, kullanıcı onayladı (2026-12-03): `docs/superpowers/specs/2026-12-03-pansiyon-rezervasyon-design.md`
+- Plan 1 (backend temeli, 11 task) yazıldı: `docs/superpowers/plans/2026-12-03-plan-1-backend-temeli.md`
+
+## Plan serisi (Aşama 1)
+
+1 Backend temeli → 2 Rezervasyon çekirdeği → 3 Zamanlayıcı ve bildirimler → 4 Mobil temel → 5 Mobil rezervasyon ekranları → 6 Canlıya çıkış. Her plan, bir önceki planın kodu bittikten sonra yazılır.
+
+Uygulama yöntemi: Subagent-driven (`superpowers:subagent-driven-development`).
+
+## Alınan kararlar
+
+**Ürün**
+- Genel bir ürün, sadece babaya özel değil. İleride App Store ve Google Play'e çıkılabilir. İlk ve en önemli kullanıcı baba.
+- Rezervasyonlar sadece telefonla geliyor (Booking vb. entegrasyon yok).
+- İlk açılışta kullanıcı pansiyonunu oluşturur: pansiyon adı, odalar (numara + yatak sayısı, örn. 2 ya da 3 yataklı). Her pansiyonun verisi kendine ait.
+- Ekip: sahip çalışan ekleyebilir. Yetkiler: "ekleyip düzenleyebilir" ve "sadece görüntüler". (Tahmin, onaylanmadı: davet kodu/linki ile katılım.)
+- En kritik an: müşteri telefondayken hangi oda hangi tarihlerde boş, birkaç saniyede görülmeli → doluluk görünümü.
+- Rezervasyon alanları: oda, geliş tarihi, çıkış tarihi / gece sayısı, misafir adı, not ("Konyalı"), telefon, kişi sayısı.
+- Kapora/ödeme takibi: pansiyon ayarlarından açılıp kapanan seçenek. Açıksa "kapora alındı mı, ne kadar" alanları görünür.
+- Bildirimler: ayarlardan seçilen saatlerde. Sabah: bugün gelecekler. Akşam: yarın çıkacak odalar.
+- Giriş: Google ile giriş ve Apple ile giriş. E-posta/SMS şimdilik yok (SMS ücretli).
+
+**Teknoloji**
+- Mobil: React Native + Expo (TypeScript). Neden: tek kod iki platform, kullanıcı Windows'ta, iOS derlemesi EAS ile bulutta.
+- Backend: Spring Boot (Java) + PostgreSQL. Neden: kullanıcının bildiği alan.
+- Maliyet hedefi: mümkün olan her şey ücretsiz.
+  - Sunucu adayı: Oracle Cloud Always Free sanal makine (Java + Postgres aynı makinede). Render gibi uyuyan ücretsiz servisler uygun değil, saatli bildirim gönderemez.
+  - Bildirim: Expo push servisi (ücretsiz).
+  - Kaçınılmaz ücretler (sadece mağazaya çıkarken): Apple Developer yıllık 99 $, Google Play tek seferlik 25 $.
+
+- Teknik sürümler: Java 25, Spring Boot 4, Maven. Mobil: Expo'nun en güncel SDK'sı, Expo Router, TanStack Query, i18next. Backend: Spring Data JPA, Flyway, JUnit + Testcontainers. Kendi JWT'miz (Google/Apple kimlik belgesi backend'de doğrulanır). Dakikalık zamanlayıcı ile bildirimler (Expo push). OpenAPI → mobilde otomatik TypeScript istemcisi. GitHub + GitHub Actions.
+- Geliştirme ortamı: Windows, yerelde Docker ile Postgres. Sunucu canlıya çıkarken (Oracle Cloud ücretsiz; kart doğrulaması gerekir, ARM makineler bazen dolu).
+- Test cihazları: Baba Android → EAS ile APK (ücretsiz, Play hesabı gerekmez). Kullanıcı iPhone → başta Expo Go; gerektiğinde arkadaşın Apple geliştirici ekibine üye olarak TestFlight. (Claude'un kararı) Sadece geliştirme ortamında "test girişi" olacak, canlıda yok.
+- Mağazalara çıkış kullanıcının kendi hesaplarıyla: Apple Developer (99 $/yıl), Google Play (tek seferlik 25 $). Arkadaşın hesapları yalnızca test için. Sebep: satıcı adı, kontrol, "Apple ile giriş" kimliklerinin ekibe bağlı olması.
+- Google Play yeni kişisel hesap kuralı: herkese açmadan önce en az 12 test kullanıcısı 14 gün kapalı test (aile, arkadaşlar, diğer pansiyon sahipleri).
+
+**Araçlar**
+- Kurulu skill'ler: superpowers, expo (resmi), vercel-react-native-skills, supabase-postgres-best-practices (`~/.claude/skills/` altına elle kopyalandı, otomatik güncellenmez).
+- Güncel dokümantasyon için Context7 kullanılıyor.
+
+**Ürün (2026-12-03 eklenenler)**
+- İnternet yokken uygulama çalışmayabilir: sadece çevrimiçi. İnternet yoksa net bir "bağlantı yok" mesajı gösterilir.
+- Tekrar gelen misafir: misafir pansiyon içinde telefon numarasıyla benzersiz bir kayıt. Formda önce telefon girilir; numara kayıtlıysa ad ve not otomatik dolar, geçmiş konaklamaları görünür. Telefonlar tek biçime çevrilerek saklanır (0532…, +90532… aynı numara sayılır).
+- Doluluk ekranı iki görünümlü: tablo (odalar × günler, aşağı kaydırılır) ve arama (tarih + kişi sayısı → uygun odalar listesi). Sağ üstteki düğmeyle geçilir, son kullanılan görünüm hatırlanır.
+- Rezervasyon durumları: Bekleniyor (gri), Geldi (yeşil + ✓, "Geldi" düğmesiyle), Çıktı (soluk, kesikli), geliş günü geçmiş ama işaretlenmemiş (turuncu + ⚠; dokununca "Geldi" ya da "Gelmedi / iptal"). Durum yalnızca renge bırakılmaz, her zaman işaret de olur (renk körlüğü).
+- "Ödeme alındı" işareti durumdan ayrı, tutar yok, her zaman açık. Ödenmemişlerde ₺ işareti. Kapora ayarı aynı kalıyor (açıksa "alındı mı, ne kadar").
+- Akşam bildiriminden sonra, yarın çıkacaklar arasında ödemesi alınmamış oda varsa tek bir ek bildirim ("Ücret alınmadı: 102, 105"). Yoksa bildirim gitmez.
+- Bildirime dokununca popup değil, Bugün sekmesinin ilgili bölümü açılır. Sabah → "Bugün gelecekler" ("Geldi" düğmeleriyle). Akşam ve ücret → "Yarın çıkacaklar" (ödenmemişler üstte, "Ödeme alındı" düğmesiyle).
+- Bildirimler herkese kişisel açma/kapama ayarıyla gider. Varsayılan: sahip ve düzenleyenlerde açık, görüntüleyenlerde kapalı. Bildirim saatleri pansiyon geneli, sahip belirler.
+- Rezervasyon detay sayfası: Uzat (+1 gece ya da yeni çıkış tarihi), Düzenle (tarih, oda, kişi, telefon, not), İptal et (onay + birkaç saniye "Geri al"). Her değişiklikte boşluk kontrolü; çakışmada engel olan rezervasyon ve boş odalar gösterilir.
+- İptal silme değildir: tablodan kalkar, oda boşa çıkar, misafir geçmişinde "iptal" olarak kalır.
+- (Claude'un kararı) Oda değişikliği bütün rezervasyonu taşır, kalış bölünmez.
+- Detayda "Son değişiklik: kim, ne zaman" görünür. Görüntüleyenler düzenleme düğmelerini görmez. Tabloda sürükle-bırak yok.
+- İlk kurulum soru soran bir akış: pansiyon adı + konum (saat dilimi) → grup (kat/blok, adı serbest) ve numara aralığı. Odalar yazarken aynı ekranda canlı belirir. "Çoğunlukla kaç yataklı?" → "Hepsi öyle mi?" → farklıysa "Hangileri X yataklı? Dokunarak seç" → "Başka yatak sayısı var mı?" döngüsü. Her yatak sayısı girilebilir (4+ → sayı seçici).
+- "Tek oda ekle" ikinci yol olarak kalır (adı serbest: "Bahçe evi", "A3").
+- Doluluk tablosunda odalar grup başlıklarıyla ayrılır; grup yoksa tek liste.
+- Kurulumdan sonra ayarlardan oda ekleme, düzenleme, arşivleme her zaman yapılabilir.
+- Babanın pansiyonu: 1. kat 101–110, 2. kat 201–211 (toplam 21). 211 resepsiyonun üstünde, 5 yataklı. Diğer yatak sayıları kurulumda girilecek.
+- Başarı: baba defteri bırakıp sadece uygulamayı kullanıyor. Başarısızlık: uygulama defterden yavaş ya da zahmetli.
+- Her şey sonradan düzenlenebilir: pansiyon (ad, konum, bildirim saatleri, kapora ayarı), gruplar (ad, sıra, yeni grup, örn. 3. kat), odalar (numara/ad, yatak, grup, arşiv), misafirler (ad, telefon, not; geçmiş konaklamalar görünür), rezervasyonlar, ekip (yetki değiştirme, çıkarma).
+- (Claude'un kararı) Güvenlik kuralları: yatak sayısı mevcut rezervasyondaki kişi sayısının altına düşerse uyarı; gelecekte rezervasyonu olan oda arşivlenemez (önce taşınır); telefon başka misafirde kayıtlıysa birleştirme sorulur.
+- İlk sürüme ek özellikler: telefona dokununca arama/WhatsApp; "Paylaş" ile hazır onay mesajı (pansiyon adı, tarihler, gece, oda(lar), kişi, konum linki; kalıp sabit) baba tarafından elle gönderilir; ad/telefonla hızlı misafir arama; sistem yazı boyutu ve karanlık/aydınlık temaya uyum.
+- Pansiyon ayarlarında "Konum linki" (Google Maps paylaşım linki yapıştırılır, uygulamada harita yok).
+- Birden fazla oda: tek irtibat kişisi, birden fazla oda; tarihler varsayılan olarak ortak, kişi sayısı oda başına. Sonradan her oda ayrı düzenlenebilir. İptalde "sadece bu oda mı, bütün grup mu?" sorulur.
+- Opsiyon: "Opsiyonlu" durum + bitiş zamanı (varsayılan yarın 18:00). Tabloda çizgili + saat işareti. Süre dolunca bildirim ("son durum ne?") → Kesinleştir / Süreyi uzat / Boşalt. Kendiliğinden boşalmaz. Opsiyonlu odaya kayıt girilirse uyarı, onaylanırsa opsiyon iptal olur. Opsiyonlar da çift rezervasyon kontrolüne dahil.
+- İlk sürüme girmeyecekler (sonra): oda fiyatları/tutar hesabı, raporlar, Booking vb. bağlantı ve online rezervasyon, internetsiz çalışma, Türkçe dışı dil (yapı hazır), e-posta/SMS girişi, web paneli, misafire otomatik mesaj.
+- Çalışan daveti: Claude'un kararı → pansiyon sahibi 6 haneli davet kodu üretir, WhatsApp vb. ile paylaşır; çalışan girişten sonra kodu yazıp katılır. Kodun süresi dolar. (Link sonra eklenebilir.)
+
+## Temel teknik kararlar (kullanıcı onayladı, 2026-12-03)
+
+Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
+- Çok işletmeli yapı: her kayıt bir pansiyona bağlı. Kullanıcı ile pansiyon arasında üyelik tablosu (rol: sahip / düzenleyen / görüntüleyen). Aynı kişi birden fazla pansiyonda olabilir.
+- Çift rezervasyonu veritabanı engeller (Postgres tarih aralığı exclusion constraint). İki kişi aynı anda aynı odayı giremez.
+- Tarihler saat değil gün olarak tutulur (geliş/çıkış günü). Pansiyonun saat dilimi kaydedilir, bildirimler ona göre gönderilir.
+- Para kuruş cinsinden tam sayı + para birimi.
+- Rezervasyonun durumu: onaylı / iptal / giriş yaptı / çıkış yaptı. Silme yerine iptal, geçmiş kaybolmaz.
+- Kim neyi ne zaman değiştirdi kaydı (çalışanlar olduğu için).
+- Oda silinmez, arşivlenir (geçmiş rezervasyonlar bozulmasın).
+- Tüm metinler çeviri dosyasından gelir (şimdilik sadece Türkçe, sonra dil eklemek ucuz olur).
+- Uygulamada "minimum sürüm" kontrolü (eski sürümü zorla güncelletebilmek için).
+- Günlük otomatik veritabanı yedeği (ücretsiz depolamaya).
+- Mağaza zorunlulukları: hesap silme, gizlilik politikası, KVKK (misafir adı ve telefonu kişisel veri).
+- Tek git deposu: `mobile/`, `backend/`, `docs/`.
+
+## Sıradaki adımlar
+
+1. Yeni sohbette Plan 1'i subagent-driven ile uygula (Task 1'den başla).
+2. Plan 1 bitince Plan 2'yi yaz.
