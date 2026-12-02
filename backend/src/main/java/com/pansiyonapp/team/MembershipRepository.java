@@ -1,6 +1,7 @@
 package com.pansiyonapp.team;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,4 +21,12 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
             order by m.createdAt, m.id
             """)
     List<MembershipView> findViewsByUserId(UUID userId);
+
+    /** The user's membership in the pension, only if the pension is not soft-deleted; one query. */
+    @Query("""
+            select m from Membership m, Pension p
+            where p.id = m.pensionId and m.pensionId = :pensionId and m.userId = :userId
+              and p.deletedAt is null
+            """)
+    Optional<Membership> findActive(UUID pensionId, UUID userId);
 }
