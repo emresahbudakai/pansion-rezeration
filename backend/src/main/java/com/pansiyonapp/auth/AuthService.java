@@ -35,8 +35,16 @@ public class AuthService {
         ExternalIdentityVerifier verifier = verifiers.stream()
                 .filter(v -> v.provider() == provider).findFirst()
                 .orElseThrow(() -> new ApiException(400, "PROVIDER_NOT_SUPPORTED"));
-        VerifiedIdentity id = verifier.verify(idToken);
+        return loginVerified(verifier.verify(idToken));
+    }
 
+    /** Dev-profile test login; only DevLoginController calls this. */
+    @Transactional
+    public TokenPair loginDev(String email, String name) {
+        return loginVerified(new VerifiedIdentity(Provider.DEV, email, email, name));
+    }
+
+    private TokenPair loginVerified(VerifiedIdentity id) {
         UUID userId = identities.findByProviderAndProviderSubject(id.provider(), id.subject())
                 .map(AuthIdentity::getUserId)
                 .orElseGet(() -> createUser(id));
