@@ -1,0 +1,141 @@
+package com.pansiyonapp.schema;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.pansiyonapp.IntegrationTest;
+import com.pansiyonapp.testsupport.TestDb;
+
+class SchemaConstraintsTest extends IntegrationTest {
+
+    private static final String SQLSTATE_EXCLUSION = "23P01";
+    private static final String SQLSTATE_CHECK = "23514";
+    private static final String SQLSTATE_UNIQUE = "23505";
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    TestDb db;
+    UUID pensionId;
+    UUID roomId;
+    UUID bookingId;
+
+    @BeforeEach
+    void setUp() {
+        db = new TestDb(jdbc);
+        pensionId = db.insertPension();
+        roomId = db.insertRoom(pensionId, "A1");
+        bookingId = db.insertBooking(pensionId);
+    }
+
+    private static LocalDate dec(int day) {
+        return LocalDate.of(2026, 12, day);
+    }
+
+    private UUID stay(UUID room, int in, int out, String status) {
+        return db.insertStay(pensionId, bookingId, room, dec(in), dec(out), status, null);
+    }
+
+    private static String sqlState(Runnable insert) {
+        try {
+            insert.run();
+        } catch (DataAccessException e) {
+            Throwable root = e.getMostSpecificCause();
+            if (root instanceof SQLException sql) {
+                return sql.getSQLState();
+            }
+            throw e;
+        }
+        return null;
+    }
+
+    @Test
+    void overlappingStaysInSameRoomRejected() {
+        stay(roomId, 5, 8, "CONFIRMED");
+        assertThat(sqlState(() -> stay(roomId, 7, 9, "CONFIRMED"))).isEqualTo(SQLSTATE_EXCLUSION);
+    }
+
+    @Test
+    void checkoutDayCanBeNextCheckinDay() {
+        stay(roomId, 5, 8, "CONFIRMED");
+        assertThatCode(() -> stay(roomId, 8, 10, "CONFIRMED")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void cancelledStayDoesNotBlock() {
+        stay(roomId, 5, 8, "CANCELLED");
+        assertThatCode(() -> stay(roomId, 5, 8, "CONFIRMED")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void expiredOptionStillBlocks() {
+        db.insertStay(pensionId, bookingId, roomId, dec(5), dec(8), "OPTION",
+                Instant.now().minus(1, ChronoUnit.DAYS));
+        assertThat(sqlState(() -> stay(roomId, 6, 7, "CONFIRMED"))).isEqualTo(SQLSTATE_EXCLUSION);
+    }
+
+    @Test
+    void differentRoomsSameDatesAllowed() {
+        UUID other = db.insertRoom(pensionId, "A2");
+        stay(roomId, 5, 8, "CONFIRMED");
+        assertThatCode(() -> stay(other, 5, 8, "CONFIRMED")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void checkoutMustBeAfterCheckin() {
+        assertThat(sqlState(() -> stay(roomId, 8, 8, "CONFIRMED"))).isEqualTo(SQLSTATE_CHECK);
+    }
+
+    @Test
+    void optionRequiresExpiry() {
+        assertThat(sqlState(() -> stay(roomId, 5, 8, "OPTION"))).isEqualTo(SQLSTATE_CHECK);
+    }
+
+    @Test
+    void guestCountMustBePositive() {
+        String state = sqlState(() -> jdbc.update("""
+                insert into stay (pension_id, booking_id, room_id, check_in, check_out, guest_count, status, updated_by)
+                values (?, ?, ?, ?, ?, 0, 'CONFIRMED', ?)
+                """, pensionId, bookingId, roomId, java.sql.Date.valueOf(dec(5)), java.sql.Date.valueOf(dec(8)),
+                db.insertUser()));
+        assertThat(state).isEqualTo(SQLSTATE_CHECK);
+    }
+
+    @Test
+    void roomNameUniquePerPensionCaseInsensitive() {
+        db.insertRoom(pensionId, "A3");
+        assertThat(sqlState(() -> db.insertRoom(pensionId, "a3"))).isEqualTo(SQLSTATE_UNIQUE);
+        assertThatCode(() -> db.insertRoom(db.insertPension(), "A3")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void guestPhoneUniquePerPension() {
+        db.insertGuest(pensionId, "Ali", "+905551110000");
+        assertThat(sqlState(() -> db.insertGuest(pensionId, "Veli", "+905551110000"))).isEqualTo(SQLSTATE_UNIQUE);
+        assertThatCode(() -> db.insertGuest(db.insertPension(), "Veli", "+905551110000"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void onlyOneDefaultGroupPerPension() {
+        // insertRoom already created the pension's default group
+        assertThat(sqlState(() -> jdbc.update(
+                "insert into room_group (pension_id, name, is_default) values (?, 'Ikinci', true)", pensionId)))
+                .isEqualTo(SQLSTATE_UNIQUE);
+        assertThatCode(() -> jdbc.update(
+                "insert into room_group (pension_id, name, is_default) values (?, 'Ek', false)", pensionId))
+                .doesNotThrowAnyException();
+    }
+}
