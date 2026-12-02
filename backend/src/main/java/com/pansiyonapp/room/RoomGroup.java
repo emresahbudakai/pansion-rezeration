@@ -59,6 +59,14 @@ public class RoomGroup {
         return sortOrder;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
     public boolean isDefault() {
         return isDefault;
     }
