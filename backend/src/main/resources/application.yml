@@ -6,4 +6,7 @@ spring:
 app:
   jwt:
     secret: ${JWT_SECRET}
+  google:
+    # comma-separated: Android, iOS and web client IDs
+    client-ids: ${GOOGLE_CLIENT_IDS:}
   min-supported-version: 1.0.0

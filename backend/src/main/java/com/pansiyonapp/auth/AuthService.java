@@ -1,0 +1,59 @@
+package com.pansiyonapp.auth;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.pansiyonapp.common.ApiException;
+import com.pansiyonapp.user.AppUser;
+import com.pansiyonapp.user.AppUserRepository;
+
+@Service
+public class AuthService {
+
+    private final List<ExternalIdentityVerifier> verifiers;
+    private final AuthIdentityRepository identities;
+    private final AppUserRepository users;
+    private final TokenService tokens;
+    private final Clock clock;
+
+    public AuthService(List<ExternalIdentityVerifier> verifiers, AuthIdentityRepository identities,
+            AppUserRepository users, TokenService tokens, Clock clock) {
+        this.verifiers = verifiers;
+        this.identities = identities;
+        this.users = users;
+        this.tokens = tokens;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public TokenPair login(Provider provider, String idToken) {
+        ExternalIdentityVerifier verifier = verifiers.stream()
+                .filter(v -> v.provider() == provider).findFirst()
+                .orElseThrow(() -> new ApiException(400, "PROVIDER_NOT_SUPPORTED"));
+        VerifiedIdentity id = verifier.verify(idToken);
+
+        UUID userId = identities.findByProviderAndProviderSubject(id.provider(), id.subject())
+                .map(AuthIdentity::getUserId)
+                .orElseGet(() -> createUser(id));
+        AppUser user = users.findById(userId).orElseThrow();
+        if (user.getDeletedAt() != null) {
+            throw new ApiException(409, "ACCOUNT_PENDING_DELETION");
+        }
+        return tokens.issue(userId);
+    }
+
+    private UUID createUser(VerifiedIdentity id) {
+        Instant now = clock.instant();
+        // app_user.name is NOT NULL; Google may omit name.
+        String name = id.name() != null && !id.name().isBlank() ? id.name()
+                : id.email() != null ? id.email() : "";
+        UUID userId = users.save(new AppUser(name, id.email(), now)).getId();
+        identities.save(new AuthIdentity(userId, id.provider(), id.subject(), now));
+        return userId;
+    }
+}
