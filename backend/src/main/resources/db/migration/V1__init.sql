@@ -155,7 +155,9 @@ create table stay (
         room_id with =, daterange(check_in, check_out, '[)') with &&
     ) where (status <> 'CANCELLED')
 );
--- stay.room_id is covered by the exclusion constraint's gist index (room_id is its leading column).
+-- The exclusion constraint's gist index is partial (excludes CANCELLED), so it cannot serve room_id lookups;
+-- this btree covers the FK and "stays of a room" queries.
+create index stay_room_id_check_in_idx on stay (room_id, check_in);
 create index stay_pension_id_check_in_idx on stay (pension_id, check_in);
 create index stay_booking_id_idx on stay (booking_id);
 create index stay_updated_by_idx on stay (updated_by);
