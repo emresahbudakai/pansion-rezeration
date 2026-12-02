@@ -9,35 +9,12 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import com.pansiyonapp.IntegrationTest;
-import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.testsupport.TestDb;
 
-@Import(SecuredEndpointTest.TestEndpoints.class)
 class SecuredEndpointTest extends IntegrationTest {
-
-    @TestConfiguration
-    static class TestEndpoints {
-        @Bean
-        WhoAmI whoAmI() {
-            return new WhoAmI();
-        }
-    }
-
-    @RestController
-    static class WhoAmI {
-        @GetMapping("/api/test/whoami")
-        String whoami() {
-            return CurrentUser.id().toString();
-        }
-    }
 
     @Autowired TokenService tokens;
     @Autowired JdbcTemplate jdbc;
@@ -69,7 +46,7 @@ class SecuredEndpointTest extends IntegrationTest {
 
     @Test
     void otherAuthPathsArePublic() throws Exception {
-        // no handler yet -> 404, but not 401: security let it through
-        mvc.perform(post("/api/auth/google")).andExpect(status().isNotFound());
+        // no handler -> 404, but not 401: security let it through
+        mvc.perform(post("/api/auth/nonexistent")).andExpect(status().isNotFound());
     }
 }

@@ -7,8 +7,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 /**
- * Settable clock for tests. Override the app clock with a nested
- * {@code @TestConfiguration} exposing {@code @Bean @Primary MutableClock}.
+ * Settable clock for tests. Registered as the @Primary clock in IntegrationTest.SharedConfig
  * Starts at the real current time so JWT validation (which uses the system clock) is unaffected.
  */
 public class MutableClock extends Clock {

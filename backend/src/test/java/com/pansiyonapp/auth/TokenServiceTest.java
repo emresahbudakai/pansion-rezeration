@@ -8,32 +8,16 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.pansiyonapp.IntegrationTest;
 import com.pansiyonapp.common.ApiException;
-import com.pansiyonapp.testsupport.MutableClock;
 import com.pansiyonapp.testsupport.TestDb;
-
-@Import(TokenServiceTest.ClockConfig.class)
 class TokenServiceTest extends IntegrationTest {
 
-    @TestConfiguration
-    static class ClockConfig {
-        @Bean
-        @Primary
-        MutableClock testClock() {
-            return new MutableClock();
-        }
-    }
 
     @Autowired TokenService tokens;
     @Autowired JdbcTemplate jdbc;
-    @Autowired MutableClock clock;
 
     private UUID newUser() {
         return new TestDb(jdbc).insertUser();
