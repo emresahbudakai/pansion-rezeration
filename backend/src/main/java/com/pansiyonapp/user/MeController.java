@@ -1,0 +1,37 @@
+package com.pansiyonapp.user;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.pansiyonapp.common.CurrentUser;
+import com.pansiyonapp.team.MembershipRepository;
+import com.pansiyonapp.team.MembershipRepository.MembershipView;
+
+@RestController
+@RequestMapping("/api/me")
+public class MeController {
+
+    record MeDto(UUID id, String name, String email, List<MembershipView> memberships) {
+    }
+
+    private final AppUserRepository users;
+    private final MembershipRepository memberships;
+
+    public MeController(AppUserRepository users, MembershipRepository memberships) {
+        this.users = users;
+        this.memberships = memberships;
+    }
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    MeDto me() {
+        UUID id = CurrentUser.id();
+        AppUser user = users.findById(id).orElseThrow();
+        return new MeDto(user.getId(), user.getName(), user.getEmail(), memberships.findViewsByUserId(id));
+    }
+}

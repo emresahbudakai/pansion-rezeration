@@ -12,16 +12,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.pansiyonapp.IntegrationTest;
 import com.pansiyonapp.common.ApiException;
-import com.pansiyonapp.testsupport.TestDb;
 class TokenServiceTest extends IntegrationTest {
 
 
     @Autowired TokenService tokens;
     @Autowired JdbcTemplate jdbc;
-
-    private UUID newUser() {
-        return new TestDb(jdbc).insertUser();
-    }
 
     private void assertCode(Runnable call, String code) {
         assertThatThrownBy(call::run)

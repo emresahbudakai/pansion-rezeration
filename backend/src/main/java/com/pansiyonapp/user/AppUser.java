@@ -44,6 +44,14 @@ public class AppUser {
         return id;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
     public Instant getDeletedAt() {
         return deletedAt;
     }

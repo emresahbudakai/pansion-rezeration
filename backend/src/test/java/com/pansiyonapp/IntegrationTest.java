@@ -1,6 +1,7 @@
 package com.pansiyonapp;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,13 +12,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.pansiyonapp.auth.TokenService;
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.testsupport.MutableClock;
+import com.pansiyonapp.testsupport.TestDb;
 
 @SpringBootTest(properties = {
         "app.jwt.secret=test-only-secret-0123456789abcdef0123456789",
@@ -58,6 +62,22 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected MutableClock clock;
+
+    @Autowired
+    private TokenService tokenService;
+
+    @Autowired
+    private JdbcTemplate baseJdbc;
+
+    /** Inserts a fresh user row and returns its id. */
+    protected UUID newUser() {
+        return new TestDb(baseJdbc).insertUser();
+    }
+
+    /** Access JWT for the user (the bare token, without the "Bearer " prefix). */
+    protected String tokenFor(UUID userId) {
+        return tokenService.issue(userId).accessToken();
+    }
 
     @BeforeEach
     void resetClock() {
