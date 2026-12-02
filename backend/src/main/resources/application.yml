@@ -1,4 +1,8 @@
 spring:
+  jackson:
+    deserialization:
+      # reject 101.5 for int fields instead of truncating
+      accept-float-as-int: false
   jpa:
     hibernate:
       ddl-auto: validate

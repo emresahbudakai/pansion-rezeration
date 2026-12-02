@@ -180,6 +180,16 @@ class RoomManagementTest extends RoomTestBase {
     }
 
     @Test
+    void raisingBedsIsNotBlockedByAnAlreadyOversizedStay() throws Exception {
+        Setup s = newPension();
+        UUID room = createRoom(s, "1", 2);
+        stay(s, room, today().plusDays(5), today().plusDays(8), 5, "CONFIRMED");
+        patchJson(s.token(), roomsUrl(s) + "/" + room, "{\"beds\":3}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.beds").value(3));
+    }
+
+    @Test
     void stayEndingTodayDoesNotBlock() throws Exception {
         Setup s = newPension();
         UUID room = createRoom(s, "1", 3);

@@ -62,6 +62,16 @@ class CreateGroupWithRangeTest extends RoomTestBase {
     }
 
     @Test
+    void fractionalRangeRejected() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), "/api/pensions/" + s.pensionId() + "/groups",
+                "{\"name\":\"G\",\"rangeStart\":101.5,\"rangeEnd\":105,\"defaultBeds\":2,\"bedOverrides\":{}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        assertThat(roomCount(s.pensionId())).isZero();
+    }
+
+    @Test
     void tooLargeRangeRejected() throws Exception {
         Setup s = newPension();
         createGroup(s, "G", 1, 101, 2, "{}")

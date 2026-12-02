@@ -197,7 +197,7 @@ public class RoomService {
             }
         }
         if (r.beds() != null && r.beds() != room.getBeds()) {
-            if (!confirm) {
+            if (!confirm && r.beds() < room.getBeds()) {
                 List<Map<String, Object>> stays = futureStays(pensionId, roomId, r.beds());
                 if (!stays.isEmpty()) {
                     throw new ApiException(409, "BEDS_BELOW_GUEST_COUNT", Map.of("stays", stays));
