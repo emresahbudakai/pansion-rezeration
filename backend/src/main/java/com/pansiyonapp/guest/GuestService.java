@@ -34,7 +34,6 @@ public class GuestService {
 
     static final int MAX_NAME = 80;
     static final int MAX_NOTE = 200;
-    static final int MAX_QUERY = 50;
     static final int SEARCH_LIMIT = 20;
     static final int MIN_PHONE_DIGITS = 3;
 
@@ -81,7 +80,7 @@ public class GuestService {
     public List<GuestSummary> search(UUID pensionId, String query) {
         access.require(pensionId, Role.VIEWER);
         String folded = TextFold.fold(query);
-        if (folded.isEmpty() || query.length() > MAX_QUERY) {
+        if (folded.isEmpty()) {
             return List.of();
         }
         String digits = query.replaceAll("\\D", "");
@@ -167,6 +166,12 @@ public class GuestService {
             throw new ApiException(400, "SAME_GUEST");
         }
         Guest target = ownedGuest(pensionId, targetId);
+        // Lock the source first: a concurrent booking for it waits, so the delete below cannot hit a new FK
+        // reference. Filtering by pension makes another pension's guest simply not found (404).
+        if (jdbc.queryForList("select id from guest where id = ? and pension_id = ? for update", UUID.class,
+                r.sourceGuestId(), pensionId).isEmpty()) {
+            throw notFound();
+        }
         Guest source = ownedGuest(pensionId, r.sourceGuestId());
         String name = r.name() == null ? target.getName() : validName(r.name());
         String note = r.note() != null ? validNote(r.note())
@@ -210,8 +215,9 @@ public class GuestService {
                 """, UUID.class, pensionId, cleanName, TextFold.fold(cleanName), phoneE164, cleanNote,
                 java.sql.Timestamp.from(clock.instant()));
         if (inserted.isEmpty()) {
-            return guests.findByPensionIdAndPhoneE164(pensionId, phoneE164).orElseThrow(
+            Guest winner = guests.findByPensionIdAndPhoneE164(pensionId, phoneE164).orElseThrow(
                     () -> new ApiException(409, "CONFLICT"));
+            return updateIfChanged(pensionId, userId, winner, cleanName, cleanNote);
         }
         Guest created = guests.findById(inserted.get(0)).orElseThrow();
         Map<String, Object> changes = new LinkedHashMap<>();

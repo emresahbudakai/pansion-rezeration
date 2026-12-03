@@ -33,6 +33,8 @@ class GuestFindOrCreateTest extends ApiTestBase {
         Setup s = newPension();
         UUID id = call(s, "Ali", null);
         assertEquals(1, audits(id, "CREATE"));
+        assertEquals(0, jdbc.queryForObject("select count(*) from audit_log where entity_id = ? and "
+                + "(changes::text like '%Ali%' or changes::text like '%5321234567%')", Integer.class, id));
         assertEquals(id, call(s, "Ali", null));
         assertEquals(0, audits(id, "UPDATE"));
         assertEquals(id, call(s, "Ayşe", "not"));

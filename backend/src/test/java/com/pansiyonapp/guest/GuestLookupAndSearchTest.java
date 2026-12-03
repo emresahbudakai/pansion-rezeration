@@ -40,8 +40,9 @@ class GuestLookupAndSearchTest extends ApiTestBase {
     void lookupUnknownReturnsNull() throws Exception {
         Setup s = newPension();
         postJson(s.token(), base(s) + "/lookup", "{\"phone\":\"0532 123 45 67\"}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.guest").doesNotExist())
-                .andExpect(jsonPath("$.guest").isEmpty());
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .json("{\"guest\":null}", true));
     }
 
     @Test
