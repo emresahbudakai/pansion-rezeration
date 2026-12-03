@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = "My membership")
@@ -24,6 +25,7 @@ public class MyMembershipController {
         this.service = service;
     }
 
+    @Operation(operationId = "updateMyMembership")
     @PatchMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void update(@PathVariable UUID pid, @Valid @RequestBody UpdateMyMembershipRequest request) {

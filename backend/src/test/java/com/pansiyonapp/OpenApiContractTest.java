@@ -37,4 +37,19 @@ class OpenApiContractTest extends IntegrationTest {
         String json = pretty.writeValueAsString(pretty.readTree(body)) + "\n";
         Files.writeString(Path.of("openapi.json"), json, StandardCharsets.UTF_8);
     }
+
+    @Test
+    void everyOperationHasStableUniqueOperationId() throws Exception {
+        String body = mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        JsonMapper mapper = JsonMapper.builder().build();
+        mapper.readTree(body).get("paths").forEach(path -> path.forEach(op -> {
+            org.junit.jupiter.api.Assertions.assertTrue(op.hasNonNull("operationId"), "operation without operationId: " + op);
+            ids.add(op.get("operationId").asString());
+        }));
+        org.junit.jupiter.api.Assertions.assertFalse(ids.isEmpty());
+        org.junit.jupiter.api.Assertions.assertEquals(ids.size(), ids.stream().distinct().count(), "duplicate ids: " + ids);
+        ids.forEach(id -> org.junit.jupiter.api.Assertions.assertFalse(id.matches(".*_[0-9]+$"),
+                "springdoc-numbered operationId (scan-order dependent): " + id));
+    }
 }

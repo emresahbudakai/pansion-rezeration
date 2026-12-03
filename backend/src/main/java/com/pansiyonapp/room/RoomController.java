@@ -23,6 +23,7 @@ import com.pansiyonapp.room.RoomDtos.UpdateGroupRequest;
 import com.pansiyonapp.room.RoomDtos.UpdateRoomRequest;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = "Rooms")
@@ -36,29 +37,34 @@ public class RoomController {
         this.service = service;
     }
 
+    @Operation(operationId = "getStructure")
     @GetMapping("/structure")
     Structure structure(@PathVariable UUID pid) {
         return service.structure(pid);
     }
 
+    @Operation(operationId = "createGroupWithRange")
     @PostMapping("/groups")
     @ResponseStatus(HttpStatus.CREATED)
     GroupWithRooms createGroup(@PathVariable UUID pid, @Valid @RequestBody CreateGroupRequest request) {
         return service.createGroup(pid, request);
     }
 
+    @Operation(operationId = "updateGroup")
     @PatchMapping("/groups/{gid}")
     GroupDto updateGroup(@PathVariable UUID pid, @PathVariable UUID gid,
             @Valid @RequestBody UpdateGroupRequest request) {
         return service.updateGroup(pid, gid, request);
     }
 
+    @Operation(operationId = "createRoom")
     @PostMapping("/rooms")
     @ResponseStatus(HttpStatus.CREATED)
     RoomDto createRoom(@PathVariable UUID pid, @Valid @RequestBody CreateRoomRequest request) {
         return service.createRoom(pid, request);
     }
 
+    @Operation(operationId = "updateRoom")
     @PatchMapping("/rooms/{rid}")
     RoomDto updateRoom(@PathVariable UUID pid, @PathVariable UUID rid,
             @RequestParam(defaultValue = "false") boolean confirm, @Valid @RequestBody UpdateRoomRequest request) {
@@ -66,6 +72,7 @@ public class RoomController {
     }
 
     /** Idempotent: archiving an already archived room returns 200 with the room and writes no audit row. */
+    @Operation(operationId = "archiveRoom")
     @PostMapping("/rooms/{rid}/archive")
     RoomDto archiveRoom(@PathVariable UUID pid, @PathVariable UUID rid) {
         return service.archiveRoom(pid, rid);

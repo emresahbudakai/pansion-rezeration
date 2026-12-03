@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /** Test login without a real identity provider. Exists only under the "dev" profile. */
@@ -26,6 +27,7 @@ public class DevLoginController {
         this.auth = auth;
     }
 
+    @Operation(operationId = "loginDev")
     @PostMapping("/dev")
     TokenPair dev(@Valid @RequestBody DevLoginRequest req) {
         return auth.loginDev(req.email(), req.name());

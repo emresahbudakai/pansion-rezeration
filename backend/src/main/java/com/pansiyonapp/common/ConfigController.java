@@ -3,6 +3,7 @@ package com.pansiyonapp.common;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /** Public (see SecurityConfig): lets the app check whether its version is still supported. */
@@ -19,6 +20,7 @@ public class ConfigController {
         this.minSupportedVersion = minSupportedVersion;
     }
 
+    @Operation(operationId = "getConfig")
     @GetMapping("/api/config")
     ConfigDto config() {
         return new ConfigDto(minSupportedVersion);

@@ -20,6 +20,7 @@ import com.pansiyonapp.team.TeamDtos.JoinedDto;
 import com.pansiyonapp.team.TeamDtos.RoleRequest;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = "Team")
@@ -32,34 +33,40 @@ public class TeamController {
         this.service = service;
     }
 
+    @Operation(operationId = "createInvite")
     @PostMapping("/api/pensions/{pid}/invites")
     @ResponseStatus(HttpStatus.CREATED)
     InviteDto createInvite(@PathVariable UUID pid, @Valid @RequestBody RoleRequest request) {
         return service.createInvite(pid, request.role());
     }
 
+    @Operation(operationId = "acceptInvite")
     @PostMapping("/api/invites/accept")
     JoinedDto accept(@Valid @RequestBody AcceptRequest request) {
         return service.accept(request.code());
     }
 
+    @Operation(operationId = "listMembers")
     @GetMapping("/api/pensions/{pid}/members")
     List<MemberView> members(@PathVariable UUID pid) {
         return service.listMembers(pid);
     }
 
+    @Operation(operationId = "updateMemberRole")
     @PatchMapping("/api/pensions/{pid}/members/{uid}")
     MemberView changeRole(@PathVariable UUID pid, @PathVariable UUID uid,
             @Valid @RequestBody RoleRequest request) {
         return service.changeRole(pid, uid, request.role());
     }
 
+    @Operation(operationId = "removeMember")
     @DeleteMapping("/api/pensions/{pid}/members/{uid}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(@PathVariable UUID pid, @PathVariable UUID uid) {
         service.remove(pid, uid);
     }
 
+    @Operation(operationId = "leavePension")
     @DeleteMapping("/api/pensions/{pid}/members/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void leave(@PathVariable UUID pid) {

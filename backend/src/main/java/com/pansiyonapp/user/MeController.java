@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.team.MembershipRepository;
 import com.pansiyonapp.team.MembershipRepository.MembershipView;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @Tag(name = "Me")
@@ -29,6 +30,7 @@ public class MeController {
         this.memberships = memberships;
     }
 
+    @Operation(operationId = "getMe")
     @GetMapping
     @Transactional(readOnly = true)
     MeDto me() {
