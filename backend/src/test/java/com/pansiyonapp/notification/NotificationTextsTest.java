@@ -65,6 +65,15 @@ class NotificationTextsTest {
     }
 
     @Test
+    void optionBody() {
+        var text = texts.option("Çamlık", List.of("103", "104"), "Mustafa Uçar");
+        assertEquals("Çamlık: Opsiyon doldu", text.title());
+        assertEquals("103, 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?", text.body());
+        assertEquals("103 opsiyonu doldu: Mustafa Uçar. Son durum ne?",
+                texts.option("Çamlık", List.of("103"), "Mustafa Uçar").body());
+    }
+
+    @Test
     void titleHasPensionName() {
         assertEquals("Çamlık: Bugün gelecekler", texts.morning("Çamlık", rooms("101")).title());
     }

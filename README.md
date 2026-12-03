@@ -91,9 +91,25 @@ Docker çalışıyor olmalı: testler Testcontainers ile geçici bir PostgreSQL 
 
 `backend/openapi.json` test paketi tarafından üretilir (`OpenApiContractTest`). API değiştiğinde `./mvnw verify` çalıştırıp dosyayı commit'le; değişiklikler diff'te görünür. Mobil istemci bu dosyadan üretilecek.
 
+## Bildirimler
+
+Zamanlayıcı her dakika çalışır ve vadesi gelen işleri yapar (otomatik çıkış, bildirimler, Expo makbuz kontrolü). Kapatmak için `app.scheduler.enabled=false` (testlerde kapalıdır). Push, Expo servisi üzerinden gider; `EXPO_ACCESS_TOKEN` isteğe bağlıdır (boşsa anahtarsız gönderilir).
+
+Her bildirimin `data` alanında `type` ve `pensionId` vardır. Mobil `type`a göre ekran açar:
+
+| `data.type` | Ne zaman | Mobilde açılan ekran |
+|---|---|---|
+| `MORNING` | Sabah saatinde, bugün gelecekler | Bugün / Bugün gelecekler |
+| `EVENING` | Akşam saatinde, yarın çıkacak odalar | Bugün / Yarın çıkacaklar |
+| `UNPAID` | Akşam saatinde, yarın çıkacaklardan ödemesi alınmayanlar | Bugün / Yarın çıkacaklar |
+| `OPTION_EXPIRED` | Opsiyonun süresi dolunca | Rezervasyon detayı (`data.stayId`) |
+
+Cihaz kaydı: `PUT /api/me/devices` (Expo token + platform) ve `POST /api/me/devices/unregister`. Her bildirim en fazla bir kez gönderilir; gönderim başarısız olursa tekrar denenmez.
+
 ## Canlı (prod) ortam değişkenleri
 
 | Değişken | Açıklama |
 |---|---|
 | `JWT_SECRET` | Token imzalama anahtarı, en az 32 bayt |
 | `GOOGLE_CLIENT_IDS` | Kabul edilen Google client ID'leri, virgülle ayrılmış |
+| `EXPO_ACCESS_TOKEN` | İsteğe bağlı. Expo push erişim anahtarı |

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.pansiyonapp.booking.AutoCheckout;
 import com.pansiyonapp.notification.DailyNotifications;
+import com.pansiyonapp.notification.OptionExpiryNotifications;
 import com.pansiyonapp.notification.PushReceipts;
 
 /**
@@ -27,8 +28,9 @@ public class MinuteJob {
 
     @Autowired
     public MinuteJob(Clock clock, AutoCheckout autoCheckout, DailyNotifications dailyNotifications,
+            OptionExpiryNotifications optionExpiryNotifications,
             PushReceipts pushReceipts) {
-        this(clock, List.of(autoCheckout, dailyNotifications, pushReceipts));
+        this(clock, List.of(autoCheckout, dailyNotifications, optionExpiryNotifications, pushReceipts));
     }
 
     MinuteJob(Clock clock, List<MinuteStep> steps) {
