@@ -24,7 +24,7 @@ public class AuditLog {
     @Column(name = "pension_id", nullable = false)
     private UUID pensionId;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
 
     @Column(name = "entity_type", nullable = false)

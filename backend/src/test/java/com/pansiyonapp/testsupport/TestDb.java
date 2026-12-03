@@ -23,9 +23,27 @@ public class TestDb {
     }
 
     public UUID insertPension() {
+        return insertPension("Europe/Istanbul");
+    }
+
+    public UUID insertPension(String timezone) {
         return jdbc.queryForObject(
-                "insert into pension (name, country_code, timezone) values (?, 'TR', 'Europe/Istanbul') returning id",
-                UUID.class, "Pension " + UUID.randomUUID());
+                "insert into pension (name, country_code, timezone) values (?, 'TR', ?) returning id",
+                UUID.class, "Pension " + UUID.randomUUID(), timezone);
+    }
+
+    public UUID insertMembership(UUID pensionId, UUID userId, String role, boolean notifications) {
+        return jdbc.queryForObject(
+                "insert into membership (pension_id, user_id, role, notifications_enabled) "
+                        + "values (?, ?, ?, ?) returning id",
+                UUID.class, pensionId, userId, role, notifications);
+    }
+
+    /** Device with platform ANDROID. */
+    public UUID insertDevice(UUID userId, String expoToken) {
+        return jdbc.queryForObject(
+                "insert into device_token (user_id, expo_token, platform) values (?, ?, 'ANDROID') returning id",
+                UUID.class, userId, expoToken);
     }
 
     /** Inserts a room into the pension's default group, creating that group on first use. */

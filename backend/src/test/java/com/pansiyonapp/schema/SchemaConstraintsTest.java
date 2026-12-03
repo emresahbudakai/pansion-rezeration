@@ -185,6 +185,44 @@ class SchemaConstraintsTest extends IntegrationTest {
     }
 
     @Test
+    void devicePlatformUppercaseOnly() {
+        UUID user = db.insertUser();
+        assertThat(sqlState(() -> insertDevice(user, "ios"))).isEqualTo(SQLSTATE_CHECK);
+        assertThatCode(() -> insertDevice(user, "IOS")).doesNotThrowAnyException();
+    }
+
+    private void insertDevice(UUID user, String platform) {
+        jdbc.update("insert into device_token (user_id, expo_token, platform) values (?, ?, ?)",
+                user, "ExponentPushToken[" + UUID.randomUUID() + "]", platform);
+    }
+
+    @Test
+    void auditUserMayBeNull() {
+        assertThatCode(() -> jdbc.update("""
+                insert into audit_log (pension_id, user_id, entity_type, entity_id, action)
+                values (?, null, 'STAY', ?, 'AUTO_CHECK_OUT')
+                """, pensionId, UUID.randomUUID())).doesNotThrowAnyException();
+    }
+
+    private void insertNotification(String kind, String refKey) {
+        jdbc.update("insert into notification_log (pension_id, kind, ref_key) values (?, ?, ?)",
+                pensionId, kind, refKey);
+    }
+
+    @Test
+    void notificationKindChecked() {
+        assertThat(sqlState(() -> insertNotification("FOO", "2026-12-04"))).isEqualTo(SQLSTATE_CHECK);
+        assertThatCode(() -> insertNotification("MORNING", "2026-12-04")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void notificationLogUniquePerKindAndRef() {
+        insertNotification("MORNING", "2026-12-04");
+        assertThat(sqlState(() -> insertNotification("MORNING", "2026-12-04"))).isEqualTo(SQLSTATE_UNIQUE);
+        assertThatCode(() -> insertNotification("EVENING", "2026-12-04")).doesNotThrowAnyException();
+    }
+
+    @Test
     void onlyOneDefaultGroupPerPension() {
         // insertRoom already created the pension's default group
         assertThat(sqlState(() -> jdbc.update(

@@ -39,6 +39,7 @@ public class AuditLogger {
     }
 
     /**
+     * @param userId  acting user; {@code null} means the system (e.g. auto check-out)
      * @param changes field name to {@code {from, to}}; may be null. Allowlist: only fields listed in
      *                {@link #ALLOWED} for the entity type keep their values; every other field (and every
      *                field of an unlisted entity type) gets {@code "<redacted>"} for both from and to.

@@ -27,7 +27,8 @@ import com.pansiyonapp.testsupport.TestDb;
 
 @SpringBootTest(properties = {
         "app.jwt.secret=test-only-secret-0123456789abcdef0123456789",
-        "app.google.client-ids=test-client-id"
+        "app.google.client-ids=test-client-id",
+        "app.scheduler.enabled=false"
 })
 @AutoConfigureMockMvc
 @Import(IntegrationTest.SharedConfig.class)
