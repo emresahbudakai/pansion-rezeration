@@ -149,4 +149,17 @@ public final class BookingDtos {
     public record RestoreRequest(
             @NotNull @Size(min = 1, max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
     }
+
+    /** One row of a Today list; guest is the booking's contact guest. */
+    public record TodayItem(UUID stayId, UUID bookingId, UUID roomId, String roomName, String guestName,
+            String guestPhone, int guestCount, LocalDate checkIn, LocalDate checkOut, int nights, StayStatus status,
+            boolean paymentReceived, Instant optionExpiresAt) {
+    }
+
+    public record TodayAttention(List<TodayItem> overdueArrivals, List<TodayItem> expiredOptions) {
+    }
+
+    public record Today(LocalDate date, List<TodayItem> arrivals, List<TodayItem> departuresTomorrow,
+            TodayAttention attention) {
+    }
 }

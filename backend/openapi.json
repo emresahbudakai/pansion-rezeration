@@ -1139,6 +1139,33 @@
         }
       }
     },
+    "/api/pensions/{pid}/today" : {
+      "get" : {
+        "tags" : [ "Today" ],
+        "operationId" : "getToday",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Today"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/structure" : {
       "get" : {
         "tags" : [ "Rooms" ],
@@ -2028,6 +2055,100 @@
             "type" : "integer",
             "format" : "int32",
             "minimum" : 0
+          }
+        }
+      },
+      "Today" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "arrivals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TodayItem"
+            }
+          },
+          "departuresTomorrow" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TodayItem"
+            }
+          },
+          "attention" : {
+            "$ref" : "#/components/schemas/TodayAttention"
+          }
+        }
+      },
+      "TodayAttention" : {
+        "type" : "object",
+        "properties" : {
+          "overdueArrivals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TodayItem"
+            }
+          },
+          "expiredOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TodayItem"
+            }
+          }
+        }
+      },
+      "TodayItem" : {
+        "type" : "object",
+        "properties" : {
+          "stayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomName" : {
+            "type" : "string"
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "guestPhone" : {
+            "type" : "string"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nights" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          },
+          "paymentReceived" : {
+            "type" : "boolean"
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
