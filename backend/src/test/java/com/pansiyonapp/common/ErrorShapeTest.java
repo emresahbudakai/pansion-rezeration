@@ -31,6 +31,16 @@ class ErrorShapeTest extends IntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({ "jdbc,40P01", "jdbc,40001", "jpa,40P01", "jpa,40001" })
+    void deadlockAndSerializationFailureAre409ConcurrentUpdate(String via, String code) throws Exception {
+        mvc.perform(post("/api/test/sqlstate/" + via + "/" + code).header("Authorization", "Bearer " + token()))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"))
+                .andExpect(jsonPath("$.detail").doesNotExist());
+    }
+
     private String token() {
         return tokenFor(new TestDb(jdbc).insertUser());
     }

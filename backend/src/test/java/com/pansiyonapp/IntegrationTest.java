@@ -80,6 +80,41 @@ public abstract class IntegrationTest {
         }
     }
 
+    /**
+     * Raises a real PostgreSQL error with a retryable SQLSTATE (40P01 deadlock, 40001 serialization failure)
+     * through JdbcTemplate or through JPA (Hibernate), so the whole translation chain down to ApiErrors runs.
+     */
+    @Hidden
+    @RestController
+    static class RaiseSqlState {
+
+        private final JdbcTemplate jdbc;
+        private final jakarta.persistence.EntityManager em;
+
+        RaiseSqlState(JdbcTemplate jdbc, jakarta.persistence.EntityManager em) {
+            this.jdbc = jdbc;
+            this.em = em;
+        }
+
+        private static String raise(String code) {
+            if (!code.equals("40P01") && !code.equals("40001")) {
+                throw new IllegalArgumentException("unsupported");
+            }
+            return "do $$ begin raise exception 'x' using errcode = '" + code + "'; end $$";
+        }
+
+        @org.springframework.web.bind.annotation.PostMapping("/api/test/sqlstate/jdbc/{code}")
+        void viaJdbc(@org.springframework.web.bind.annotation.PathVariable String code) {
+            jdbc.execute(raise(code));
+        }
+
+        @org.springframework.transaction.annotation.Transactional
+        @org.springframework.web.bind.annotation.PostMapping("/api/test/sqlstate/jpa/{code}")
+        public void viaJpa(@org.springframework.web.bind.annotation.PathVariable String code) {
+            em.createNativeQuery(raise(code)).executeUpdate();
+        }
+    }
+
     @Autowired
     protected MockMvc mvc;
 

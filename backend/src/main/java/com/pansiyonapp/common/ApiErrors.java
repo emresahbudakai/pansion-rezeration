@@ -3,6 +3,8 @@ package com.pansiyonapp.common;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -42,9 +44,23 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Deadlock (40P01), serialization failure (40001), lock wait failure, or a stale optimistic write that no
+     * service mapped to a more specific code: a retryable 409. Spring's translated exceptions and the raw JPA ones
+     * (thrown by an EntityManager used outside a repository) alike. Nothing is returned or logged.
+     */
+    @ExceptionHandler({ PessimisticLockingFailureException.class, OptimisticLockingFailureException.class,
+            jakarta.persistence.PessimisticLockException.class, jakarta.persistence.LockTimeoutException.class,
+            jakarta.persistence.OptimisticLockException.class })
+    ProblemDetail handleConcurrency(Exception e) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        pd.setProperty("code", "CONCURRENT_UPDATE");
+        return pd;
+    }
+
+    /**
      * Last resort: 500 with a code and no detail. Only the exception class and first stack frame are logged,
-     * never the message (SQL errors can carry phone numbers). Base-class framework exceptions, ApiException and
-     * DataIntegrityViolationException have more specific handlers and win. Security exceptions that surface
+     * never the message (SQL errors can carry phone numbers). Base-class framework exceptions, ApiException,
+     * DataIntegrityViolationException and the concurrency failures have more specific handlers and win. Security exceptions that surface
      * inside MVC are rethrown so the security filter chain answers 401/403 instead of a silent 500.
      */
     @ExceptionHandler(Exception.class)
