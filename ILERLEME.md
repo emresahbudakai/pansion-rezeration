@@ -12,7 +12,7 @@ Plan 1 (backend temeli) bitti ve `main`e birleştirildi. Sırada Plan 2'yi yazma
 - Plan 1 (backend temeli, 11 task) yazıldı: `docs/superpowers/plans/2026-12-03-plan-1-backend-temeli.md`
 - Plan 1 uygulandı ve `main`e birleştirildi (2026-12-03). Her task incelendi, sonda tüm dal incelendi. 140 test geçiyor. İçerik: şema (V1, çift rezervasyonu DB engelliyor), Google girişi + JWT + yenileme token'ı, sadece dev'de test girişi, pansiyon kurulumu ve ayarları, grup + numara aralığı, oda yönetimi, ekip ve davet kodu, pansiyonlar arası veri yalıtımı, değişiklik kaydı, `backend/openapi.json`, Türkçe README.
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5.
-- GitHub remote henüz yok (CI dosyası hazır: `.github/workflows/backend.yml`).
+- GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
 ## Plan 1'de Claude'un verdiği kararlar
 
@@ -111,4 +111,3 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Plan 2'yi (rezervasyon çekirdeği) yaz. "Sonraki planlara kalanlar"daki Plan 2 maddelerini dahil et.
-2. İsteğe bağlı: GitHub deposu açıp remote ekle, CI'ın çalıştığını gör.
