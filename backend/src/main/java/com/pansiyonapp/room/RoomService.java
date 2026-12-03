@@ -229,10 +229,16 @@ public class RoomService {
         return RoomDto.of(room);
     }
 
-    /** 409 ROOM_HAS_FUTURE_STAYS (properties.stays) while a non-cancelled stay ends after today. Idempotent. */
+    /**
+     * 409 ROOM_HAS_FUTURE_STAYS (properties.stays) while a non-cancelled stay ends after today. Idempotent. Takes
+     * the same room-row lock as the stay writers ({@code StayConflicts}) before reading the room and its stays, so
+     * a concurrent booking either lands first (and blocks the archive) or sees the room archived.
+     */
     @Transactional
     public RoomDto archiveRoom(UUID pensionId, UUID roomId) {
         Membership m = access.require(pensionId, Role.OWNER);
+        jdbc.query("select id from room where id = ? and pension_id = ? for no key update", rs -> {
+        }, roomId, pensionId);
         Room room = rooms.findById(roomId).orElseThrow(RoomService::notFound);
         access.requireOwned(pensionId, room.getPensionId());
         if (room.getArchivedAt() != null) {

@@ -187,16 +187,28 @@ public class StayConflicts {
         return false;
     }
 
-    /** {@code for no key update}: serializes stay writers without blocking the stay foreign-key checks. */
+    /**
+     * {@code for no key update}: serializes stay writers (and {@code RoomService.archiveRoom}) without blocking the
+     * stay foreign-key checks. {@code archived_at} is read from the locked rows, so a room archived while this
+     * writer waited gives 409 ROOM_ARCHIVED.
+     */
     private void lockRooms(UUID pensionId, Set<UUID> roomIds) {
-        jdbc.query(con -> {
-            var ps = con.prepareStatement(
-                    "select id from room where pension_id = ? and id = any (?) order by id for no key update");
+        boolean archived = jdbc.query(con -> {
+            var ps = con.prepareStatement("select archived_at is not null from room"
+                    + " where pension_id = ? and id = any (?) order by id for no key update");
             ps.setObject(1, pensionId);
             ps.setArray(2, con.createArrayOf("uuid", roomIds.toArray()));
             return ps;
         }, rs -> {
+            boolean any = false;
+            while (rs.next()) {
+                any |= rs.getBoolean(1);
+            }
+            return any;
         });
+        if (archived) {
+            throw new ApiException(409, "ROOM_ARCHIVED");
+        }
     }
 
     private List<Blocker> blockers(UUID pensionId, RoomRange range, Set<UUID> ignoreStayIds) {
