@@ -1,0 +1,136 @@
+package com.pansiyonapp.team;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+class InviteFlowTest extends TeamTestBase {
+
+    private String url(Setup s, String suffix) {
+        return "/api/pensions/" + s.pensionId() + suffix;
+    }
+
+    @Test
+    void editorInviteFlow() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        UUID user = newUser();
+
+        String messy = " " + code.substring(0, 3).toLowerCase() + " " + code.substring(3).toLowerCase() + " ";
+        accept(tokenFor(user), messy).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pensionId").value(s.pensionId().toString()))
+                .andExpect(jsonPath("$.pensionName").value("Pansiyon X"))
+                .andExpect(jsonPath("$.role").value("EDITOR"));
+
+        assertThat(jdbc.queryForObject(
+                "select notifications_enabled from membership where user_id = ? and pension_id = ? and role = 'EDITOR'",
+                Boolean.class, user, s.pensionId())).isTrue();
+        assertThat(jdbc.queryForObject("select used_by from invite_code where code = ?", UUID.class, code))
+                .isEqualTo(user);
+    }
+
+    @Test
+    void createInviteResponseShape() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"VIEWER\"}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.matchesPattern("[A-Z2-9]{6}")))
+                .andExpect(jsonPath("$.role").value("VIEWER"))
+                .andExpect(jsonPath("$.expiresAt").exists());
+    }
+
+    @Test
+    void viewerDefaultsNotificationsOff() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "VIEWER");
+        UUID user = newUser();
+        accept(tokenFor(user), code).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("VIEWER"));
+        assertThat(jdbc.queryForObject(
+                "select notifications_enabled from membership where user_id = ? and pension_id = ?",
+                Boolean.class, user, s.pensionId())).isFalse();
+    }
+
+    @Test
+    void codeIsSingleUse() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        accept(tokenFor(newUser()), code).andExpect(status().isOk());
+        accept(tokenFor(newUser()), code).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+    }
+
+    @Test
+    void unknownCodeRejected() throws Exception {
+        accept(tokenFor(newUser()), "ZZZZZZ").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+    }
+
+    @Test
+    void expiredCodeRejected() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        clock.advance(Duration.ofHours(49));
+        accept(tokenFor(newUser()), code).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+    }
+
+    @Test
+    void softDeletedPensionCodeRejected() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        jdbc.update("update pension set deleted_at = now() where id = ?", s.pensionId());
+        accept(tokenFor(newUser()), code).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+    }
+
+    @Test
+    void alreadyMemberGets409AndCodeStaysUnused() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        accept(s.token(), code).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ALREADY_MEMBER"));
+        assertThat(jdbc.queryForObject("select used_at is null from invite_code where code = ?",
+                Boolean.class, code)).isTrue();
+    }
+
+    @Test
+    void bruteForceLimited() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        UUID user = newUser();
+        String token = tokenFor(user);
+        for (int i = 0; i < 10; i++) {
+            accept(token, "BAD" + i + "XY").andExpect(status().isBadRequest());
+        }
+        accept(token, code).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
+        assertThat(jdbc.queryForObject("select count(*) from invite_attempt where user_id = ? and not success",
+                Integer.class, user)).isEqualTo(11);
+        // an hour later the window has passed
+        clock.advance(Duration.ofMinutes(61));
+        accept(token, code).andExpect(status().isOk());
+    }
+
+    @Test
+    void ownerInviteRoleRejected() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"OWNER\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ROLE"));
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"BOSS\"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        postJson(s.token(), url(s, "/invites"), "{}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void editorCannotInvite() throws Exception {
+        Setup s = newPension();
+        Member editor = newMember(s.pensionId(), "EDITOR");
+        postJson(editor.token(), url(s, "/invites"), "{\"role\":\"VIEWER\"}").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
+    }
+}

@@ -54,6 +54,10 @@ public class Membership {
         this.notificationsEnabled = notificationsEnabled;
     }
 
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
     public UUID getUserId() {
         return userId;
     }

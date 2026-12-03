@@ -29,4 +29,19 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
               and p.deletedAt is null
             """)
     Optional<Membership> findActive(UUID pensionId, UUID userId);
+
+    record MemberView(UUID userId, String name, Role role, boolean notificationsEnabled) {
+    }
+
+    /** All members of the pension with their user names, oldest membership first; one query. */
+    @Query("""
+            select new com.pansiyonapp.team.MembershipRepository$MemberView(
+                u.id, u.name, m.role, m.notificationsEnabled)
+            from Membership m, AppUser u
+            where u.id = m.userId and m.pensionId = :pensionId
+            order by m.createdAt, m.id
+            """)
+    List<MemberView> findMembers(UUID pensionId);
+
+    Optional<Membership> findByPensionIdAndUserId(UUID pensionId, UUID userId);
 }
