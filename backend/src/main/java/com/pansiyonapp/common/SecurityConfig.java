@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/api/config", "/error",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()));
+                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()).authenticationEntryPoint(new ProblemAuthenticationEntryPoint()));
         return http.build();
     }
 }
