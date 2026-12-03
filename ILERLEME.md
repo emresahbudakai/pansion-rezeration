@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Plan 3 uygulandı, dal incelemesi ve birleştirme bekleniyor (`worktree-plan-3-zamanlayici` dalı).
+Plan 3 (zamanlayıcı ve bildirimler) bitti: her task ve sonda tüm dal incelendi, 366 test geçiyor, `main`e birleştirildi ve GitHub'a push edildi (2026-12-03). Sırada Plan 4'ü (mobil temel) yazmak var.
 
 ## Yapılanlar
 
@@ -128,5 +128,4 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Plan 3 dalını incele, `main`e birleştir, push et.
-2. Plan 4'ü (mobil temel) yaz.
+1. Plan 4'ü (mobil temel) yaz. "Sonraki planlara kalanlar"daki Plan 4 maddelerini dahil et.
