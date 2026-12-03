@@ -34,7 +34,8 @@ class OpenApiContractTest extends IntegrationTest {
 
         // Written for the mobile client generator (Plan 4); committed so contract changes show up in diffs.
         JsonMapper pretty = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
-        String json = pretty.writeValueAsString(pretty.readTree(body)) + "\n";
+        // Always LF, regardless of OS (Jackson's pretty printer uses the system line separator).
+        String json = pretty.writeValueAsString(pretty.readTree(body)).replace("\r\n", "\n") + "\n";
         Files.writeString(Path.of("openapi.json"), json, StandardCharsets.UTF_8);
     }
 
