@@ -40,6 +40,166 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/{sid}/payment" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "setStayPayment",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/stays/{sid}/option-expiry" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "extendOption",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OptionExpiryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/stays/{sid}/confirm" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "confirmOption",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/stays/{sid}/check-in" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "checkInStay",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms" : {
       "post" : {
         "tags" : [ "Rooms" ],
@@ -843,6 +1003,41 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/{sid}" : {
+      "get" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "getStay",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/occupancy" : {
       "get" : {
         "tags" : [ "Occupancy" ],
@@ -1080,6 +1275,79 @@
             "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
           }
         }
+      },
+      "PaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "received" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "received" ]
+      },
+      "StayDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          },
+          "cancelReason" : {
+            "type" : "string",
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paymentReceived" : {
+            "type" : "boolean"
+          },
+          "depositReceived" : {
+            "type" : "boolean"
+          },
+          "depositAmountMinor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currency" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OptionExpiryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "optionExpiresAt" ]
       },
       "CreateRoomRequest" : {
         "type" : "object",
@@ -1379,60 +1647,6 @@
           }
         }
       },
-      "StayDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "bookingId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "roomId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "checkIn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "checkOut" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "guestCount" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
-          },
-          "cancelReason" : {
-            "type" : "string",
-            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
-          },
-          "optionExpiresAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "paymentReceived" : {
-            "type" : "boolean"
-          },
-          "depositReceived" : {
-            "type" : "boolean"
-          },
-          "depositAmountMinor" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "currency" : {
-            "type" : "string"
-          }
-        }
-      },
       "AcceptRequest" : {
         "type" : "object",
         "properties" : {
@@ -1631,6 +1845,137 @@
             "items" : {
               "$ref" : "#/components/schemas/RoomDto"
             }
+          }
+        }
+      },
+      "LastChange" : {
+        "type" : "object",
+        "properties" : {
+          "userName" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SiblingStay" : {
+        "type" : "object",
+        "properties" : {
+          "stayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomName" : {
+            "type" : "string"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          }
+        }
+      },
+      "StayDetail" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          },
+          "cancelReason" : {
+            "type" : "string",
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paymentReceived" : {
+            "type" : "boolean"
+          },
+          "depositReceived" : {
+            "type" : "boolean"
+          },
+          "depositAmountMinor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "roomName" : {
+            "type" : "string"
+          },
+          "guest" : {
+            "$ref" : "#/components/schemas/StayGuest"
+          },
+          "siblings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SiblingStay"
+            }
+          },
+          "lastChange" : {
+            "$ref" : "#/components/schemas/LastChange"
+          }
+        }
+      },
+      "StayGuest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },

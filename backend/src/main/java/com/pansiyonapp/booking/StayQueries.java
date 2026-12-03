@@ -11,7 +11,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.pansiyonapp.booking.BookingDtos.FreeRoom;
+import com.pansiyonapp.booking.BookingDtos.LastChange;
 import com.pansiyonapp.booking.BookingDtos.OccupancyStay;
+import com.pansiyonapp.booking.BookingDtos.SiblingStay;
+import com.pansiyonapp.booking.BookingDtos.StayGuest;
 
 /**
  * Read queries over stays (JdbcTemplate). Overlap tests always pair {@code status <> 'CANCELLED'} with
@@ -84,5 +87,43 @@ public class StayQueries {
                 StayStatus.valueOf(rs.getString(6)), rs.getString(7), rs.getInt(8), rs.getBoolean(9),
                 rs.getTimestamp(10) == null ? null : rs.getTimestamp(10).toInstant()),
                 pensionId, Date.valueOf(from), Date.valueOf(to));
+    }
+
+    public String roomName(UUID roomId) {
+        return jdbc.queryForObject("select name from room where id = ?", String.class, roomId);
+    }
+
+    /** The booking's contact guest, or null if the booking is gone. */
+    public StayGuest guestOfBooking(UUID bookingId) {
+        return jdbc.query("""
+                select g.id, g.name, g.phone_e164, g.note
+                  from booking b join guest g on g.id = b.contact_guest_id
+                 where b.id = ?
+                """, rs -> rs.next() ? new StayGuest(rs.getObject(1, UUID.class), rs.getString(2),
+                rs.getString(3), rs.getString(4)) : null, bookingId);
+    }
+
+    /** Other stays of the booking (cancelled included), in date, room order. */
+    public List<SiblingStay> siblings(UUID bookingId, UUID stayId) {
+        return jdbc.query("""
+                select s.id, s.room_id, r.name, s.check_in, s.check_out, s.guest_count, s.status
+                  from stay s join room r on r.id = s.room_id
+                 where s.booking_id = ? and s.id <> ?
+                 order by s.check_in, r.sort_order, s.id
+                """, (rs, i) -> new SiblingStay(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                rs.getString(3), rs.getObject(4, LocalDate.class), rs.getObject(5, LocalDate.class), rs.getInt(6),
+                StayStatus.valueOf(rs.getString(7))), bookingId, stayId);
+    }
+
+    /** Latest audit entry of the stay with its author's name; id breaks timestamp ties deterministically. */
+    public LastChange lastChange(UUID stayId) {
+        return jdbc.query("""
+                select u.name, a.created_at
+                  from audit_log a join app_user u on u.id = a.user_id
+                 where a.entity_type = 'stay' and a.entity_id = ?
+                 order by a.created_at desc, a.id desc
+                 limit 1
+                """, rs -> rs.next() ? new LastChange(rs.getString(1), rs.getTimestamp(2).toInstant()) : null,
+                stayId);
     }
 }

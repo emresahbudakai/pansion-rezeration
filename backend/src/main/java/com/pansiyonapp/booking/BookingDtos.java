@@ -81,4 +81,35 @@ public final class BookingDtos {
     public record CreateBookingResponse(UUID bookingId, UUID guestId, List<StayDto> stays,
             List<UUID> overriddenStayIds) {
     }
+
+    public record StayGuest(UUID id, String name, String phone, String note) {
+    }
+
+    /** Another stay of the same booking, cancelled ones included. */
+    public record SiblingStay(UUID stayId, UUID roomId, String roomName, LocalDate checkIn, LocalDate checkOut,
+            int guestCount, StayStatus status) {
+    }
+
+    public record LastChange(String userName, Instant at) {
+    }
+
+    /** {@link StayDto} fields plus room, guest, sibling stays and the latest audit entry. */
+    public record StayDetail(UUID id, UUID bookingId, UUID roomId, LocalDate checkIn, LocalDate checkOut,
+            int guestCount, StayStatus status, CancelReason cancelReason, Instant optionExpiresAt,
+            boolean paymentReceived, boolean depositReceived, Long depositAmountMinor, String currency,
+            String roomName, StayGuest guest, List<SiblingStay> siblings, LastChange lastChange) {
+
+        public static StayDetail of(StayDto s, String roomName, StayGuest guest, List<SiblingStay> siblings,
+                LastChange lastChange) {
+            return new StayDetail(s.id(), s.bookingId(), s.roomId(), s.checkIn(), s.checkOut(), s.guestCount(),
+                    s.status(), s.cancelReason(), s.optionExpiresAt(), s.paymentReceived(), s.depositReceived(),
+                    s.depositAmountMinor(), s.currency(), roomName, guest, siblings, lastChange);
+        }
+    }
+
+    public record PaymentRequest(@Schema(requiredMode = REQUIRED) boolean received) {
+    }
+
+    public record OptionExpiryRequest(@NotNull @Schema(requiredMode = REQUIRED) Instant optionExpiresAt) {
+    }
 }
