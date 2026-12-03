@@ -8,8 +8,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 /** Test login without a real identity provider. Exists only under the "dev" profile. */
+@Tag(name = "Auth (dev)")
 @RestController
 @Profile("dev")
 @RequestMapping("/api/auth")

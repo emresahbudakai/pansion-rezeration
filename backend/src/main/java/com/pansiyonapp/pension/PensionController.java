@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.pansiyonapp.common.CurrentUser;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Pensions")
 @RestController
 @RequestMapping("/api/pensions")
 public class PensionController {

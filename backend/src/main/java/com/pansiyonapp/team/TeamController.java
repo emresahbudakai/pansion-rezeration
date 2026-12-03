@@ -20,7 +20,9 @@ import com.pansiyonapp.team.TeamDtos.JoinedDto;
 import com.pansiyonapp.team.TeamDtos.RoleRequest;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Team")
 @RestController
 public class TeamController {
 

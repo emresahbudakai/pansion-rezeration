@@ -1,0 +1,38 @@
+package com.pansiyonapp;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+class OpenApiContractTest extends IntegrationTest {
+
+    @Test
+    void openApiContainsCoreOperations() throws Exception {
+        String body = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.openapi").value(org.hamcrest.Matchers.startsWith("3.")))
+                .andExpect(jsonPath("$.paths['/api/auth/google']").exists())
+                .andExpect(jsonPath("$.paths['/api/pensions']").exists())
+                .andExpect(jsonPath("$.paths['/api/pensions/{pid}/groups']").exists())
+                .andExpect(jsonPath("$.paths['/api/invites/accept']").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/auth/google'].post.security").isEmpty())
+                .andExpect(jsonPath("$.paths['/api/config'].get.security").isEmpty())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        // Written for the mobile client generator (Plan 4); committed so contract changes show up in diffs.
+        JsonMapper pretty = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+        String json = pretty.writeValueAsString(pretty.readTree(body)) + "\n";
+        Files.writeString(Path.of("openapi.json"), json, StandardCharsets.UTF_8);
+    }
+}

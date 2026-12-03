@@ -3,8 +3,10 @@ package com.pansiyonapp.common;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 /** Public (see SecurityConfig): lets the app check whether its version is still supported. */
+@Tag(name = "Config")
 @RestController
 public class ConfigController {
 

@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.team.MembershipRepository;
 import com.pansiyonapp.team.MembershipRepository.MembershipView;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Me")
 @RestController
 @RequestMapping("/api/me")
 public class MeController {

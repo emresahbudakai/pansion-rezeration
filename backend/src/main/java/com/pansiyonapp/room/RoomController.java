@@ -23,7 +23,9 @@ import com.pansiyonapp.room.RoomDtos.UpdateGroupRequest;
 import com.pansiyonapp.room.RoomDtos.UpdateRoomRequest;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
+@Tag(name = "Rooms")
 @RestController
 @RequestMapping("/api/pensions/{pid}")
 public class RoomController {
