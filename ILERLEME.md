@@ -4,12 +4,28 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Tasarım bitti, kodlama başlıyor.
+Plan 1 (backend temeli) bitti ve `main`e birleştirildi. Sırada Plan 2'yi yazmak var.
 
 ## Yapılanlar
 
 - Soru-cevap tamamlandı. Spec yazıldı, bağımsız incelemeden geçti, kullanıcı onayladı (2026-12-03): `docs/superpowers/specs/2026-12-03-pansiyon-rezervasyon-design.md`
 - Plan 1 (backend temeli, 11 task) yazıldı: `docs/superpowers/plans/2026-12-03-plan-1-backend-temeli.md`
+- Plan 1 uygulandı ve `main`e birleştirildi (2026-12-03). Her task incelendi, sonda tüm dal incelendi. 140 test geçiyor. İçerik: şema (V1, çift rezervasyonu DB engelliyor), Google girişi + JWT + yenileme token'ı, sadece dev'de test girişi, pansiyon kurulumu ve ayarları, grup + numara aralığı, oda yönetimi, ekip ve davet kodu, pansiyonlar arası veri yalıtımı, değişiklik kaydı, `backend/openapi.json`, Türkçe README.
+- Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5.
+- GitHub remote henüz yok (CI dosyası hazır: `.github/workflows/backend.yml`).
+
+## Plan 1'de Claude'un verdiği kararlar
+
+- Değişiklik kaydı eski/yeni değeri tutar ama kişisel veriyi gizler: misafirin tüm alanları ve "name"/"phone" adlı her alan. Yan etki: oda ve pansiyon adları da kayıtta gizli görünür.
+- Arşivlenmiş odanın adı da "alınmış" sayılır. "Gelecek rezervasyon" = çıkış günü, pansiyonun saat dilimine göre bugünden sonra.
+- Davet kodu: önce deneme sınırı kontrol edilir; "zaten üye" yanlış deneme sayılmaz.
+
+## Sonraki planlara kalanlar
+
+- Plan 2: arşivlenmiş odayı geri açma (Plan 4 ayar ekranından önce şart); şema V2 (cancel_reason kontrolü, roomId/guestId için pansiyon sahipliği kontrolü, audit_log entity indeksi); değişiklik kaydında gizleme izin listesi; misafir telefonu benzersizlik hatasının anlamlı hataya çevrilmesi; Türkçe uyumlu misafir araması; kod taşıyan genel 500 hatası ve 403 gövdesi.
+- Plan 3: device_token platform değerlerinin büyük/küçük harfi.
+- Plan 4: token yenilemeyi tek seferde yapma; dev girişini elle yazma; yanıt şemalarında `required`; CI'da openapi.json güncel mi kontrolü.
+- Plan 6: açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at.
 
 ## Plan serisi (Aşama 1)
 
@@ -94,5 +110,5 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Yeni sohbette Plan 1'i subagent-driven ile uygula (Task 1'den başla).
-2. Plan 1 bitince Plan 2'yi yaz.
+1. Plan 2'yi (rezervasyon çekirdeği) yaz. "Sonraki planlara kalanlar"daki Plan 2 maddelerini dahil et.
+2. İsteğe bağlı: GitHub deposu açıp remote ekle, CI'ın çalıştığını gör.
