@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.jayway.jsonpath.JsonPath;
 import com.pansiyonapp.ApiTestBase;
 
 class OptionOverrideTest extends ApiTestBase {
@@ -103,6 +104,10 @@ class OptionOverrideTest extends ApiTestBase {
                 "select changes::text from audit_log where entity_type = 'stay' and entity_id = ? and action = 'CANCEL'",
                 String.class, held);
         assertEquals(1, changes.size());
-        assertEquals(true, changes.get(0).contains("OPTION_OVERRIDDEN"), changes.get(0));
+        String json = changes.get(0);
+        assertEquals("OPTION", JsonPath.read(json, "$.status.from"));
+        assertEquals("CANCELLED", JsonPath.read(json, "$.status.to"));
+        assertEquals("OPTION_OVERRIDDEN", JsonPath.read(json, "$.cancelReason.to"));
+        assertEquals(false, json.contains("Mustafa") || json.contains("Uçar") || json.contains("5559998877"), json);
     }
 }

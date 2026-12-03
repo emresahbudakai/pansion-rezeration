@@ -97,7 +97,7 @@ public class StayConflicts {
         }
         if (blockers.stream().allMatch(b -> b.stay().status() == StayStatus.OPTION)) {
             if (!overrideOptions) {
-                List<Map<String, Object>> options = blockers.stream().map(b -> {
+                List<Map<String, Object>> options = blockers.stream().filter(distinctStay()).map(b -> {
                     Map<String, Object> o = new LinkedHashMap<>();
                     o.put("roomId", b.stay().roomId());
                     o.put("roomName", b.stay().roomName());
@@ -138,6 +138,11 @@ public class StayConflicts {
             audit.record(pensionId, userId, "stay", id, "CANCEL", changes);
         }
         return ids;
+    }
+
+    private static java.util.function.Predicate<Blocker> distinctStay() {
+        Set<UUID> seen = new java.util.HashSet<>();
+        return b -> seen.add(b.stay().stayId());
     }
 
     private static Instant optionExpiresAt(OffsetDateTime value) {
