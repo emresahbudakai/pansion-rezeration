@@ -129,4 +129,24 @@ public final class BookingDtos {
 
     public record UpdateStayResponse(StayDto stay, List<UUID> overriddenStayIds) {
     }
+
+    /** Reasons a client may give; OPTION_OVERRIDDEN is only ever set by the system. */
+    public enum CancelRequestReason {
+        CANCELLED, NO_SHOW, OPTION_RELEASED
+    }
+
+    public enum CancelScope {
+        STAY, BOOKING
+    }
+
+    public record CancelRequest(@NotNull @Schema(requiredMode = REQUIRED) CancelRequestReason reason,
+            @NotNull @Schema(requiredMode = REQUIRED) CancelScope scope) {
+    }
+
+    public record CancelResponse(List<UUID> cancelledStayIds) {
+    }
+
+    public record RestoreRequest(
+            @NotNull @Size(min = 1, max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
+    }
 }

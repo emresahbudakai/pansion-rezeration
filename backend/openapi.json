@@ -200,6 +200,91 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/{sid}/cancel" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "cancelStay",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CancelResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/stays/restore" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "restoreStays",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RestoreRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StayDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms" : {
       "post" : {
         "tags" : [ "Rooms" ],
@@ -1391,6 +1476,47 @@
           }
         },
         "required" : [ "optionExpiresAt" ]
+      },
+      "CancelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED" ]
+          },
+          "scope" : {
+            "type" : "string",
+            "enum" : [ "STAY", "BOOKING" ]
+          }
+        },
+        "required" : [ "reason", "scope" ]
+      },
+      "CancelResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cancelledStayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
+      "RestoreRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 30,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "stayIds" ]
       },
       "CreateRoomRequest" : {
         "type" : "object",

@@ -1,5 +1,6 @@
 package com.pansiyonapp.booking;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.pansiyonapp.booking.BookingDtos.CancelRequest;
+import com.pansiyonapp.booking.BookingDtos.CancelResponse;
 import com.pansiyonapp.booking.BookingDtos.OptionExpiryRequest;
+import com.pansiyonapp.booking.BookingDtos.RestoreRequest;
 import com.pansiyonapp.booking.BookingDtos.PaymentRequest;
 import com.pansiyonapp.booking.BookingDtos.StayDetail;
 import com.pansiyonapp.booking.BookingDtos.StayDto;
@@ -23,7 +27,7 @@ import jakarta.validation.Valid;
 
 @Tag(name = "Stays")
 @RestController
-@RequestMapping("/api/pensions/{pid}/stays/{sid}")
+@RequestMapping("/api/pensions/{pid}/stays")
 public class StayController {
 
     private final StayService service;
@@ -33,40 +37,52 @@ public class StayController {
     }
 
     @Operation(operationId = "getStay")
-    @GetMapping
+    @GetMapping("/{sid}")
     StayDetail get(@PathVariable UUID pid, @PathVariable UUID sid) {
         return service.detail(pid, sid);
     }
 
     @Operation(operationId = "updateStay")
-    @PatchMapping
+    @PatchMapping("/{sid}")
     UpdateStayResponse update(@PathVariable UUID pid, @PathVariable UUID sid,
             @Valid @RequestBody UpdateStayRequest request) {
         return service.update(pid, sid, request);
     }
 
     @Operation(operationId = "checkInStay")
-    @PostMapping("/check-in")
+    @PostMapping("/{sid}/check-in")
     StayDto checkIn(@PathVariable UUID pid, @PathVariable UUID sid) {
         return service.checkIn(pid, sid);
     }
 
     @Operation(operationId = "setStayPayment")
-    @PostMapping("/payment")
+    @PostMapping("/{sid}/payment")
     StayDto payment(@PathVariable UUID pid, @PathVariable UUID sid, @Valid @RequestBody PaymentRequest request) {
         return service.setPayment(pid, sid, request.received());
     }
 
     @Operation(operationId = "confirmOption")
-    @PostMapping("/confirm")
+    @PostMapping("/{sid}/confirm")
     StayDto confirm(@PathVariable UUID pid, @PathVariable UUID sid) {
         return service.confirm(pid, sid);
     }
 
     @Operation(operationId = "extendOption")
-    @PostMapping("/option-expiry")
+    @PostMapping("/{sid}/option-expiry")
     StayDto extendOption(@PathVariable UUID pid, @PathVariable UUID sid,
             @Valid @RequestBody OptionExpiryRequest request) {
         return service.extendOption(pid, sid, request.optionExpiresAt());
+    }
+
+    @Operation(operationId = "cancelStay")
+    @PostMapping("/{sid}/cancel")
+    CancelResponse cancel(@PathVariable UUID pid, @PathVariable UUID sid, @Valid @RequestBody CancelRequest request) {
+        return service.cancel(pid, sid, request.reason(), request.scope());
+    }
+
+    @Operation(operationId = "restoreStays")
+    @PostMapping("/restore")
+    List<StayDto> restore(@PathVariable UUID pid, @Valid @RequestBody RestoreRequest request) {
+        return service.restore(pid, request.stayIds());
     }
 }

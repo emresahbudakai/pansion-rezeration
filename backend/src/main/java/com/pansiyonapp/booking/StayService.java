@@ -3,6 +3,7 @@ package com.pansiyonapp.booking;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -15,6 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pansiyonapp.audit.AuditLogger;
+import com.pansiyonapp.booking.BookingDtos.CancelRequestReason;
+import com.pansiyonapp.booking.BookingDtos.CancelResponse;
+import com.pansiyonapp.booking.BookingDtos.CancelScope;
 import com.pansiyonapp.booking.BookingDtos.StayDetail;
 import com.pansiyonapp.booking.BookingDtos.RoomRange;
 import com.pansiyonapp.booking.BookingDtos.StayDto;
@@ -200,6 +204,100 @@ public class StayService {
         StayConflicts.flushOrConflict(stays::flush);
         audit.record(pensionId, m.getUserId(), "stay", s.getId(), "UPDATE", changes);
         return new UpdateStayResponse(StayDto.of(s), overridden);
+    }
+
+    /**
+     * Cancels the stay, or all non-cancelled stays of its booking (scope BOOKING), all or none. The reason must fit
+     * the current status of every target: CANCELLED any, NO_SHOW only CONFIRMED, OPTION_RELEASED only OPTION
+     * (409 INVALID_TRANSITION). A stay that is already cancelled gives 409 STAY_CANCELLED for either scope.
+     * option_expires_at is kept so a restored option still satisfies the OPTION check constraint.
+     */
+    @Transactional
+    public CancelResponse cancel(UUID pensionId, UUID stayId, CancelRequestReason requested, CancelScope scope) {
+        Membership m = access.require(pensionId, Role.EDITOR);
+        Stay first = load(pensionId, stayId);
+        List<Stay> locked = scope == CancelScope.BOOKING ? stays.lockByBookingId(first.getBookingId())
+                : stays.lockAllById(List.of(stayId));
+        Stay requestedStay = locked.stream().filter(s -> s.getId().equals(stayId)).findFirst()
+                .orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
+        if (requestedStay.getStatus() == StayStatus.CANCELLED) {
+            throw new ApiException(409, "STAY_CANCELLED");
+        }
+        List<Stay> targets = scope == CancelScope.BOOKING
+                ? locked.stream().filter(s -> s.getStatus() != StayStatus.CANCELLED).toList()
+                : List.of(requestedStay);
+        CancelReason reason = CancelReason.valueOf(requested.name());
+        for (Stay s : targets) {
+            boolean fits = switch (reason) {
+                case NO_SHOW -> s.getStatus() == StayStatus.CONFIRMED;
+                case OPTION_RELEASED -> s.getStatus() == StayStatus.OPTION;
+                default -> true;
+            };
+            if (!fits) {
+                throw new ApiException(409, "INVALID_TRANSITION");
+            }
+        }
+        Instant now = clock.instant();
+        List<UUID> ids = new ArrayList<>();
+        for (Stay s : targets) {
+            Map<String, Object> changes = new LinkedHashMap<>();
+            changes.put("status", change(s.getStatus().name(), StayStatus.CANCELLED.name()));
+            changes.put("cancelReason", change(null, reason.name()));
+            s.setStatusBeforeCancel(s.getStatus());
+            s.setStatus(StayStatus.CANCELLED);
+            s.setCancelReason(reason);
+            s.setUpdatedAt(now);
+            s.setUpdatedBy(m.getUserId());
+            ids.add(s.getId());
+            audit.record(pensionId, m.getUserId(), "stay", s.getId(), "CANCEL", changes);
+        }
+        stays.flush();
+        return new CancelResponse(ids);
+    }
+
+    /**
+     * Undoes cancellations, all or none: every id must belong to this pension (404) and be CANCELLED with a reason
+     * other than OPTION_OVERRIDDEN (409 NOT_RESTORABLE). Each stay returns to its status before cancelling; the
+     * rooms are re-checked once for all stays without overriding options (409 STAY_CONFLICT / OPTION_HELD).
+     */
+    @Transactional
+    public List<StayDto> restore(UUID pensionId, List<UUID> stayIds) {
+        Membership m = access.require(pensionId, Role.EDITOR);
+        List<UUID> ids = stayIds.stream().distinct().toList();
+        List<Stay> found = stays.lockAllById(ids);
+        if (found.size() != ids.size()) {
+            throw new ApiException(404, "NOT_FOUND");
+        }
+        for (Stay s : found) {
+            access.requireOwned(pensionId, s.getPensionId());
+        }
+        for (Stay s : found) {
+            if (s.getStatus() != StayStatus.CANCELLED || s.getCancelReason() == CancelReason.OPTION_OVERRIDDEN) {
+                throw new ApiException(409, "NOT_RESTORABLE");
+            }
+        }
+        conflicts.resolve(pensionId, m.getUserId(),
+                found.stream().map(s -> new RoomRange(s.getRoomId(), s.getCheckIn(), s.getCheckOut(),
+                        s.getGuestCount())).toList(),
+                Set.copyOf(ids), false);
+        Instant now = clock.instant();
+        Map<UUID, Map<String, Object>> audits = new LinkedHashMap<>();
+        for (Stay s : found) {
+            Map<String, Object> changes = new LinkedHashMap<>();
+            changes.put("status", change(StayStatus.CANCELLED.name(), s.getStatusBeforeCancel().name()));
+            changes.put("cancelReason", change(s.getCancelReason().name(), null));
+            audits.put(s.getId(), changes);
+            s.setStatus(s.getStatusBeforeCancel());
+            s.setCancelReason(null);
+            s.setStatusBeforeCancel(null);
+            s.setUpdatedAt(now);
+            s.setUpdatedBy(m.getUserId());
+        }
+        StayConflicts.flushOrConflict(stays::flush);
+        audits.forEach((id, changes) -> audit.record(pensionId, m.getUserId(), "stay", id, "RESTORE", changes));
+        Map<UUID, Stay> byId = new HashMap<>();
+        found.forEach(s -> byId.put(s.getId(), s));
+        return ids.stream().map(id -> StayDto.of(byId.get(id))).toList();
     }
 
     private static void addChange(Map<String, Object> changes, String field, Object from, Object to) {
