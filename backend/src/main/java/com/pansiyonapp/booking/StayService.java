@@ -157,6 +157,10 @@ public class StayService {
         if (r.checkIn() != null || r.checkOut() != null) {
             BookingService.requireValidDates(checkIn, checkOut);
         }
+        StayStatus status = s.getStatus();
+        if (!checkIn.equals(s.getCheckIn()) || !checkOut.equals(s.getCheckOut())) {
+            status = statusAfterDateChange(s.getStatus(), checkIn, checkOut, pensionTime.today(pensionId));
+        }
         UUID roomId = r.roomId() != null ? r.roomId() : s.getRoomId();
         if (!roomId.equals(s.getRoomId())) {
             Room room = rooms.findById(roomId).orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
@@ -172,6 +176,7 @@ public class StayService {
         addChange(changes, "checkIn", s.getCheckIn(), checkIn);
         addChange(changes, "checkOut", s.getCheckOut(), checkOut);
         addChange(changes, "guestCount", s.getGuestCount(), guestCount);
+        addChange(changes, "status", s.getStatus().name(), status.name());
         if (r.depositReceived() != null) {
             addChange(changes, "depositReceived", s.isDepositReceived(), r.depositReceived());
         }
@@ -192,6 +197,7 @@ public class StayService {
         s.setCheckIn(checkIn);
         s.setCheckOut(checkOut);
         s.setGuestCount(guestCount);
+        s.setStatus(status);
         if (r.depositReceived() != null) {
             s.setDepositReceived(r.depositReceived());
         }
@@ -311,6 +317,38 @@ public class StayService {
         Map<UUID, Stay> byId = new HashMap<>();
         found.forEach(s -> byId.put(s.getId(), s));
         return ids.stream().map(id -> StayDto.of(byId.get(id))).toList();
+    }
+
+    /**
+     * The status a stay gets when its dates change to the given ones. OPTION cannot start before today (400
+     * OPTION_IN_PAST). CHECKED_IN cannot start after today (409 INVALID_TRANSITION) and becomes CHECKED_OUT when it
+     * now ends today or earlier. CHECKED_OUT ending after today becomes CHECKED_IN, unless it starts after today
+     * (409). Other statuses are unchanged.
+     */
+    static StayStatus statusAfterDateChange(StayStatus current, LocalDate checkIn, LocalDate checkOut,
+            LocalDate today) {
+        switch (current) {
+            case OPTION:
+                if (checkIn.isBefore(today)) {
+                    throw new ApiException(400, "OPTION_IN_PAST");
+                }
+                return current;
+            case CHECKED_IN:
+                if (checkIn.isAfter(today)) {
+                    throw new ApiException(409, "INVALID_TRANSITION");
+                }
+                return checkOut.isAfter(today) ? StayStatus.CHECKED_IN : StayStatus.CHECKED_OUT;
+            case CHECKED_OUT:
+                if (!checkOut.isAfter(today)) {
+                    return current;
+                }
+                if (checkIn.isAfter(today)) {
+                    throw new ApiException(409, "INVALID_TRANSITION");
+                }
+                return StayStatus.CHECKED_IN;
+            default:
+                return current;
+        }
     }
 
     private static void addChange(Map<String, Object> changes, String field, Object from, Object to) {
