@@ -1,11 +1,15 @@
 package com.pansiyonapp.common;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -18,6 +22,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  */
 @RestControllerAdvice
 public class ApiErrors extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiErrors.class);
 
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApi(ApiException e) {
@@ -32,6 +38,24 @@ public class ApiErrors extends ResponseEntityExceptionHandler {
     ProblemDetail handleDataIntegrity(DataIntegrityViolationException e) {
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
         pd.setProperty("code", "CONFLICT");
+        return pd;
+    }
+
+    /**
+     * Last resort: 500 with a code and no detail. Only the exception class and first stack frame are logged,
+     * never the message (SQL errors can carry phone numbers). Base-class framework exceptions, ApiException and
+     * DataIntegrityViolationException have more specific handlers and win. Security exceptions that surface
+     * inside MVC are rethrown so the security filter chain answers 401/403 instead of a silent 500.
+     */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handleUnexpected(Exception e) throws Exception {
+        if (e instanceof AccessDeniedException || e instanceof AuthenticationException) {
+            throw e;
+        }
+        StackTraceElement[] trace = e.getStackTrace();
+        log.error("Unhandled exception {} at {}", e.getClass().getName(), trace.length > 0 ? trace[0] : "unknown");
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        pd.setProperty("code", "INTERNAL_ERROR");
         return pd;
     }
 

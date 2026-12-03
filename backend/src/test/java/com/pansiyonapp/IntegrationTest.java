@@ -60,8 +60,18 @@ public abstract class IntegrationTest {
         }
     }
 
-    @Autowired
-    protected MockMvc mvc;
+/** Throws with a phone-like message to prove 500 bodies and logs never echo exception messages. */
+@Hidden
+@RestController
+static class Boom {
+    @GetMapping("/api/test/boom")
+    String boom() {
+        throw new IllegalStateException("+905321234567");
+    }
+}
+
+@Autowired
+protected MockMvc mvc;
 
     @Autowired
     protected MutableClock clock;

@@ -52,14 +52,21 @@ class AuditLoggerTest extends IntegrationTest {
     }
 
     @Test
-    void nameAndPhoneRedactedForAnyEntityType() {
-        var saved = record("pension", Map.of(
-                "name", change("A", "B"),
-                "phone", change("1", "2"),
-                "timezone", change("Europe/Istanbul", "Europe/Berlin")));
-        assertThat(saved.get("name")).containsEntry("from", "<redacted>").containsEntry("to", "<redacted>");
+    void roomAndPensionNamesKept() {
+        var saved = record("room", Map.of("name", change("101", "102")));
+        assertThat(saved.get("name")).containsEntry("from", "101").containsEntry("to", "102");
+    }
+
+    @Test
+    void unknownFieldRedacted() {
+        var saved = record("stay", Map.of("phone", change("+905321234567", "+905321234568")));
         assertThat(saved.get("phone")).containsEntry("from", "<redacted>").containsEntry("to", "<redacted>");
-        assertThat(saved.get("timezone")).containsEntry("from", "Europe/Istanbul").containsEntry("to", "Europe/Berlin");
+    }
+
+    @Test
+    void unknownEntityTypeFullyRedacted() {
+        var saved = record("widget", Map.of("beds", change(1, 2)));
+        assertThat(saved.get("beds")).containsEntry("from", "<redacted>").containsEntry("to", "<redacted>");
     }
 
     @Test

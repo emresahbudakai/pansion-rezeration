@@ -12,6 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +26,7 @@ import com.pansiyonapp.IntegrationTest;
 import com.pansiyonapp.testsupport.TestDb;
 
 /** Every error, including framework-level ones, is a ProblemDetail with a machine-readable code. */
+@ExtendWith(OutputCaptureExtension.class)
 class ErrorShapeTest extends IntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
@@ -90,5 +97,27 @@ class ErrorShapeTest extends IntegrationTest {
         org.junit.jupiter.api.Assertions.assertEquals(409, pd.getStatus());
         org.junit.jupiter.api.Assertions.assertEquals("CONFLICT", pd.getProperties().get("code"));
         org.junit.jupiter.api.Assertions.assertNull(pd.getDetail());
+    }
+
+    @Test
+    void unexpectedErrorIs500WithCodeAndNoLeak(CapturedOutput out) throws Exception {
+        mvc.perform(get("/api/test/boom").header("Authorization", "Bearer " + token()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.detail").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("+905321234567"))));
+        org.assertj.core.api.Assertions.assertThat(out.getAll()).doesNotContain("+905321234567");
+    }
+
+    @Test
+    void accessDeniedHandlerWritesProblem() throws Exception {
+        var response = new MockHttpServletResponse();
+        new ProblemAccessDeniedHandler().handle(new MockHttpServletRequest(), response, new AccessDeniedException("x"));
+        org.junit.jupiter.api.Assertions.assertEquals(403, response.getStatus());
+        org.junit.jupiter.api.Assertions.assertTrue(response.getContentType().startsWith("application/problem+json"));
+        org.junit.jupiter.api.Assertions.assertEquals(
+                "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"code\":\"FORBIDDEN\"}",
+                response.getContentAsString());
     }
 }

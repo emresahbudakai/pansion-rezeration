@@ -18,7 +18,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditLogger {
 
     static final String REDACTED = "<redacted>";
-    private static final Set<String> PERSONAL_FIELDS = Set.of("name", "phone");
+   /** Entity type to the fields whose values may be stored; everything else is redacted. */
+    private static final Map<String, Set<String>> ALLOWED = Map.of(
+            "pension", Set.of("name", "countryCode", "timezone", "locationUrl", "morningTime", "eveningTime",
+                    "depositTracking"),
+            "room_group", Set.of("name", "sortOrder"),
+            "room", Set.of("name", "beds", "groupId", "sortOrder", "archivedAt"),
+            "membership", Set.of("role", "notificationsEnabled"),
+            "booking", Set.of("contactGuestId"),
+            "stay", Set.of("roomId", "checkIn", "checkOut", "guestCount", "status", "cancelReason",
+                    "optionExpiresAt", "paymentReceived", "depositReceived", "depositAmountMinor"),
+            "guest", Set.of("mergedGuestId"));
 
     private final AuditLogRepository repository;
     private final Clock clock;
@@ -29,9 +39,9 @@ public class AuditLogger {
     }
 
     /**
-     * @param changes field name to {@code {from, to}}; may be null. Personal data is never stored:
-     *                for entityType "guest" every field, and for any entity the fields "name" and
-     *                "phone", get {@code "<redacted>"} for both from and to.
+     * @param changes field name to {@code {from, to}}; may be null. Allowlist: only fields listed in
+     *                {@link #ALLOWED} for the entity type keep their values; every other field (and every
+     *                field of an unlisted entity type) gets {@code "<redacted>"} for both from and to.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(UUID pensionId, UUID userId, String entityType, UUID entityId, String action,
@@ -44,10 +54,10 @@ public class AuditLogger {
         if (changes == null) {
             return null;
         }
-        boolean guest = "guest".equals(entityType);
+        Set<String> allowed = ALLOWED.getOrDefault(entityType, Set.of());
         Map<String, Object> out = new LinkedHashMap<>();
         changes.forEach((field, value) -> {
-            if (guest || PERSONAL_FIELDS.contains(field)) {
+            if (!allowed.contains(field)) {
                 Map<String, Object> redacted = new LinkedHashMap<>();
                 redacted.put("from", REDACTED);
                 redacted.put("to", REDACTED);
