@@ -1,6 +1,11 @@
 package com.pansiyonapp.pension;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,5 +30,15 @@ public class PensionController {
     @ResponseStatus(HttpStatus.CREATED)
     PensionDto create(@Valid @RequestBody CreatePensionRequest request) {
         return service.create(CurrentUser.id(), request);
+    }
+
+    @GetMapping("/{pid}")
+    PensionDto get(@PathVariable UUID pid) {
+        return service.get(pid);
+    }
+
+    @PatchMapping("/{pid}")
+    PensionDto update(@PathVariable UUID pid, @RequestBody UpdatePensionRequest request) {
+        return service.update(pid, request);
     }
 }

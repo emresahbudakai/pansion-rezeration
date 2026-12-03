@@ -46,6 +46,14 @@ public class Membership {
         this.createdAt = createdAt;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
+    public void setNotificationsEnabled(boolean notificationsEnabled) {
+        this.notificationsEnabled = notificationsEnabled;
+    }
+
     public UUID getUserId() {
         return userId;
     }

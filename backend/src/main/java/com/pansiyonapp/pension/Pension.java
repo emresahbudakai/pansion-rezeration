@@ -71,6 +71,34 @@ public class Pension {
         this.createdAt = createdAt;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setCountryCode(String countryCode) {
+        this.countryCode = countryCode;
+    }
+
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
+    }
+
+    public void setLocationUrl(String locationUrl) {
+        this.locationUrl = locationUrl;
+    }
+
+    public void setMorningTime(LocalTime morningTime) {
+        this.morningTime = morningTime;
+    }
+
+    public void setEveningTime(LocalTime eveningTime) {
+        this.eveningTime = eveningTime;
+    }
+
+    public void setDepositTracking(boolean depositTracking) {
+        this.depositTracking = depositTracking;
+    }
+
     public UUID getId() {
         return id;
     }
