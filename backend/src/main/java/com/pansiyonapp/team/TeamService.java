@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -83,7 +84,7 @@ public class TeamService {
             attempts.save(new InviteAttempt(userId, now, false));
             throw new ApiException(429, "TOO_MANY_ATTEMPTS");
         }
-        String normalized = rawCode.replaceAll("\\s+", "").toUpperCase();
+        String normalized = rawCode.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
         InviteCode invite = codes.findByCode(normalized).orElse(null);
         Pension pension = invite == null ? null : pensions.findById(invite.getPensionId()).orElse(null);
         if (invite == null || pension == null || pension.getDeletedAt() != null || invite.getUsedAt() != null

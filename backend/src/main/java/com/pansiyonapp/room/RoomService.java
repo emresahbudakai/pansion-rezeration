@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -165,7 +166,7 @@ public class RoomService {
         RoomGroup group = r.groupId() == null ? groups.findByPensionIdAndIsDefaultTrue(pensionId)
                 : groups.findById(r.groupId()).orElseThrow(RoomService::notFound);
         access.requireOwned(pensionId, group.getPensionId());
-        if (!rooms.findTakenLowerNames(pensionId, List.of(name.toLowerCase())).isEmpty()) {
+        if (!rooms.findTakenLowerNames(pensionId, List.of(name.toLowerCase(Locale.ROOT))).isEmpty()) {
             throw new ApiException(409, "ROOM_NAME_TAKEN", Map.of("names", List.of(name)));
         }
         Room room = new Room(pensionId, group.getId(), name, r.beds(), rooms.maxSortOrder(group.getId()) + 1,
