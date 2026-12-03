@@ -30,6 +30,8 @@ class OpenApiContractTest extends IntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/config'].get.security").isEmpty())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("/api/test"), "test-only endpoints must not leak into the contract");
+
         // Written for the mobile client generator (Plan 4); committed so contract changes show up in diffs.
         JsonMapper pretty = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
         String json = pretty.writeValueAsString(pretty.readTree(body)) + "\n";

@@ -544,24 +544,6 @@
         }
       }
     },
-    "/api/test/whoami" : {
-      "get" : {
-        "tags" : [ "who-am-i" ],
-        "operationId" : "whoami",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/pensions/{pid}/structure" : {
       "get" : {
         "tags" : [ "Rooms" ],

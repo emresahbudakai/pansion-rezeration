@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import io.swagger.v3.oas.annotations.Hidden;
+
 import com.pansiyonapp.auth.TokenService;
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.testsupport.MutableClock;
@@ -49,6 +51,7 @@ public abstract class IntegrationTest {
         }
     }
 
+    @Hidden
     @RestController
     static class WhoAmI {
         @GetMapping("/api/test/whoami")
