@@ -36,13 +36,10 @@ public class NotificationTexts {
         return new Text(msg("evening.title", pension), join(rooms(lines), ", "));
     }
 
-    /** "Yarın çıkacak 101, 102 ve 105 numaralı odalardan ödeme alınmadı." */
+    /** Lists every unpaid room, never truncated (spec 5.9). */
     public Text unpaid(String pension, List<StayLine> lines) {
         List<String> rooms = rooms(lines);
         String title = msg("unpaid.title", pension);
-        if (rooms.size() > MAX_ITEMS) {
-            return new Text(title, msg("unpaid.bodyMany", join(rooms, ", ")));
-        }
         String joined = rooms.size() < 2 ? String.join(", ", rooms)
                 : String.join(", ", rooms.subList(0, rooms.size() - 1)) + " " + msg("list.and") + " "
                         + rooms.getLast();

@@ -107,7 +107,19 @@ class EditStayStatusTest extends ApiTestBase {
     }
 
     @Test
-    void confirmedMovedToPastKeepsStatus() throws Exception {
+    void expiredOptionCheckOutEditAllowed() throws Exception {
+        Setup s = newPension();
+        UUID room = rooms(s, "101:2").get("101");
+        LocalDate t = today();
+        UUID id = stay(s, room, t.minusDays(1), t.plusDays(1), "OPTION");
+        patchJson(s.token(), url(s, id), body("\"checkOut\":\"" + t.plusDays(2) + "\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stay.status").value("OPTION"));
+        assertEquals("OPTION " + t.minusDays(1) + " " + t.plusDays(2), state(id));
+    }
+
+    @Test
+    void confirmedMovedToPastKeepsStatus()throws Exception {
         Setup s = newPension();
         UUID room = rooms(s, "101:2").get("101");
         LocalDate t = today();

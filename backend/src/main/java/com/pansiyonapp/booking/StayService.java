@@ -159,7 +159,8 @@ public class StayService {
         }
         StayStatus status = s.getStatus();
         if (!checkIn.equals(s.getCheckIn()) || !checkOut.equals(s.getCheckOut())) {
-            status = statusAfterDateChange(s.getStatus(), checkIn, checkOut, pensionTime.today(pensionId));
+            status = statusAfterDateChange(s.getStatus(), s.getCheckIn(), checkIn, checkOut,
+                    pensionTime.today(pensionId));
         }
         UUID roomId = r.roomId() != null ? r.roomId() : s.getRoomId();
         if (!roomId.equals(s.getRoomId())) {
@@ -320,16 +321,17 @@ public class StayService {
     }
 
     /**
-     * The status a stay gets when its dates change to the given ones. OPTION cannot start before today (400
-     * OPTION_IN_PAST). CHECKED_IN cannot start after today (409 INVALID_TRANSITION) and becomes CHECKED_OUT when it
+     * The status a stay gets when its dates change to the given ones. OPTION cannot be moved to start before today (400
+     * OPTION_IN_PAST; an already expired option may still change its check-out). CHECKED_IN cannot start after today (409 INVALID_TRANSITION) and becomes CHECKED_OUT when it
      * now ends today or earlier. CHECKED_OUT ending after today becomes CHECKED_IN, unless it starts after today
      * (409). Other statuses are unchanged.
      */
-    static StayStatus statusAfterDateChange(StayStatus current, LocalDate checkIn, LocalDate checkOut,
+    static StayStatus statusAfterDateChange(StayStatus current, LocalDate previousCheckIn, LocalDate checkIn,
+            LocalDate checkOut,
             LocalDate today) {
         switch (current) {
             case OPTION:
-                if (checkIn.isBefore(today)) {
+                if (!checkIn.equals(previousCheckIn) && checkIn.isBefore(today)) {
                     throw new ApiException(400, "OPTION_IN_PAST");
                 }
                 return current;

@@ -37,7 +37,7 @@ class OptionExpiryNotificationsTest extends ApiTestBase {
         deviceToken = "ExponentPushToken[" + UUID.randomUUID() + "]";
         testDb().insertDevice(s.ownerId(), deviceToken);
         day = today().plusDays(5);
-        expiry = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
+        expiry = clock.instant().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
     }
 
     private UUID booking(String guest) {
@@ -140,7 +140,7 @@ class OptionExpiryNotificationsTest extends ApiTestBase {
 
     @Test
     void longExpiredSentAfterDowntime() {
-        option("103", "Mustafa Uçar", Instant.now().minus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS));
+        option("103", "Mustafa Uçar", clock.instant().minus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS));
         step.run(clock.instant());
         step.run(clock.instant());
         assertEquals(1, sent().size());

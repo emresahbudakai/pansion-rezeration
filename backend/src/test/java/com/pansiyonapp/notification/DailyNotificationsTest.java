@@ -29,7 +29,7 @@ class DailyNotificationsTest extends IntegrationTest {
     TestDb db;
     UUID pensionId;
     String ownerToken;
-    /** A future day in Istanbul; the clock is only moved forward. */
+    /** The Istanbul day after the clock's current day, so set() never moves the clock backwards. */
     LocalDate day;
 
     @BeforeEach
@@ -41,7 +41,7 @@ class DailyNotificationsTest extends IntegrationTest {
         db.insertMembership(pensionId, owner, "OWNER", true);
         ownerToken = newToken();
         db.insertDevice(owner, ownerToken);
-        day = LocalDate.now(IST).plusDays(1);
+        day = clock.instant().atZone(IST).toLocalDate().plusDays(1);
     }
 
     private static String newToken() {
