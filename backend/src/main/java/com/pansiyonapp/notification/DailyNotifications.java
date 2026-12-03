@@ -37,7 +37,7 @@ public class DailyNotifications implements MinuteStep {
 
     private static final Logger log = LoggerFactory.getLogger(DailyNotifications.class);
 
-    private record PensionRow(UUID id, String name, ZoneId zone, LocalTime morning, LocalTime evening) {
+    private record PensionRow(UUID id, String name, String timezone, LocalTime morning, LocalTime evening) {
     }
 
     private record Batch(String kind, List<PushMessage> messages) {
@@ -64,7 +64,7 @@ public class DailyNotifications implements MinuteStep {
     public void run(Instant now) {
         List<PensionRow> pensions = jdbc.query(
                 "select id, name, timezone, morning_time, evening_time from pension where deleted_at is null",
-                (rs, i) -> new PensionRow(rs.getObject(1, UUID.class), rs.getString(2), ZoneId.of(rs.getString(3)),
+                (rs, i) -> new PensionRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                         rs.getObject(4, LocalTime.class), rs.getObject(5, LocalTime.class)));
         for (PensionRow pension : pensions) {
             try {
@@ -75,16 +75,24 @@ public class DailyNotifications implements MinuteStep {
         }
     }
 
-    /** Claims and builds in one transaction, sends after it has committed. */
+    /**
+     * Claims and builds in one transaction, sends after it has committed. Each kind is sent on its own, so a
+     * failed send of one kind does not drop the others.
+     */
     private void runFor(PensionRow pension, Instant now) {
         List<Batch> batches = tx.execute(status -> collect(pension, now));
         for (Batch batch : batches) {
-            dispatcher.dispatch(pension.id(), batch.kind(), batch.messages());
+            try {
+                dispatcher.dispatch(pension.id(), batch.kind(), batch.messages());
+            } catch (RuntimeException e) {
+                log.warn("daily notification send failed pension={} kind={} ({})", pension.id(), batch.kind(),
+                        e.getClass().getName());
+            }
         }
     }
 
     private List<Batch> collect(PensionRow pension, Instant now) {
-        LocalDateTime local = LocalDateTime.ofInstant(now, pension.zone());
+        LocalDateTime local = LocalDateTime.ofInstant(now, ZoneId.of(pension.timezone()));
         LocalDate today = local.toLocalDate();
         LocalTime time = local.toLocalTime();
         List<Batch> batches = new ArrayList<>();

@@ -217,6 +217,19 @@ class DailyNotificationsTest extends IntegrationTest {
     }
 
     @Test
+    void failedKindDoesNotDropOtherKinds() {
+        stay(pensionId, "103", "Arriving Guest", 2, day, day.plusDays(2), "CONFIRMED");
+        stay(pensionId, "105", "Leaving Guest", 2, day.minusDays(1), day.plusDays(1), "CHECKED_IN");
+        fake.throwForType("EVENING");
+
+        tickAt(day, "21:00");
+
+        assertEquals(1, sentOfType("MORNING").size());
+        assertEquals(0, sentOfType("EVENING").size());
+        assertEquals(1, sentOfType("UNPAID").size());
+    }
+
+    @Test
     void deletedPensionSkipped() {
         stay(pensionId, "103", "Guest", 2, day, day.plusDays(1), "CONFIRMED");
         jdbc.update("update pension set deleted_at = now() where id = ?", pensionId);

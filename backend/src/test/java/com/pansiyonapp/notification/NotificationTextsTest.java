@@ -58,7 +58,7 @@ class NotificationTextsTest {
     void longListTruncated() {
         List<StayLine> eight = IntStream.rangeClosed(101, 108).mapToObj(i -> line(String.valueOf(i))).toList();
         assertEquals("101, 102, 103, 104, 105 ve 3 oda daha", texts.evening("Çamlık", eight).body());
-        assertEquals("Yarın çıkacak 101, 102, 103, 104, 105 ve 3 oda daha numaralı odalardan ödeme alınmadı.",
+        assertEquals("Yarın çıkacak odalardan ödeme alınmadı: 101, 102, 103, 104, 105 ve 3 oda daha.",
                 texts.unpaid("Çamlık", eight).body());
         assertEquals("101 Guest, 2 kişi; 102 Guest, 2 kişi; 103 Guest, 2 kişi; 104 Guest, 2 kişi; "
                 + "105 Guest, 2 kişi ve 3 oda daha", texts.morning("Çamlık", eight).body());

@@ -20,12 +20,14 @@ public class FakePushSender implements PushSender {
     private final Map<String, String> failures = new ConcurrentHashMap<>();
     private final Map<String, String> receiptErrors = new ConcurrentHashMap<>();
     private final List<UUID> throwing = new CopyOnWriteArrayList<>();
+    private final List<String> throwingTypes = new CopyOnWriteArrayList<>();
 
     public void reset() {
         sent.clear();
         failures.clear();
         receiptErrors.clear();
         throwing.clear();
+        throwingTypes.clear();
     }
 
     /** Messages sent so far whose {@code data.pensionId} is this pension. */
@@ -47,6 +49,11 @@ public class FakePushSender implements PushSender {
         throwing.add(pensionId);
     }
 
+    /** Throws for any send containing a message whose {@code data.type} is this type. */
+    public void throwForType(String type) {
+        throwingTypes.add(type);
+    }
+
     public void receiptError(String ticketId, String error) {
         receiptErrors.put(ticketId, error);
     }
@@ -58,6 +65,9 @@ public class FakePushSender implements PushSender {
                 if (p.toString().equals(pensionOf(m))) {
                     throw new PushSendException("fake failure");
                 }
+            }
+            if (m.data() != null && throwingTypes.contains(m.data().get("type"))) {
+                throw new PushSendException("fake failure");
             }
         }
         List<PushResult> results = new ArrayList<>();
