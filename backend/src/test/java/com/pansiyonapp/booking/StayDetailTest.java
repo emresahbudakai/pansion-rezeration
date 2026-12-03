@@ -1,8 +1,11 @@
 package com.pansiyonapp.booking;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
@@ -66,10 +69,15 @@ class StayDetailTest extends ApiTestBase {
                 editor, s.pensionId());
         String editorToken = tokenFor(editor);
         getJson(s.token(), stayUrl(s, id)).andExpect(jsonPath("$.lastChange.userName").value("Baba Usta"));
+        // The audit rows carry the test clock; without advancing it they can tie and the order is arbitrary.
+        clock.advance(Duration.ofMinutes(1));
+        Instant paidAt = clock.instant();
         postJson(editorToken, stayUrl(s, id) + "/payment", "{\"received\":true}").andExpect(status().isOk());
-        getJson(s.token(), stayUrl(s, id))
+        String detail = getJson(s.token(), stayUrl(s, id))
                 .andExpect(jsonPath("$.lastChange.userName").value("Kardes"))
-                .andExpect(jsonPath("$.lastChange.at").isNotEmpty());
+                .andReturn().getResponse().getContentAsString();
+        Instant at = Instant.parse(JsonPath.read(detail, "$.lastChange.at"));
+        assertTrue(Math.abs(Duration.between(paidAt, at).toMillis()) < 1000, "lastChange.at " + at + " vs " + paidAt);
     }
 
     @Test
