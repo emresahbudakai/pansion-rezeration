@@ -77,4 +77,11 @@ public class RoomController {
     RoomDto archiveRoom(@PathVariable UUID pid, @PathVariable UUID rid) {
         return service.archiveRoom(pid, rid);
     }
+
+    /** Idempotent: unarchiving an active room returns 200 with the room and writes no audit row. */
+    @Operation(operationId = "unarchiveRoom")
+    @PostMapping("/rooms/{rid}/unarchive")
+    RoomDto unarchiveRoom(@PathVariable UUID pid, @PathVariable UUID rid) {
+        return service.unarchiveRoom(pid, rid);
+    }
 }

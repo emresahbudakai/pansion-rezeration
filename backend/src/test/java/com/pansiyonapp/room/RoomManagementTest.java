@@ -245,7 +245,63 @@ class RoomManagementTest extends RoomTestBase {
     }
 
     @Test
-    void futureStayRuleUsesPensionTimezoneNotUtc() throws Exception {
+    void unarchivedRoomBackInStructure() throws Exception {
+        Setup s = newPension();
+        createRoom(s, "1", 2);
+        UUID room = createRoom(s, "2", 4);
+        UUID group = jdbc.queryForObject("select group_id from room where id = ?", UUID.class, room);
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/archive", "").andExpect(status().isOk());
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/unarchive", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(room.toString()))
+                .andExpect(jsonPath("$.groupId").value(group.toString()))
+                .andExpect(jsonPath("$.sortOrder").value(1));
+        getJson(s.token(), "/api/pensions/" + s.pensionId() + "/structure")
+                .andExpect(jsonPath("$.groups[0].rooms.length()").value(2))
+                .andExpect(jsonPath("$.groups[0].rooms[1].name").value("2"))
+                .andExpect(jsonPath("$.groups[0].rooms[1].beds").value(4));
+        assertThat(jdbc.queryForObject("select archived_at from room where id = ?", Object.class, room)).isNull();
+        assertThat(jdbc.queryForObject(
+                "select count(*) from audit_log where entity_id = ? and action = 'UNARCHIVE'"
+                        + " and changes->'archivedAt'->>'from' is not null and changes->'archivedAt'->'to' = 'null'::jsonb",
+                Integer.class, room)).isEqualTo(1);
+    }
+
+    @Test
+    void unarchiveActiveRoomIsNoop() throws Exception {
+        Setup s = newPension();
+        UUID room = createRoom(s, "1", 2);
+        int before = jdbc.queryForObject("select count(*) from audit_log where pension_id = ?", Integer.class,
+                s.pensionId());
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/unarchive", "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(room.toString()));
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where pension_id = ?", Integer.class,
+                s.pensionId())).isEqualTo(before);
+    }
+
+    @Test
+    void editorCannotUnarchive() throws Exception {
+        Setup s = newPension();
+        UUID room = createRoom(s, "1", 2);
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/archive", "").andExpect(status().isOk());
+        postJson(memberToken(s.pensionId(), "EDITOR"), roomsUrl(s) + "/" + room + "/unarchive", "")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
+    }
+
+    @Test
+    void otherPensionsRoomUnarchiveIs404() throws Exception {
+        Setup a = newPension();
+        Setup b = newPension();
+        UUID bRoom = createRoom(b, "1", 2);
+        postJson(b.token(), roomsUrl(b) + "/" + bRoom + "/archive", "").andExpect(status().isOk());
+        postJson(a.token(), roomsUrl(a) + "/" + bRoom + "/unarchive", "").andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select archived_at from room where id = ?", Object.class, bRoom)).isNotNull();
+    }
+
+    @Test
+    void futureStayRuleUsesPensionTimezoneNotUtc()throws Exception {
         // 22:30 UTC is already the next calendar day in Istanbul (UTC+3).
         clock.set(Instant.parse("2030-06-10T22:30:00Z"));
         assertThat(today()).isEqualTo(LocalDate.parse("2030-06-11"));

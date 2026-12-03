@@ -77,6 +77,41 @@
         }
       }
     },
+    "/api/pensions/{pid}/rooms/{rid}/unarchive" : {
+      "post" : {
+        "tags" : [ "Rooms" ],
+        "operationId" : "unarchiveRoom",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "rid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RoomDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms/{rid}/archive" : {
       "post" : {
         "tags" : [ "Rooms" ],

@@ -248,6 +248,22 @@ public class RoomService {
         return RoomDto.of(room);
     }
 
+    /** Restores an archived room with its group and sort order. Idempotent: an active room is returned as is. */
+    @Transactional
+    public RoomDto unarchiveRoom(UUID pensionId, UUID roomId) {
+        Membership m = access.require(pensionId, Role.OWNER);
+        Room room = rooms.findById(roomId).orElseThrow(RoomService::notFound);
+        access.requireOwned(pensionId, room.getPensionId());
+        if (room.getArchivedAt() == null) {
+            return RoomDto.of(room);
+        }
+        String archivedAt = room.getArchivedAt().toString();
+        room.setArchivedAt(null);
+        audit.record(pensionId, m.getUserId(), "room", roomId, "UNARCHIVE",
+                Map.of("archivedAt", change(archivedAt, null)));
+        return RoomDto.of(room);
+    }
+
     private Room activeRoom(UUID pensionId, UUID roomId) {
         Room room = rooms.findById(roomId).orElseThrow(RoomService::notFound);
         access.requireOwned(pensionId, room.getPensionId());
