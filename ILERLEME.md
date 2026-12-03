@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Plan 3 (zamanlayıcı ve bildirimler, 7 task) yazıldı ve kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-03-plan-3-zamanlayici-ve-bildirimler.md`. Plandaki "Claude'un verdiği kararlar" bölümü onaylanınca uygulanacak.
+Plan 3 (zamanlayıcı ve bildirimler, 7 task) yazıldı, kullanıcı planı ve içindeki Claude kararlarını olduğu gibi onayladı (2026-12-03): `docs/superpowers/plans/2026-12-03-plan-3-zamanlayici-ve-bildirimler.md`. Uygulama başlıyor.
 
 ## Yapılanlar
 
@@ -118,5 +118,4 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı Plan 3'ü incelesin ve kararları onaylasın.
-2. Plan 3'ü subagent-driven yöntemle uygula, `main`e birleştir, push et.
+1. Plan 3'ü subagent-driven yöntemle uygula, `main`e birleştir, push et.
