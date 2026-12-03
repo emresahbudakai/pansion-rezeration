@@ -27,6 +27,10 @@ class RoomManagementTest extends RoomTestBase {
 
     private UUID stay(Setup s, UUID room, LocalDate in, LocalDate out, int guests, String status) {
         TestDb db = new TestDb(jdbc);
+        if (status.equals("CANCELLED")) {
+            return db.insertCancelledStay(s.pensionId(), db.insertBooking(s.pensionId()), room, in, out,
+                    "CANCELLED", "CONFIRMED");
+        }
         return db.insertStay(s.pensionId(), db.insertBooking(s.pensionId()), room, in, out, guests, status, null);
     }
 

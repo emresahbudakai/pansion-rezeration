@@ -52,8 +52,9 @@ public class TestDb {
 
     public UUID insertGuest(UUID pensionId, String name, String phoneE164) {
         return jdbc.queryForObject(
-                "insert into guest (pension_id, name, phone_e164) values (?, ?, ?) returning id",
-                UUID.class, pensionId, name, phoneE164);
+                "insert into guest (pension_id, name, name_search, phone_e164) "
+                        + "values (?, ?, lower(translate(?, 'ÇĞİIÖŞÜçğıöşü', 'cgiiosucgiosu')), ?) returning id",
+                UUID.class, pensionId, name, name, phoneE164);
     }
 
     /** Booking whose contact guest and creator are freshly created. */
@@ -83,5 +84,16 @@ public class TestDb {
                 """, UUID.class, pensionId, bookingId, roomId, Date.valueOf(checkIn), Date.valueOf(checkOut),
                 guestCount, status, optionExpiresAt == null ? null : java.sql.Timestamp.from(optionExpiresAt),
                 insertUser());
+    }
+
+    /** Cancelled stay with guest_count 2; V2 requires both a cancel reason and the status before cancelling. */
+    public UUID insertCancelledStay(UUID pensionId, UUID bookingId, UUID roomId, LocalDate checkIn,
+            LocalDate checkOut, String reason, String before) {
+        return jdbc.queryForObject("""
+                insert into stay (pension_id, booking_id, room_id, check_in, check_out, guest_count,
+                                  status, cancel_reason, status_before_cancel, updated_by)
+                values (?, ?, ?, ?, ?, 2, 'CANCELLED', ?, ?, ?) returning id
+                """, UUID.class, pensionId, bookingId, roomId, Date.valueOf(checkIn), Date.valueOf(checkOut),
+                reason, before, insertUser());
     }
 }

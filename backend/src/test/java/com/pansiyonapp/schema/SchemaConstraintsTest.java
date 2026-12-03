@@ -23,6 +23,7 @@ class SchemaConstraintsTest extends IntegrationTest {
     private static final String SQLSTATE_EXCLUSION = "23P01";
     private static final String SQLSTATE_CHECK = "23514";
     private static final String SQLSTATE_UNIQUE = "23505";
+    private static final String SQLSTATE_FK = "23503";
 
     @Autowired
     JdbcTemplate jdbc;
@@ -75,7 +76,7 @@ class SchemaConstraintsTest extends IntegrationTest {
 
     @Test
     void cancelledStayDoesNotBlock() {
-        stay(roomId, 5, 8, "CANCELLED");
+        db.insertCancelledStay(pensionId, bookingId, roomId, dec(5), dec(8), "CANCELLED", "CONFIRMED");
         assertThatCode(() -> stay(roomId, 5, 8, "CONFIRMED")).doesNotThrowAnyException();
     }
 
@@ -126,6 +127,61 @@ class SchemaConstraintsTest extends IntegrationTest {
         assertThat(sqlState(() -> db.insertGuest(pensionId, "Veli", "+905551110000"))).isEqualTo(SQLSTATE_UNIQUE);
         assertThatCode(() -> db.insertGuest(db.insertPension(), "Veli", "+905551110000"))
                 .doesNotThrowAnyException();
+    }
+
+    private String insertRaw(String status, String reason, String before) {
+        return sqlState(() -> jdbc.update("""
+                insert into stay (pension_id, booking_id, room_id, check_in, check_out, guest_count,
+                                  status, cancel_reason, status_before_cancel, updated_by)
+                values (?, ?, ?, ?, ?, 2, ?, ?, ?, ?)
+                """, pensionId, bookingId, roomId, java.sql.Date.valueOf(dec(5)), java.sql.Date.valueOf(dec(8)),
+                status, reason, before, db.insertUser()));
+    }
+
+    @Test
+    void cancelledRequiresReasonAndPreviousStatus() {
+        assertThat(insertRaw("CANCELLED", null, "CONFIRMED")).isEqualTo(SQLSTATE_CHECK);
+        assertThat(insertRaw("CANCELLED", "NO_SHOW", null)).isEqualTo(SQLSTATE_CHECK);
+        assertThat(insertRaw("CANCELLED", "NO_SHOW", "CANCELLED")).isEqualTo(SQLSTATE_CHECK);
+    }
+
+    @Test
+    void reasonOnlyWhenCancelled() {
+        assertThat(insertRaw("CONFIRMED", "NO_SHOW", null)).isEqualTo(SQLSTATE_CHECK);
+        assertThat(insertRaw("CONFIRMED", null, "CONFIRMED")).isEqualTo(SQLSTATE_CHECK);
+    }
+
+    @Test
+    void stayRoomMustBelongToSamePension() {
+        UUID otherRoom = db.insertRoom(db.insertPension(), "B1");
+        assertThat(sqlState(() -> stay(otherRoom, 5, 8, "CONFIRMED"))).isEqualTo(SQLSTATE_FK);
+    }
+
+    @Test
+    void stayBookingMustBelongToSamePension() {
+        UUID otherBooking = db.insertBooking(db.insertPension());
+        assertThat(sqlState(() -> db.insertStay(pensionId, otherBooking, roomId, dec(5), dec(8), "CONFIRMED", null)))
+                .isEqualTo(SQLSTATE_FK);
+    }
+
+    @Test
+    void bookingGuestMustBelongToSamePension() {
+        UUID otherGuest = db.insertGuest(db.insertPension(), "Ali", "+905551119999");
+        assertThat(sqlState(() -> db.insertBooking(pensionId, otherGuest, db.insertUser()))).isEqualTo(SQLSTATE_FK);
+    }
+
+    @Test
+    void existingGuestNameSearchBackfilled() {
+        assertThat(jdbc.queryForObject(
+                "select lower(translate('ŞAHİN Işık', 'ÇĞİIÖŞÜçğıöşü', 'cgiiosucgiosu'))", String.class))
+                .isEqualTo("sahin isik");
+        UUID id = db.insertGuest(pensionId, "ŞAHİN Işık", "+905551118888");
+        assertThat(jdbc.queryForObject("select name_search from guest where id = ?", String.class, id))
+                .isEqualTo("sahin isik");
+        assertThat(jdbc.queryForObject("""
+                select is_nullable from information_schema.columns
+                where table_name = 'guest' and column_name = 'name_search'
+                """, String.class)).isEqualTo("NO");
     }
 
     @Test
