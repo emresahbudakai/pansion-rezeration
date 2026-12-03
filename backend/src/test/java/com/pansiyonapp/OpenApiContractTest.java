@@ -30,6 +30,8 @@ class OpenApiContractTest extends IntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/pensions/{pid}/occupancy']").exists())
                 .andExpect(jsonPath("$.paths['/api/pensions/{pid}/availability']").exists())
                 .andExpect(jsonPath("$.paths['/api/pensions/{pid}/today']").exists())
+                .andExpect(jsonPath("$.paths['/api/me/devices']").exists())
+                .andExpect(jsonPath("$.paths['/api/me/devices/unregister']").exists())
                 .andExpect(jsonPath("$.paths['/api/pensions/{pid}/guests/search']").exists())
                 .andExpect(jsonPath("$.paths['/api/pensions/{pid}/rooms/{rid}/unarchive']").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))

@@ -12,6 +12,27 @@
     "bearerAuth" : [ ]
   } ],
   "paths" : {
+    "/api/me/devices" : {
+      "put" : {
+        "tags" : [ "Devices" ],
+        "operationId" : "registerDevice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterDeviceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/pensions" : {
       "post" : {
         "tags" : [ "Pensions" ],
@@ -621,6 +642,27 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/me/devices/unregister" : {
+      "post" : {
+        "tags" : [ "Devices" ],
+        "operationId" : "unregisterDevice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UnregisterDeviceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -1382,6 +1424,20 @@
   },
   "components" : {
     "schemas" : {
+      "RegisterDeviceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expoToken" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "platform" : {
+            "type" : "string",
+            "enum" : [ "IOS", "ANDROID" ]
+          }
+        },
+        "required" : [ "expoToken", "platform" ]
+      },
       "CreatePensionRequest" : {
         "type" : "object",
         "properties" : {
@@ -1843,6 +1899,16 @@
             }
           }
         }
+      },
+      "UnregisterDeviceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "expoToken" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "expoToken" ]
       },
       "AcceptRequest" : {
         "type" : "object",
