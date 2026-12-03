@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Plan 2 (rezervasyon çekirdeği) bitti ve `main`e birleştirildi ve GitHub'a push edildi. Sırada Plan 3'ü yazmak var.
+Plan 3 (zamanlayıcı ve bildirimler, 7 task) yazıldı ve kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-03-plan-3-zamanlayici-ve-bildirimler.md`. Plandaki "Claude'un verdiği kararlar" bölümü onaylanınca uygulanacak.
 
 ## Yapılanlar
 
@@ -118,4 +118,5 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Plan 3'ü (zamanlayıcı ve bildirimler) yaz. "Sonraki planlara kalanlar"daki Plan 3 maddelerini dahil et.
+1. Kullanıcı Plan 3'ü incelesin ve kararları onaylasın.
+2. Plan 3'ü subagent-driven yöntemle uygula, `main`e birleştir, push et.
