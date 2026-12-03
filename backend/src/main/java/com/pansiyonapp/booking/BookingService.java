@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -133,9 +132,7 @@ public class BookingService {
             first.setDepositAmountMinor(r.depositAmountMinor());
             first.setCurrency(pension.getDefaultCurrency());
         }
-        // Insert in room id order: two concurrent multi-room bookings then wait on each other in the same
-        // order instead of deadlocking, and the loser gets the exclusion violation.
-        created.stream().sorted(Comparator.comparing(Stay::getRoomId)).forEach(stays::save);
+        created.forEach(stays::save);
         StayConflicts.flushOrConflict(stays::flush);
 
         audit.record(pensionId, m.getUserId(), "booking", booking.getId(), "CREATE",

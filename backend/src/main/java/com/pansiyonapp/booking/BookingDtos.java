@@ -65,7 +65,7 @@ public final class BookingDtos {
      */
     public record CreateBookingRequest(
             @NotNull String phone,
-            @NotBlank @Size(max = 80) String name,
+            @NotBlank @Size(min = 1, max = 80) String name,
             @Size(max = 200) String note,
             @NotNull LocalDate checkIn,
             @NotNull LocalDate checkOut,

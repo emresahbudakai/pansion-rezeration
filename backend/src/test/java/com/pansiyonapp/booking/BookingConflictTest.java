@@ -4,6 +4,8 @@ import static com.pansiyonapp.booking.CreateBookingTest.body;
 import static com.pansiyonapp.booking.CreateBookingTest.room;
 import static com.pansiyonapp.booking.CreateBookingTest.url;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,10 +22,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import com.jayway.jsonpath.JsonPath;
 import com.pansiyonapp.ApiTestBase;
+import com.pansiyonapp.common.ApiException;
 
 class BookingConflictTest extends ApiTestBase {
 
@@ -112,12 +116,31 @@ class BookingConflictTest extends ApiTestBase {
                 .andExpect(status().isCreated());
     }
 
+    /** The final guard: an exclusion violation becomes STAY_CONFLICT, any other integrity error propagates. */
+    @Test
+    void flushOrConflictMapsOnlyExclusionViolation() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2");
+        LocalDate d = today();
+        UUID booking = testDb().insertBooking(s.pensionId());
+        testDb().insertStay(s.pensionId(), booking, r.get("101"), d, d.plusDays(3), "CONFIRMED", null);
+        ApiException e = assertThrows(
+                ApiException.class, () -> StayConflicts.flushOrConflict(() -> testDb()
+                        .insertStay(s.pensionId(), booking, r.get("101"), d.plusDays(1), d.plusDays(2), "CONFIRMED",
+                                null)));
+        assertEquals(409, e.getStatus());
+        assertEquals("STAY_CONFLICT", e.getCode());
+        assertEquals(Map.of("conflicts", List.of(), "freeRooms", List.of()), e.getProperties());
+        assertThrows(DataIntegrityViolationException.class,
+                () -> StayConflicts.flushOrConflict(() -> testDb().insertStay(s.pensionId(), booking, r.get("101"),
+                        d.plusDays(5), d.plusDays(6), 0, "CONFIRMED", null)));
+    }
+
     @Test
     void concurrentCreatesOneWins() throws Exception {
         Setup s = newPension();
         Map<String, UUID> r = rooms(s, "101:2");
         LocalDate d = today();
-        String request = body("Ali", d.plusDays(1), d.plusDays(3), "[" + room(r.get("101"), 2) + "]", "");
         int threads = 8;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch ready = new CountDownLatch(threads);
@@ -125,13 +148,17 @@ class BookingConflictTest extends ApiTestBase {
         List<Future<MockHttpServletResponse>> futures = new ArrayList<>();
         try {
             for (int i = 0; i < threads; i++) {
+                // A distinct phone per thread: no guest-insert serialization, so the stays race on the
+                // exclusion constraint itself.
+                String request = body("Ali", d.plusDays(1), d.plusDays(3), "[" + room(r.get("101"), 2) + "]", "")
+                        .replace("0532 123 45 67", "0532 123 45 6" + i);
                 futures.add(pool.submit(() -> {
                     ready.countDown();
-                    go.await();
+                    assertTrue(go.await(10, TimeUnit.SECONDS), "start signal timed out");
                     return postJson(s.token(), url(s), request).andReturn().getResponse();
                 }));
             }
-            ready.await(10, TimeUnit.SECONDS);
+            assertTrue(ready.await(10, TimeUnit.SECONDS), "threads not ready");
             go.countDown();
             int created = 0;
             int conflicts = 0;
@@ -153,6 +180,7 @@ class BookingConflictTest extends ApiTestBase {
         }
         assertEquals(1, count("select count(*) from stay where room_id = ?", r.get("101")));
         assertEquals(1, count("select count(*) from booking where pension_id = ?", s.pensionId()));
+        // Losers roll back entirely, so only the winner's guest remains.
         assertEquals(1, count("select count(*) from guest where pension_id = ?", s.pensionId()));
     }
 }

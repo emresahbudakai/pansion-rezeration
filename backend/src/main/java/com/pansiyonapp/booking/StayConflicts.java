@@ -45,10 +45,16 @@ public class StayConflicts {
      * STAY_CONFLICT with {@code conflicts} (the blocking stays) and {@code freeRooms} (rooms free over the whole
      * wanted span, the wanted rooms excluded, with at least as many beds as the largest conflicting guest count).
      *
+     * <p>Must run inside the writing transaction. It first locks the wanted rooms' rows (in id order, so writers
+     * of overlapping room sets cannot deadlock on each other): concurrent writes to the same room then run one
+     * after another and the later one sees the earlier one's stays here. Without the lock, uncommitted
+     * overlapping inserts wait on each other inside the exclusion check and Postgres aborts one as a deadlock.
+     *
      * @return ids of option stays overridden to make room; options still block for now, so always empty
      */
     public List<UUID> resolve(UUID pensionId, UUID userId, List<RoomRange> wanted, Set<UUID> ignoreStayIds,
             boolean overrideOptions) {
+        lockRooms(pensionId, wanted.stream().map(RoomRange::roomId).collect(Collectors.toSet()));
         List<StayConflict> conflicts = new ArrayList<>();
         int minBeds = 1;
         for (RoomRange range : wanted) {
@@ -91,6 +97,18 @@ public class StayConflicts {
             }
         }
         return false;
+    }
+
+    /** {@code for no key update}: serializes stay writers without blocking the stay foreign-key checks. */
+    private void lockRooms(UUID pensionId, Set<UUID> roomIds) {
+        jdbc.query(con -> {
+            var ps = con.prepareStatement(
+                    "select id from room where pension_id = ? and id = any (?) order by id for no key update");
+            ps.setObject(1, pensionId);
+            ps.setArray(2, con.createArrayOf("uuid", roomIds.toArray()));
+            return ps;
+        }, rs -> {
+        });
     }
 
     private List<StayConflict> blockers(UUID pensionId, RoomRange range, Set<UUID> ignoreStayIds) {
