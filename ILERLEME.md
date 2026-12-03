@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Plan 2 (rezervasyon çekirdeği) bitti ve `main`e birleştirildi (henüz push edilmedi). Sırada Plan 3'ü yazmak var.
+Plan 2 (rezervasyon çekirdeği) bitti ve `main`e birleştirildi ve GitHub'a push edildi. Sırada Plan 3'ü yazmak var.
 
 ## Yapılanlar
 
@@ -119,4 +119,4 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Plan 3'ü (zamanlayıcı ve bildirimler) yaz. "Sonraki planlara kalanlar"daki Plan 3 maddelerini dahil et.
-2. İstenirse `main`i GitHub'a push et. `D:\developer\projects\me\reservation-plan2` çalışma kopyası ve `plan-2-rezervasyon-cekirdegi` dalı kaldırılabilir.
+2. İstenirse `D:\developer\projects\me\reservation-plan2` çalışma kopyası ve `plan-2-rezervasyon-cekirdegi` dalı kaldırılabilir.
