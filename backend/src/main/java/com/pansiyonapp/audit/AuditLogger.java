@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuditLogger {
 
     static final String REDACTED = "<redacted>";
-   /** Entity type to the fields whose values may be stored; everything else is redacted. */
+    /** Entity type to the fields whose values may be stored; everything else is redacted. */
     private static final Map<String, Set<String>> ALLOWED = Map.of(
             "pension", Set.of("name", "countryCode", "timezone", "locationUrl", "morningTime", "eveningTime",
                     "depositTracking"),

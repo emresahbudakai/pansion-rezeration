@@ -120,4 +120,12 @@ class ErrorShapeTest extends IntegrationTest {
                 "{\"type\":\"about:blank\",\"title\":\"Forbidden\",\"status\":403,\"code\":\"FORBIDDEN\"}",
                 response.getContentAsString());
     }
+
+    @Test
+    void securityExceptionInsideMvcIs403Problem() throws Exception {
+        mvc.perform(get("/api/test/denied").header("Authorization", "Bearer " + token()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
 }

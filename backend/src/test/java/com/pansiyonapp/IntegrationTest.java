@@ -60,18 +60,28 @@ public abstract class IntegrationTest {
         }
     }
 
-/** Throws with a phone-like message to prove 500 bodies and logs never echo exception messages. */
-@Hidden
-@RestController
-static class Boom {
-    @GetMapping("/api/test/boom")
-    String boom() {
-        throw new IllegalStateException("+905321234567");
+    /** Throws with a phone-like message to prove 500 bodies and logs never echo exception messages. */
+    @Hidden
+    @RestController
+    static class Boom {
+        @GetMapping("/api/test/boom")
+        String boom() {
+            throw new IllegalStateException("+905321234567");
+        }
     }
-}
 
-@Autowired
-protected MockMvc mvc;
+    /** Security exception surfacing inside MVC must reach the security handlers (403), not become a 500. */
+    @Hidden
+    @RestController
+    static class Denied {
+        @GetMapping("/api/test/denied")
+        String denied() {
+            throw new org.springframework.security.access.AccessDeniedException("x");
+        }
+    }
+
+    @Autowired
+    protected MockMvc mvc;
 
     @Autowired
     protected MutableClock clock;
