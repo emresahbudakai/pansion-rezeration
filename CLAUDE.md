@@ -7,12 +7,18 @@ Küçük pansiyonlar için telefonla alınan rezervasyonları yöneten mobil uyg
 
 `ILERLEME.md` projenin hafızasıdır. Yeni bir sohbette ilk iş bu dosyayı okumaktır.
 
-- `ILERLEME.md` dosyasına kendiliğinden yazma. Bir iş bittiğinde, bir karar netleştiğinde ya da bir bilgi öğrenildiğinde (hesaplar, servisler, sürümler, maliyetler) kullanıcıya "Bunu ILERLEME.md'ye kaydedeyim mi?" diye sor ve neyi yazacağını kısaca söyle. Sadece kullanıcı onaylarsa ya da kendisi "kaydet" derse yaz.
+- Bir iş bittiğinde, bir karar netleştiğinde ya da bir bilgi öğrenildiğinde (hesaplar, servisler, sürümler, maliyetler) `ILERLEME.md`'yi sormadan güncelle.
 - "Sıradaki adımlar" bölümünü her zaman güncel tut. Bir adım bitince oradan sil, kısa özetini "Yapılanlar" bölümüne taşı, yeni adımları ekle.
 - Dosya kısa ve güncel kalsın. Geçersiz kalan bilgiyi düzelt ya da sil, üstüne ekleme yapma.
 - Şifre, API anahtarı ya da token asla bu dosyaya yazılmaz. Sadece hangi hesabın/servisin kullanıldığı yazılır.
 
 Kullanıcı yeni sohbette "md dosyasını oku ve başlayalım" dediğinde: `CLAUDE.md` ve `ILERLEME.md` dosyalarını oku, kaldığımız yeri ve sıradaki adımı tek paragrafta söyle, sonra devam et.
+
+## Kural 1b: Ne zaman sorulur
+
+Doğru ve güvenli bulduğun işleri sormadan yap: `ILERLEME.md` güncellemek, commit, dalı `main`e birleştirmek (testler geçiyorsa), GitHub'a push. Sonra kullanıcıya kısa bir bilgi ver ("şunu yaptım"), uzun yazma.
+
+Sadece kritik olanları sor: bir şeyi silmek ya da geri alınamaz işlemler (force push, geçmişi yeniden yazma), para veya hesapla ilgili işler, önemli ürün kararları. Soracaksan soruları tek mesajda topla.
 
 ## Kural 2: Güncel dokümantasyon
 
