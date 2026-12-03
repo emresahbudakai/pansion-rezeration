@@ -22,4 +22,8 @@ public interface StayRepository extends JpaRepository<Stay, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Stay s where s.bookingId = :bookingId order by s.id")
     List<Stay> lockByBookingId(@Param("bookingId") UUID bookingId);
+
+    /** Scalar lookup: does not put the stay into the persistence context (it must first be read under lock). */
+    @Query("select s.bookingId from Stay s where s.id = :id")
+    java.util.Optional<UUID> findBookingId(@Param("id") UUID id);
 }

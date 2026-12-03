@@ -301,6 +301,70 @@ class CancelAndRestoreTest extends ApiTestBase {
         book(s, d.plusDays(1), d.plusDays(3), "\"overrideOptions\":true", room);
         postJson(s.token(), stays(s) + "/restore", restoreBody(opt))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_RESTORABLE"));
+        assertEquals("CANCELLED", statusOf(opt));
+        assertEquals("OPTION_OVERRIDDEN", jdbc.queryForObject(
+                "select cancel_reason from stay where id = ?", String.class, opt));
+    }
+
+    @Test
+    void restoreIntoArchivedRoomRejected() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2", "102:2");
+        LocalDate d = today();
+        List<UUID> ids = book(s, d.plusDays(1), d.plusDays(3), "", r.get("101"), r.get("102"));
+        postJson(s.token(), stays(s) + "/" + ids.get(0) + "/cancel", cancelBody("CANCELLED", "BOOKING"))
+                .andExpect(status().isOk());
+        jdbc.update("update room set archived_at = now() where id = ?", r.get("102"));
+        postJson(s.token(), stays(s) + "/restore", restoreBody(ids.get(0), ids.get(1)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOM_ARCHIVED"));
+        assertEquals("CANCELLED", statusOf(ids.get(0)));
+        assertEquals("CANCELLED", statusOf(ids.get(1)));
+    }
+
+    @Test
+    void concurrentCancelsOneWins() throws Exception {
+        Setup s = newPension();
+        UUID room = rooms(s, "101:2").get("101");
+        LocalDate d = today();
+        UUID id = book(s, d.plusDays(1), d.plusDays(3), "", room).get(0);
+        int threads = 4;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(threads);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<java.util.concurrent.Future<Integer>> futures = new java.util.ArrayList<>();
+        try {
+            for (int i = 0; i < threads; i++) {
+                String reason = i % 2 == 0 ? "CANCELLED" : "NO_SHOW";
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    go.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                    var res = postJson(s.token(), stays(s) + "/" + id + "/cancel", cancelBody(reason, "STAY"))
+                            .andReturn().getResponse();
+                    if (res.getStatus() == 409) {
+                        assertEquals("STAY_CANCELLED", JsonPath.read(res.getContentAsString(), "$.code"));
+                    }
+                    return res.getStatus();
+                }));
+            }
+            ready.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            go.countDown();
+            int ok = 0;
+            int conflict = 0;
+            for (var f : futures) {
+                int st = f.get(60, java.util.concurrent.TimeUnit.SECONDS);
+                if (st == 200) {
+                    ok++;
+                } else {
+                    assertEquals(409, st);
+                    conflict++;
+                }
+            }
+            assertEquals(1, ok);
+            assertEquals(threads - 1, conflict);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, count("select count(*) from audit_log where entity_id = ? and action = 'CANCEL'", id));
     }
 
     @Test

@@ -215,11 +215,14 @@ public class StayService {
     @Transactional
     public CancelResponse cancel(UUID pensionId, UUID stayId, CancelRequestReason requested, CancelScope scope) {
         Membership m = access.require(pensionId, Role.EDITOR);
-        Stay first = load(pensionId, stayId);
-        List<Stay> locked = scope == CancelScope.BOOKING ? stays.lockByBookingId(first.getBookingId())
+        // Lock first, then check ownership and status on the locked rows: reading the stay before the lock would
+        // leave a stale managed copy that the lock query does not refresh.
+        UUID bookingId = stays.findBookingId(stayId).orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
+        List<Stay> locked = scope == CancelScope.BOOKING ? stays.lockByBookingId(bookingId)
                 : stays.lockAllById(List.of(stayId));
         Stay requestedStay = locked.stream().filter(s -> s.getId().equals(stayId)).findFirst()
                 .orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
+        access.requireOwned(pensionId, requestedStay.getPensionId());
         if (requestedStay.getStatus() == StayStatus.CANCELLED) {
             throw new ApiException(409, "STAY_CANCELLED");
         }
@@ -257,7 +260,7 @@ public class StayService {
 
     /**
      * Undoes cancellations, all or none: every id must belong to this pension (404) and be CANCELLED with a reason
-     * other than OPTION_OVERRIDDEN (409 NOT_RESTORABLE). Each stay returns to its status before cancelling; the
+     * other than OPTION_OVERRIDDEN (409 NOT_RESTORABLE), and no room may be archived (409 ROOM_ARCHIVED). Each stay returns to its status before cancelling; the
      * rooms are re-checked once for all stays without overriding options (409 STAY_CONFLICT / OPTION_HELD).
      */
     @Transactional
@@ -274,6 +277,12 @@ public class StayService {
         for (Stay s : found) {
             if (s.getStatus() != StayStatus.CANCELLED || s.getCancelReason() == CancelReason.OPTION_OVERRIDDEN) {
                 throw new ApiException(409, "NOT_RESTORABLE");
+            }
+        }
+        Set<UUID> roomIds = found.stream().map(Stay::getRoomId).collect(java.util.stream.Collectors.toSet());
+        for (Room room : rooms.findAllById(roomIds)) {
+            if (room.getArchivedAt() != null) {
+                throw new ApiException(409, "ROOM_ARCHIVED");
             }
         }
         conflicts.resolve(pensionId, m.getUserId(),
