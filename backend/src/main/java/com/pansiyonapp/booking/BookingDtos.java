@@ -66,6 +66,8 @@ public final class BookingDtos {
     public record CreateBookingRequest(
             @NotNull String phone,
             @NotBlank @Size(min = 1, max = 80) String name,
+            @Schema(description = "Guest note, full replace: for a known phone the stored note becomes this value;"
+                    + " absent, null or blank clears it. Send the pre-filled note to keep it.")
             @Size(max = 200) String note,
             @NotNull LocalDate checkIn,
             @NotNull LocalDate checkOut,

@@ -1774,6 +1774,7 @@
           },
           "note" : {
             "type" : "string",
+            "description" : "Guest note, full replace: for a known phone the stored note becomes this value; absent, null or blank clears it. Send the pre-filled note to keep it.",
             "maxLength" : 200,
             "minLength" : 0
           },

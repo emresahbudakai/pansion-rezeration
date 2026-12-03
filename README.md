@@ -63,7 +63,7 @@ curl -s -X POST http://localhost:8080/api/pensions/<pensionId>/groups \
 # 4. Rezervasyon gir (101 numaralı oda, 2 gece, 2 kişi)
 curl -s -X POST http://localhost:8080/api/pensions/<pensionId>/bookings \
   -H "Authorization: Bearer <accessToken>" -H "Content-Type: application/json" \
-  -d '{"phone":"+905000000000","name":"Deneme Misafir","checkIn":"2026-12-03","checkOut":"2026-12-05","rooms":[{"roomId":"<roomId>","guestCount":2}],"option":false,"depositReceived":false,"overrideOptions":false}'
+  -d '{"phone":"+905000000000","name":"Deneme Misafir","note":"Deniz manzarası ister","checkIn":"2026-12-03","checkOut":"2026-12-05","rooms":[{"roomId":"<roomId>","guestCount":2}],"option":false,"depositReceived":false,"overrideOptions":false}'
 
 # 5. Doluluk tablosu (from tarihinden itibaren 7 gün)
 curl -s "http://localhost:8080/api/pensions/<pensionId>/occupancy?from=2026-12-03&days=7" \
@@ -75,6 +75,8 @@ curl -s http://localhost:8080/api/pensions/<pensionId>/today \
 ```
 
 Aynı odaya aynı tarihlerle 4. adımı tekrarlarsan `409` ve `"code":"STAY_CONFLICT"` döner. Yanıttaki `conflicts` çakışan kalışı, `freeRooms` o tarihlerde boş olan odaları listeler.
+
+Misafir notu (`note`) her rezervasyon girişinde tamamen yenisiyle değişir. Kayıtlı bir telefonla yeni rezervasyon girerken `note` gönderilmezse, `null` ya da boş gönderilirse misafirin kayıtlı notu silinir. Notu korumak için mevcut notu (`/guests/lookup` yanıtındaki `note`) aynen gönder.
 
 ## Testler
 
