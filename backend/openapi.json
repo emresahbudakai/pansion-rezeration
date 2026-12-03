@@ -184,6 +184,128 @@
         }
       }
     },
+    "/api/pensions/{pid}/guests/{gid}/merge" : {
+      "post" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "mergeGuests",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "gid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/guests/search" : {
+      "post" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "searchGuests",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuestSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/guests/lookup" : {
+      "post" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "lookupGuest",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LookupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LookupResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/groups" : {
       "post" : {
         "tags" : [ "Rooms" ],
@@ -534,6 +656,84 @@
         }
       }
     },
+    "/api/pensions/{pid}/guests/{gid}" : {
+      "get" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "getGuest",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "gid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "updateGuest",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "gid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateGuestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GuestSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/groups/{gid}" : {
       "patch" : {
         "tags" : [ "Rooms" ],
@@ -814,6 +1014,72 @@
           }
         }
       },
+      "MergeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "sourceGuestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "sourceGuestId" ]
+      },
+      "GuestSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "visitCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 1
+          }
+        },
+        "required" : [ "query" ]
+      },
+      "LookupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "phone" ]
+      },
+      "LookupResponse" : {
+        "type" : "object",
+        "properties" : {
+          "guest" : {
+            "$ref" : "#/components/schemas/GuestSummary"
+          }
+        }
+      },
       "CreateGroupRequest" : {
         "type" : "object",
         "properties" : {
@@ -1017,6 +1283,20 @@
         },
         "required" : [ "notificationsEnabled" ]
       },
+      "UpdateGuestRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
       "UpdateGroupRequest" : {
         "type" : "object",
         "properties" : {
@@ -1063,6 +1343,58 @@
             "items" : {
               "$ref" : "#/components/schemas/RoomDto"
             }
+          }
+        }
+      },
+      "GuestDetail" : {
+        "type" : "object",
+        "properties" : {
+          "guest" : {
+            "$ref" : "#/components/schemas/GuestSummary"
+          },
+          "stays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GuestStay"
+            }
+          }
+        }
+      },
+      "GuestStay" : {
+        "type" : "object",
+        "properties" : {
+          "stayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomName" : {
+            "type" : "string"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "cancelReason" : {
+            "type" : "string"
           }
         }
       },
