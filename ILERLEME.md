@@ -4,13 +4,14 @@ Son güncelleme: 2026-12-03
 
 ## Şu anki aşama
 
-Plan 1 (backend temeli) bitti ve `main`e birleştirildi. Sırada Plan 2'yi yazmak var.
+Plan 2 (rezervasyon çekirdeği) bitti ve `main`e birleştirildi (henüz push edilmedi). Sırada Plan 3'ü yazmak var.
 
 ## Yapılanlar
 
 - Soru-cevap tamamlandı. Spec yazıldı, bağımsız incelemeden geçti, kullanıcı onayladı (2026-12-03): `docs/superpowers/specs/2026-12-03-pansiyon-rezervasyon-design.md`
 - Plan 1 (backend temeli, 11 task) yazıldı: `docs/superpowers/plans/2026-12-03-plan-1-backend-temeli.md`
 - Plan 1 uygulandı ve `main`e birleştirildi (2026-12-03). Her task incelendi, sonda tüm dal incelendi. 140 test geçiyor. İçerik: şema (V1, çift rezervasyonu DB engelliyor), Google girişi + JWT + yenileme token'ı, sadece dev'de test girişi, pansiyon kurulumu ve ayarları, grup + numara aralığı, oda yönetimi, ekip ve davet kodu, pansiyonlar arası veri yalıtımı, değişiklik kaydı, `backend/openapi.json`, Türkçe README.
+- Plan 2 (rezervasyon çekirdeği, 13 task) yazıldı ve uygulandı, `main`e birleştirildi (2026-12-03): `docs/superpowers/plans/2026-12-03-plan-2-rezervasyon-cekirdegi.md`. Her task ve sonda tüm dal incelendi. 299 test geçiyor. İçerik: şema V2 (iptal kuralları, pansiyon sahipliği FK'leri, Türkçe uyumlu misafir araması) ve V3 (stay sürüm numarası); misafir arama, düzenleme, birleştirme; çok odalı rezervasyon (opsiyon, kapora, çakışmada 409 + boş odalar); giriş, ödeme, onay, opsiyon uzatma, düzenleme, iptal, iptali geri alma; doluluk ve müsaitlik; Bugün ekranı; arşivlenmiş odayı geri açma; aynı anda gelen işlemlere karşı korumalar (409 `STAY_CHANGED`, 409 `CONCURRENT_UPDATE`).
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
@@ -20,12 +21,19 @@ Plan 1 (backend temeli) bitti ve `main`e birleştirildi. Sırada Plan 2'yi yazma
 - Arşivlenmiş odanın adı da "alınmış" sayılır. "Gelecek rezervasyon" = çıkış günü, pansiyonun saat dilimine göre bugünden sonra.
 - Davet kodu: önce deneme sınırı kontrol edilir; "zaten üye" yanlış deneme sayılmaz.
 
+## Plan 2'de Claude'un verdiği kararlar
+
+- Tek kapora ilk odaya yazılır. Kayıtlı telefon gelirse misafirin adı ve notu güncellenir. Rezervasyon oluştururken not tamamen değişir, boş gelirse silinir.
+- Misafir birleştirme: hedef kalır, kaynağın rezervasyonları ve telefonu taşınır, kaynak silinir.
+- Opsiyondan doğrudan "Geldi" yapılabilir (geliş günü gelmediyse olmaz). En fazla 365 gece ve 30 oda. Geçmiş tarihli kayıt opsiyon olamaz. Kişi sayısı yatağı aşarsa backend engellemez.
+- İptali geri almanın süre sınırı yok. Başka kayıtla ezilen opsiyon geri alınamaz. İptalden sonra arşivlenen odaya geri alınamaz (409 `ROOM_ARCHIVED`). Arşivlenmiş odadaki bir kaydın tarihi de değiştirilemez.
+
 ## Sonraki planlara kalanlar
 
-- Plan 2: arşivlenmiş odayı geri açma (Plan 4 ayar ekranından önce şart); şema V2 (cancel_reason kontrolü, roomId/guestId için pansiyon sahipliği kontrolü, audit_log entity indeksi); değişiklik kaydında gizleme izin listesi; misafir telefonu benzersizlik hatasının anlamlı hataya çevrilmesi; Türkçe uyumlu misafir araması; kod taşıyan genel 500 hatası ve 403 gövdesi.
-- Plan 3: device_token platform değerlerinin büyük/küçük harfi.
-- Plan 4: token yenilemeyi tek seferde yapma; dev girişini elle yazma; yanıt şemalarında `required`; CI'da openapi.json güncel mi kontrolü.
-- Plan 6: açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at.
+- Plan 3: device_token platform değerlerinin büyük/küçük harfi; çıkış yapmış kaydın tarihi uzatılınca yeniden "içeride" olmalı; tarih değişince durum güncellenmiyor (örn. opsiyon geçmişe taşınabiliyor).
+- Plan 4: token yenilemeyi tek seferde yapma; dev girişini elle yazma; yanıt şemalarında `required`; CI'da openapi.json güncel mi kontrolü; mobil `STAY_CHANGED` gelince kaydı yeniden yükleyip tekrar dener, `CONCURRENT_UPDATE` gelince tekrar dener; 409 çakışma cevabının OpenAPI şeması.
+- Plan 6: açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0); Bugün ekranındaki 4 sorgu tek işlemde değil; Bugün ekranı ve POST stay işlemleri için 404/görüntüleyen testleri eksik.
+- Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
 
 ## Plan serisi (Aşama 1)
 
@@ -110,4 +118,5 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Plan 2'yi (rezervasyon çekirdeği) yaz. "Sonraki planlara kalanlar"daki Plan 2 maddelerini dahil et.
+1. Plan 3'ü (zamanlayıcı ve bildirimler) yaz. "Sonraki planlara kalanlar"daki Plan 3 maddelerini dahil et.
+2. İstenirse `main`i GitHub'a push et. `D:\developer\projects\me\reservation-plan2` çalışma kopyası ve `plan-2-rezervasyon-cekirdegi` dalı kaldırılabilir.
