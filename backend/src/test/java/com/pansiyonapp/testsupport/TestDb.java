@@ -50,6 +50,7 @@ public class TestDb {
                 UUID.class, pensionId, groupId, name);
     }
 
+    // The name_search expression below must stay consistent with TextFold.fold.
     public UUID insertGuest(UUID pensionId, String name, String phoneE164) {
         return jdbc.queryForObject(
                 "insert into guest (pension_id, name, name_search, phone_e164) "
