@@ -806,6 +806,52 @@
         }
       }
     },
+    "/api/pensions/{pid}/occupancy" : {
+      "get" : {
+        "tags" : [ "Occupancy" ],
+        "operationId" : "getOccupancy",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7,
+            "maximum" : 31,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OccupancyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/members" : {
       "get" : {
         "tags" : [ "Team" ],
@@ -829,6 +875,59 @@
                   "items" : {
                     "$ref" : "#/components/schemas/MemberView"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pensions/{pid}/availability" : {
+      "get" : {
+        "tags" : [ "Occupancy" ],
+        "operationId" : "searchAvailability",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "checkIn",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "checkOut",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "guests",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityResponse"
                 }
               }
             }
@@ -1346,6 +1445,68 @@
           }
         }
       },
+      "OccupancyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "stays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OccupancyStay"
+            }
+          }
+        }
+      },
+      "OccupancyStay" : {
+        "type" : "object",
+        "properties" : {
+          "stayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paymentReceived" : {
+            "type" : "boolean"
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "GuestDetail" : {
         "type" : "object",
         "properties" : {
@@ -1395,6 +1556,41 @@
           },
           "cancelReason" : {
             "type" : "string"
+          }
+        }
+      },
+      "AvailabilityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "nights" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rooms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FreeRoom"
+            }
+          }
+        }
+      },
+      "FreeRoom" : {
+        "type" : "object",
+        "properties" : {
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "beds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
