@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.pansiyonapp.booking.AutoCheckout;
+import com.pansiyonapp.notification.PushReceipts;
 
 /**
  * Runs the periodic steps in the order written in the constructor (not by {@code @Order}). Every step gets the
@@ -24,8 +25,8 @@ public class MinuteJob {
     private final List<MinuteStep> steps;
 
     @Autowired
-    public MinuteJob(Clock clock, AutoCheckout autoCheckout) {
-        this(clock, List.of(autoCheckout));
+    public MinuteJob(Clock clock, AutoCheckout autoCheckout, PushReceipts pushReceipts) {
+        this(clock, List.of(autoCheckout, pushReceipts));
     }
 
     MinuteJob(Clock clock, List<MinuteStep> steps) {

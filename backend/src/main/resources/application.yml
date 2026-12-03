@@ -1,4 +1,9 @@
 spring:
+  http:
+    clients:
+      # applies to the auto-configured RestClient.Builder (Expo push calls)
+      connect-timeout: 10s
+      read-timeout: 10s
   jackson:
     deserialization:
       # reject 101.5 for int fields instead of truncating
@@ -14,3 +19,6 @@ app:
     # comma-separated: Android, iOS and web client IDs
     client-ids: ${GOOGLE_CLIENT_IDS:}
   min-supported-version: 1.0.0
+  expo:
+    base-url: https://exp.host/--/api/v2/push
+    access-token: ${EXPO_ACCESS_TOKEN:}

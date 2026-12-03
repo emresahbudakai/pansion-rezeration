@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.Hidden;
 
 import com.pansiyonapp.auth.TokenService;
 import com.pansiyonapp.common.CurrentUser;
+import com.pansiyonapp.testsupport.FakePushSender;
 import com.pansiyonapp.testsupport.MutableClock;
 import com.pansiyonapp.testsupport.TestDb;
 
@@ -49,6 +50,12 @@ public abstract class IntegrationTest {
         @Primary
         MutableClock testClock() {
             return new MutableClock();
+        }
+
+        @Bean
+        @Primary
+        FakePushSender fakePushSender() {
+            return new FakePushSender();
         }
     }
 
