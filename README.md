@@ -39,6 +39,43 @@ curl -s http://localhost:8080/api/me \
   -H "Authorization: Bearer <accessToken>"
 ```
 
+## Rezervasyon denemesi
+
+Uygulama dev profiliyle çalışırken (yukarıdaki "Yerelde çalıştırma") sırayla şunları dene. Yanıtlardaki `id` değerlerini bir sonraki adıma elle yaz (`<...>` yerleri). Telefon numarası sahte bir örnektir. Tarihleri kendi bugününe göre değiştir.
+
+```bash
+# 1. Dev girişi: dönen accessToken'ı sonraki isteklerde kullan
+curl -s -X POST http://localhost:8080/api/auth/dev \
+  -H "Content-Type: application/json" \
+  -d '{"email":"baba@example.com","name":"Baba"}'
+
+# 2. Pansiyon oluştur: dönen id = <pensionId>
+curl -s -X POST http://localhost:8080/api/pensions \
+  -H "Authorization: Bearer <accessToken>" -H "Content-Type: application/json" \
+  -d '{"name":"Deneme Pansiyon","countryCode":"TR","timezone":"Europe/Istanbul"}'
+
+# 3. 101-105 numaralı odalardan oluşan bir grup ekle (her oda 3 yataklı)
+#    Yanıttaki rooms listesinden 101 numaralı odanın id'sini al = <roomId>
+curl -s -X POST http://localhost:8080/api/pensions/<pensionId>/groups \
+  -H "Authorization: Bearer <accessToken>" -H "Content-Type: application/json" \
+  -d '{"name":"Alt kat","rangeStart":101,"rangeEnd":105,"defaultBeds":3,"bedOverrides":{}}'
+
+# 4. Rezervasyon gir (101 numaralı oda, 2 gece, 2 kişi)
+curl -s -X POST http://localhost:8080/api/pensions/<pensionId>/bookings \
+  -H "Authorization: Bearer <accessToken>" -H "Content-Type: application/json" \
+  -d '{"phone":"+905000000000","name":"Deneme Misafir","checkIn":"2026-12-03","checkOut":"2026-12-05","rooms":[{"roomId":"<roomId>","guestCount":2}],"option":false,"depositReceived":false,"overrideOptions":false}'
+
+# 5. Doluluk tablosu (from tarihinden itibaren 7 gün)
+curl -s "http://localhost:8080/api/pensions/<pensionId>/occupancy?from=2026-12-03&days=7" \
+  -H "Authorization: Bearer <accessToken>"
+
+# 6. Bugün ekranı: geliş günü bugünse kayıt "arrivals" içinde görünür
+curl -s http://localhost:8080/api/pensions/<pensionId>/today \
+  -H "Authorization: Bearer <accessToken>"
+```
+
+Aynı odaya aynı tarihlerle 4. adımı tekrarlarsan `409` ve `"code":"STAY_CONFLICT"` döner. Yanıttaki `conflicts` çakışan kalışı, `freeRooms` o tarihlerde boş olan odaları listeler.
+
 ## Testler
 
 ```bash
