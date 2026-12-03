@@ -119,4 +119,3 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Plan 3'ü (zamanlayıcı ve bildirimler) yaz. "Sonraki planlara kalanlar"daki Plan 3 maddelerini dahil et.
-2. İstenirse `D:\developer\projects\me\reservation-plan2` çalışma kopyası ve `plan-2-rezervasyon-cekirdegi` dalı kaldırılabilir.
