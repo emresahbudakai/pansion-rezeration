@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -14,12 +15,14 @@ import com.pansiyonapp.testsupport.TestDb;
 
 class RoomManagementTest extends RoomTestBase {
 
+    private static final ZoneId ISTANBUL = ZoneId.of("Europe/Istanbul");
+
     private String roomsUrl(Setup s) {
         return "/api/pensions/" + s.pensionId() + "/rooms";
     }
 
     private LocalDate today() {
-        return LocalDate.now(clock.withZone(ZoneId.of("Europe/Istanbul")));
+        return LocalDate.ofInstant(clock.instant(), ISTANBUL);
     }
 
     private UUID stay(Setup s, UUID room, LocalDate in, LocalDate out, int guests, String status) {
@@ -235,5 +238,33 @@ class RoomManagementTest extends RoomTestBase {
                 .andExpect(jsonPath("$.groups[0].rooms.length()").value(1))
                 .andExpect(jsonPath("$.groups[0].rooms[0].name").value("2"));
         patchJson(s.token(), roomsUrl(s) + "/" + room, "{\"beds\":3}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void futureStayRuleUsesPensionTimezoneNotUtc() throws Exception {
+        // 22:30 UTC is already the next calendar day in Istanbul (UTC+3).
+        clock.set(Instant.parse("2030-06-10T22:30:00Z"));
+        assertThat(today()).isEqualTo(LocalDate.parse("2030-06-11"));
+        Setup s = newPension();
+        UUID room = createRoom(s, "1", 3);
+        stay(s, room, today().minusDays(2), today(), 3, "CHECKED_IN"); // ends Istanbul-today
+        patchJson(s.token(), roomsUrl(s) + "/" + room, "{\"beds\":1}").andExpect(status().isOk());
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/archive", "").andExpect(status().isOk());
+
+        UUID room2 = createRoom(s, "2", 3);
+        stay(s, room2, today().minusDays(1), today().plusDays(1), 3, "CHECKED_IN"); // ends Istanbul-tomorrow
+        patchJson(s.token(), roomsUrl(s) + "/" + room2, "{\"beds\":1}").andExpect(status().isConflict());
+        postJson(s.token(), roomsUrl(s) + "/" + room2 + "/archive", "").andExpect(status().isConflict());
+    }
+
+    @Test
+    void roomOfOwnPensionCannotMoveToGroupOfAnotherPension() throws Exception {
+        Setup a = newPension();
+        Setup b = newPension();
+        UUID room = createRoom(a, "1", 2);
+        UUID before = jdbc.queryForObject("select group_id from room where id = ?", UUID.class, room);
+        patchJson(a.token(), roomsUrl(a) + "/" + room, "{\"groupId\":\"" + defaultGroupId(b.pensionId()) + "\"}")
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select group_id from room where id = ?", UUID.class, room)).isEqualTo(before);
     }
 }

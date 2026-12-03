@@ -27,13 +27,37 @@ public class MutableClock extends Clock {
         return ZoneOffset.UTC;
     }
 
+    /** A zone-carrying view; it still reads the (mutable) instant of this clock. */
     @Override
     public Clock withZone(ZoneId zone) {
-        return this;
+        return new ZonedView(zone);
     }
 
     @Override
     public Instant instant() {
         return now;
+    }
+
+    private final class ZonedView extends Clock {
+        private final ZoneId zone;
+
+        ZonedView(ZoneId zone) {
+            this.zone = zone;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId other) {
+            return new ZonedView(other);
+        }
+
+        @Override
+        public Instant instant() {
+            return MutableClock.this.instant();
+        }
     }
 }
