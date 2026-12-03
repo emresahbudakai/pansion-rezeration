@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.pansiyonapp.booking.AutoCheckout;
+import com.pansiyonapp.notification.DailyNotifications;
 import com.pansiyonapp.notification.PushReceipts;
 
 /**
@@ -25,8 +26,9 @@ public class MinuteJob {
     private final List<MinuteStep> steps;
 
     @Autowired
-    public MinuteJob(Clock clock, AutoCheckout autoCheckout, PushReceipts pushReceipts) {
-        this(clock, List.of(autoCheckout, pushReceipts));
+    public MinuteJob(Clock clock, AutoCheckout autoCheckout, DailyNotifications dailyNotifications,
+            PushReceipts pushReceipts) {
+        this(clock, List.of(autoCheckout, dailyNotifications, pushReceipts));
     }
 
     MinuteJob(Clock clock, List<MinuteStep> steps) {

@@ -1,0 +1,71 @@
+package com.pansiyonapp.notification;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
+
+import com.pansiyonapp.notification.NotificationQueries.StayLine;
+
+class NotificationTextsTest {
+
+    private final NotificationTexts texts = new NotificationTexts(messageSource());
+
+    private static ResourceBundleMessageSource messageSource() {
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasename("i18n/notifications");
+        source.setDefaultEncoding("UTF-8");
+        return source;
+    }
+
+    private static StayLine line(String room) {
+        return new StayLine(room, "Guest", 2, false);
+    }
+
+    private static List<StayLine> rooms(String... names) {
+        return List.of(names).stream().map(NotificationTextsTest::line).toList();
+    }
+
+    @Test
+    void morningLines() {
+        var text = texts.morning("Çamlık",
+                List.of(new StayLine("103", "Mustafa Uçar", 3, false), new StayLine("105", "Ali K.", 2, true)));
+        assertEquals("103 Mustafa Uçar, 3 kişi; 105 Ali K., 2 kişi", text.body());
+    }
+
+    @Test
+    void eveningRooms() {
+        var text = texts.evening("Çamlık", rooms("101", "105"));
+        assertEquals("Çamlık: Yarın çıkacaklar", text.title());
+        assertEquals("101, 105", text.body());
+    }
+
+    @Test
+    void unpaidJoinsWithVe() {
+        assertEquals("Yarın çıkacak 102 numaralı odalardan ödeme alınmadı.",
+                texts.unpaid("Çamlık", rooms("102")).body());
+        assertEquals("Yarın çıkacak 102 ve 105 numaralı odalardan ödeme alınmadı.",
+                texts.unpaid("Çamlık", rooms("102", "105")).body());
+        assertEquals("Yarın çıkacak 101, 102 ve 105 numaralı odalardan ödeme alınmadı.",
+                texts.unpaid("Çamlık", rooms("101", "102", "105")).body());
+        assertEquals("Çamlık: Ücret alınmadı", texts.unpaid("Çamlık", rooms("102")).title());
+    }
+
+    @Test
+    void longListTruncated() {
+        List<StayLine> eight = IntStream.rangeClosed(101, 108).mapToObj(i -> line(String.valueOf(i))).toList();
+        assertEquals("101, 102, 103, 104, 105 ve 3 oda daha", texts.evening("Çamlık", eight).body());
+        assertEquals("Yarın çıkacak 101, 102, 103, 104, 105 ve 3 oda daha numaralı odalardan ödeme alınmadı.",
+                texts.unpaid("Çamlık", eight).body());
+        assertEquals("101 Guest, 2 kişi; 102 Guest, 2 kişi; 103 Guest, 2 kişi; 104 Guest, 2 kişi; "
+                + "105 Guest, 2 kişi ve 3 oda daha", texts.morning("Çamlık", eight).body());
+    }
+
+    @Test
+    void titleHasPensionName() {
+        assertEquals("Çamlık: Bugün gelecekler", texts.morning("Çamlık", rooms("101")).title());
+    }
+}

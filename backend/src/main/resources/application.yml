@@ -8,6 +8,8 @@ spring:
     deserialization:
       # reject 101.5 for int fields instead of truncating
       accept-float-as-int: false
+  messages:
+    basename: i18n/notifications
   jpa:
     hibernate:
       ddl-auto: validate
