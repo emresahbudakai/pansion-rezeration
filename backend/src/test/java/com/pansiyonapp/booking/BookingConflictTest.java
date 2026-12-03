@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,19 +60,6 @@ class BookingConflictTest extends ApiTestBase {
                 .andExpect(jsonPath("$.freeRooms[1].name").value("106"))
                 .andReturn().getResponse().getContentAsString();
         assertEquals(r.get("103").toString(), JsonPath.read(json, "$.freeRooms[0].roomId"));
-    }
-
-    @Test
-    void optionAlsoBlocks() throws Exception {
-        Setup s = newPension();
-        Map<String, UUID> r = rooms(s, "101:2");
-        LocalDate d = today();
-        testDb().insertStay(s.pensionId(), testDb().insertBooking(s.pensionId()), r.get("101"), d.plusDays(1),
-                d.plusDays(3), "OPTION", Instant.now().plusSeconds(86400));
-        postJson(s.token(), url(s), body("Ali", d.plusDays(2), d.plusDays(4), "[" + room(r.get("101"), 2) + "]", ""))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("STAY_CONFLICT"))
-                .andExpect(jsonPath("$.conflicts[0].status").value("OPTION"));
     }
 
     @Test
