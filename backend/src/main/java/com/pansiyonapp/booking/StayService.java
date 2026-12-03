@@ -62,7 +62,11 @@ public class StayService {
         this.clock = clock;
     }
 
-    /** The stay, or 404 when it does not exist or belongs to another pension. Callers check role first. */
+    /**
+     * The stay, or 404 when it does not exist or belongs to another pension. Callers check role first. Read
+     * without a lock: writers flush through {@link StayConflicts#flushOrConflict}, so a write based on this read
+     * that lost to a concurrent change gives 409 STAY_CHANGED (stay version).
+     */
     public Stay load(UUID pensionId, UUID stayId) {
         Stay stay = stays.findById(stayId).orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
         access.requireOwned(pensionId, stay.getPensionId());
@@ -325,7 +329,7 @@ public class StayService {
     private StayDto save(UUID pensionId, Membership m, Stay s, String action, Map<String, Object> changes) {
         s.setUpdatedAt(clock.instant());
         s.setUpdatedBy(m.getUserId());
-        stays.saveAndFlush(s);
+        StayConflicts.flushOrConflict(() -> stays.saveAndFlush(s));
         audit.record(pensionId, m.getUserId(), "stay", s.getId(), action, changes);
         return StayDto.of(s);
     }

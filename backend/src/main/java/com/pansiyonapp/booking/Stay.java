@@ -14,6 +14,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "stay")
@@ -78,6 +79,11 @@ public class Stay {
 
     @Column(name = "updated_by", nullable = false)
     private UUID updatedBy;
+
+    /** Optimistic lock: a write based on a stale read fails (409 STAY_CHANGED) instead of undoing a newer one. */
+    @Version
+    @Column(nullable = false)
+    private long version;
 
     protected Stay() {
     }

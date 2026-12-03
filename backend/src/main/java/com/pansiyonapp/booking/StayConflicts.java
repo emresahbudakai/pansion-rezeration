@@ -18,6 +18,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +39,7 @@ import com.pansiyonapp.common.ApiException;
 public class StayConflicts {
 
     static final String CODE = "STAY_CONFLICT";
+    static final String STAY_CHANGED = "STAY_CHANGED";
     private static final String EXCLUSION_VIOLATION = "23P01";
 
     private final JdbcTemplate jdbc;
@@ -130,7 +132,8 @@ public class StayConflicts {
         }
         // Flush now: Hibernate would otherwise run the caller's inserts before these updates and the exclusion
         // constraint would reject the new stays.
-        stays.flush();
+        // The options were read without a lock: a concurrent change to one of them gives 409 STAY_CHANGED.
+        flushOrConflict(stays::flush);
         for (UUID id : ids) {
             Map<String, Object> changes = new LinkedHashMap<>();
             changes.put("status", change(StayStatus.OPTION.name(), StayStatus.CANCELLED.name()));
@@ -159,11 +162,14 @@ public class StayConflicts {
     /**
      * Runs {@code flush} (which must write pending stays to the database now, e.g. {@code repository.flush()}).
      * An exclusion-constraint violation (a concurrent booking won the race) becomes 409 STAY_CONFLICT with empty
-     * lists; the transaction is rolled back. Any other error propagates unchanged.
+     * lists; a stale stay version (a concurrent write changed the stay after it was read) becomes 409
+     * STAY_CHANGED. The transaction is rolled back. Any other error propagates unchanged.
      */
     public static void flushOrConflict(Runnable flush) {
         try {
             flush.run();
+        } catch (OptimisticLockingFailureException e) {
+            throw new ApiException(409, STAY_CHANGED);
         } catch (DataIntegrityViolationException e) {
             if (isExclusionViolation(e)) {
                 throw new ApiException(409, CODE, Map.of("conflicts", List.of(), "freeRooms", List.of()));
