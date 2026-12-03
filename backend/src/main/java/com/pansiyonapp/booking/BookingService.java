@@ -76,12 +76,7 @@ public class BookingService {
     @Transactional
     public CreateBookingResponse create(UUID pensionId, CreateBookingRequest r) {
         Membership m = access.require(pensionId, Role.EDITOR);
-        if (!r.checkOut().isAfter(r.checkIn())) {
-            throw new ApiException(400, "INVALID_DATES");
-        }
-        if (ChronoUnit.DAYS.between(r.checkIn(), r.checkOut()) > MAX_NIGHTS) {
-            throw new ApiException(400, "STAY_TOO_LONG");
-        }
+        requireValidDates(r.checkIn(), r.checkOut());
         Set<UUID> roomIds = new HashSet<>();
         for (BookingRoom room : r.rooms()) {
             if (!roomIds.add(room.roomId())) {
@@ -142,6 +137,16 @@ public class BookingService {
         }
         return new CreateBookingResponse(booking.getId(), guest.getId(), created.stream().map(StayDto::of).toList(),
                 overridden);
+    }
+
+    /** 400 INVALID_DATES unless checkOut is after checkIn, 400 STAY_TOO_LONG beyond {@link #MAX_NIGHTS} nights. */
+    static void requireValidDates(LocalDate checkIn, LocalDate checkOut) {
+        if (!checkOut.isAfter(checkIn)) {
+            throw new ApiException(400, "INVALID_DATES");
+        }
+        if (ChronoUnit.DAYS.between(checkIn, checkOut) > MAX_NIGHTS) {
+            throw new ApiException(400, "STAY_TOO_LONG");
+        }
     }
 
     private StayStatus initialStatus(UUID pensionId, CreateBookingRequest r) {

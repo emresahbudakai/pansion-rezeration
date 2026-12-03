@@ -112,4 +112,21 @@ public final class BookingDtos {
 
     public record OptionExpiryRequest(@NotNull @Schema(requiredMode = REQUIRED) Instant optionExpiresAt) {
     }
+
+    /**
+     * Partial stay edit: absent fields stay as they are. A room or date change moves the whole stay and is
+     * checked for conflicts; extending is just a later {@code checkOut}.
+     */
+    public record UpdateStayRequest(
+            UUID roomId,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            @Min(1) @Max(50) Integer guestCount,
+            Boolean depositReceived,
+            @PositiveOrZero Long depositAmountMinor,
+            @Schema(requiredMode = REQUIRED) boolean overrideOptions) {
+    }
+
+    public record UpdateStayResponse(StayDto stay, List<UUID> overriddenStayIds) {
+    }
 }

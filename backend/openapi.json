@@ -699,6 +699,84 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/{sid}" : {
+      "get" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "getStay",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "updateStay",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateStayRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UpdateStayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms/{rid}" : {
       "patch" : {
         "tags" : [ "Rooms" ],
@@ -996,41 +1074,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Structure"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/pensions/{pid}/stays/{sid}" : {
-      "get" : {
-        "tags" : [ "Stays" ],
-        "operationId" : "getStay",
-        "parameters" : [ {
-          "name" : "pid",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "sid",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/StayDetail"
                 }
               }
             }
@@ -1731,6 +1774,56 @@
           },
           "depositTracking" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "UpdateStayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          },
+          "depositReceived" : {
+            "type" : "boolean"
+          },
+          "depositAmountMinor" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "overrideOptions" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "overrideOptions" ]
+      },
+      "UpdateStayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "stay" : {
+            "$ref" : "#/components/schemas/StayDto"
+          },
+          "overriddenStayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },

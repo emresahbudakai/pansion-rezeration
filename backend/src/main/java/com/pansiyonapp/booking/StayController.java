@@ -3,6 +3,7 @@ package com.pansiyonapp.booking;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,6 +14,8 @@ import com.pansiyonapp.booking.BookingDtos.OptionExpiryRequest;
 import com.pansiyonapp.booking.BookingDtos.PaymentRequest;
 import com.pansiyonapp.booking.BookingDtos.StayDetail;
 import com.pansiyonapp.booking.BookingDtos.StayDto;
+import com.pansiyonapp.booking.BookingDtos.UpdateStayRequest;
+import com.pansiyonapp.booking.BookingDtos.UpdateStayResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,6 +36,13 @@ public class StayController {
     @GetMapping
     StayDetail get(@PathVariable UUID pid, @PathVariable UUID sid) {
         return service.detail(pid, sid);
+    }
+
+    @Operation(operationId = "updateStay")
+    @PatchMapping
+    UpdateStayResponse update(@PathVariable UUID pid, @PathVariable UUID sid,
+            @Valid @RequestBody UpdateStayRequest request) {
+        return service.update(pid, sid, request);
     }
 
     @Operation(operationId = "checkInStay")
