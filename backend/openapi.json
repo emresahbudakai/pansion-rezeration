@@ -343,6 +343,43 @@
         }
       }
     },
+    "/api/pensions/{pid}/bookings" : {
+      "post" : {
+        "tags" : [ "Bookings" ],
+        "operationId" : "createBooking",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBookingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreateBookingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invites/accept" : {
       "post" : {
         "tags" : [ "Team" ],
@@ -1241,6 +1278,158 @@
             "items" : {
               "$ref" : "#/components/schemas/RoomDto"
             }
+          }
+        }
+      },
+      "BookingRoom" : {
+        "type" : "object",
+        "properties" : {
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "guestCount", "roomId" ]
+      },
+      "CreateBookingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "rooms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingRoom"
+            },
+            "maxItems" : 30,
+            "minItems" : 1
+          },
+          "option" : {
+            "type" : "boolean"
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "guestPresent" : {
+            "type" : "boolean"
+          },
+          "depositReceived" : {
+            "type" : "boolean"
+          },
+          "depositAmountMinor" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "overrideOptions" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "checkIn", "checkOut", "depositReceived", "name", "option", "overrideOptions", "phone", "rooms" ]
+      },
+      "CreateBookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "guestId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StayDto"
+            }
+          },
+          "overriddenStayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
+      "StayDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "bookingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guestCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          },
+          "cancelReason" : {
+            "type" : "string",
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
+          },
+          "optionExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paymentReceived" : {
+            "type" : "boolean"
+          },
+          "depositReceived" : {
+            "type" : "boolean"
+          },
+          "depositAmountMinor" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currency" : {
+            "type" : "string"
           }
         }
       },

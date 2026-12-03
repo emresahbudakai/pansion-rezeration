@@ -115,6 +115,10 @@ public class Pension {
         return timezone;
     }
 
+    public String getDefaultCurrency() {
+        return defaultCurrency;
+    }
+
     public String getLocationUrl() {
         return locationUrl;
     }

@@ -1,9 +1,20 @@
 package com.pansiyonapp.booking;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 public final class BookingDtos {
 
@@ -33,5 +44,41 @@ public final class BookingDtos {
     }
 
     public record OccupancyResponse(LocalDate from, LocalDate to, List<OccupancyStay> stays) {
+    }
+
+    /** One room of a booking request or a stay change, as checked by {@link StayConflicts}. */
+    public record RoomRange(UUID roomId, LocalDate checkIn, LocalDate checkOut, int guestCount) {
+    }
+
+    /** A stay blocking a requested range; part of the 409 STAY_CONFLICT body. */
+    public record StayConflict(UUID roomId, String roomName, UUID stayId, String guestName, LocalDate checkIn,
+            LocalDate checkOut, StayStatus status) {
+    }
+
+    public record BookingRoom(@NotNull UUID roomId,
+            @Schema(requiredMode = REQUIRED) @Min(1) @Max(50) int guestCount) {
+    }
+
+    /**
+     * {@code optionExpiresAt} only counts with {@code option}; {@code guestPresent} only for a stay that began
+     * before today. The single deposit goes to the first room's stay.
+     */
+    public record CreateBookingRequest(
+            @NotNull String phone,
+            @NotBlank @Size(max = 80) String name,
+            @Size(max = 200) String note,
+            @NotNull LocalDate checkIn,
+            @NotNull LocalDate checkOut,
+            @NotNull @Size(min = 1, max = 30) List<@NotNull @Valid BookingRoom> rooms,
+            @Schema(requiredMode = REQUIRED) boolean option,
+            Instant optionExpiresAt,
+            Boolean guestPresent,
+            @Schema(requiredMode = REQUIRED) boolean depositReceived,
+            @PositiveOrZero Long depositAmountMinor,
+            @Schema(requiredMode = REQUIRED) boolean overrideOptions) {
+    }
+
+    public record CreateBookingResponse(UUID bookingId, UUID guestId, List<StayDto> stays,
+            List<UUID> overriddenStayIds) {
     }
 }
