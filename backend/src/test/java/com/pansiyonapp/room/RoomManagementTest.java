@@ -301,7 +301,7 @@ class RoomManagementTest extends RoomTestBase {
     }
 
     @Test
-    void futureStayRuleUsesPensionTimezoneNotUtc()throws Exception {
+    void futureStayRuleUsesPensionTimezoneNotUtc() throws Exception {
         // 22:30 UTC is already the next calendar day in Istanbul (UTC+3).
         clock.set(Instant.parse("2030-06-10T22:30:00Z"));
         assertThat(today()).isEqualTo(LocalDate.parse("2030-06-11"));
