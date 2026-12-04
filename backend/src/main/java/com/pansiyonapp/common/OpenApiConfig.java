@@ -32,6 +32,11 @@ public class OpenApiConfig {
     }
 
     @Bean
+    OpenApiCustomizer contractCustomizer() {
+        return new OpenApiContractCustomizer();
+    }
+
+    @Bean
     OpenApiCustomizer publicEndpointsCustomizer() {
         return openApi -> openApi.getPaths().forEach((path, item) -> {
             if (PUBLIC_PATHS.contains(path)) {

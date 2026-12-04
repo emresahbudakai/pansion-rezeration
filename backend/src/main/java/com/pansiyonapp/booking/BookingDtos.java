@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -22,8 +24,8 @@ public final class BookingDtos {
     }
 
     public record StayDto(UUID id, UUID bookingId, UUID roomId, LocalDate checkIn, LocalDate checkOut,
-            int guestCount, StayStatus status, CancelReason cancelReason, Instant optionExpiresAt,
-            boolean paymentReceived, boolean depositReceived, Long depositAmountMinor, String currency) {
+            int guestCount, StayStatus status, @Nullable CancelReason cancelReason, @Nullable Instant optionExpiresAt,
+            boolean paymentReceived, boolean depositReceived, @Nullable Long depositAmountMinor, @Nullable String currency) {
 
         public static StayDto of(Stay s) {
             return new StayDto(s.getId(), s.getBookingId(), s.getRoomId(), s.getCheckIn(), s.getCheckOut(),
@@ -40,7 +42,8 @@ public final class BookingDtos {
 
     /** One stay on the occupancy grid; the client derives the short guest name ("Fatma Y."). */
     public record OccupancyStay(UUID stayId, UUID bookingId, UUID roomId, LocalDate checkIn, LocalDate checkOut,
-            StayStatus status, String guestName, int guestCount, boolean paymentReceived, Instant optionExpiresAt) {
+            StayStatus status, String guestName, int guestCount, boolean paymentReceived,
+            @Nullable Instant optionExpiresAt) {
     }
 
     public record OccupancyResponse(LocalDate from, LocalDate to, List<OccupancyStay> stays) {
@@ -84,7 +87,7 @@ public final class BookingDtos {
             List<UUID> overriddenStayIds) {
     }
 
-    public record StayGuest(UUID id, String name, String phone, String note) {
+    public record StayGuest(UUID id, String name, @Nullable String phone, @Nullable String note) {
     }
 
     /** Another stay of the same booking, cancelled ones included. */
@@ -97,9 +100,9 @@ public final class BookingDtos {
 
     /** {@link StayDto} fields plus room, guest, sibling stays and the latest audit entry. */
     public record StayDetail(UUID id, UUID bookingId, UUID roomId, LocalDate checkIn, LocalDate checkOut,
-            int guestCount, StayStatus status, CancelReason cancelReason, Instant optionExpiresAt,
-            boolean paymentReceived, boolean depositReceived, Long depositAmountMinor, String currency,
-            String roomName, StayGuest guest, List<SiblingStay> siblings, LastChange lastChange) {
+            int guestCount, StayStatus status, @Nullable CancelReason cancelReason, @Nullable Instant optionExpiresAt,
+            boolean paymentReceived, boolean depositReceived, @Nullable Long depositAmountMinor, @Nullable String currency,
+            String roomName, StayGuest guest, List<SiblingStay> siblings, @Nullable LastChange lastChange) {
 
         public static StayDetail of(StayDto s, String roomName, StayGuest guest, List<SiblingStay> siblings,
                 LastChange lastChange) {
@@ -154,8 +157,8 @@ public final class BookingDtos {
 
     /** One row of a Today list; guest is the booking's contact guest. */
     public record TodayItem(UUID stayId, UUID bookingId, UUID roomId, String roomName, String guestName,
-            String guestPhone, int guestCount, LocalDate checkIn, LocalDate checkOut, int nights, StayStatus status,
-            boolean paymentReceived, Instant optionExpiresAt) {
+            @Nullable String guestPhone, int guestCount, LocalDate checkIn, LocalDate checkOut, int nights, StayStatus status,
+            boolean paymentReceived, @Nullable Instant optionExpiresAt) {
     }
 
     public record TodayAttention(List<TodayItem> overdueArrivals, List<TodayItem> expiredOptions) {

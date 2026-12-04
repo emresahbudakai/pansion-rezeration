@@ -3,10 +3,12 @@ package com.pansiyonapp.pension;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import com.pansiyonapp.team.Role;
 
 /** {@code morningTime}/{@code eveningTime} are "HH:mm" strings. */
-public record PensionDto(UUID id, String name, String countryCode, String timezone, String locationUrl,
+public record PensionDto(UUID id, String name, String countryCode, String timezone, @Nullable String locationUrl,
         String morningTime, String eveningTime, boolean depositTracking, Role myRole) {
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");

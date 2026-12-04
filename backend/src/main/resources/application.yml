@@ -14,6 +14,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+springdoc:
+  model-converters:
+    java-nullable-property-customizer:
+      # @Nullable (jspecify) record components get "null" in their schema type
+      enabled: true
 app:
   jwt:
     secret: ${JWT_SECRET}

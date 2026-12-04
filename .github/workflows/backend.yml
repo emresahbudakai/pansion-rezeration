@@ -17,3 +17,5 @@ jobs:
           java-version: '25'
           cache: maven
       - run: cd backend && ./mvnw -B verify
+      - name: openapi.json güncel mi
+        run: git diff --exit-code backend/openapi.json

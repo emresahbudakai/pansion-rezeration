@@ -29,6 +29,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -54,6 +64,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PensionDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -102,6 +122,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -147,6 +177,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -182,6 +222,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -214,6 +264,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StayDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -262,6 +322,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -302,6 +372,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -336,6 +416,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoomDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -374,6 +464,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -406,6 +506,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/RoomDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -443,6 +553,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InviteDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -491,6 +611,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -531,6 +661,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -565,6 +705,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LookupResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -605,6 +755,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -642,6 +802,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -663,6 +833,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -688,6 +868,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/JoinedDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -719,6 +909,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         },
         "security" : [ ]
@@ -731,6 +931,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -759,6 +969,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         },
         "security" : [ ]
@@ -784,6 +1004,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PensionDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -822,6 +1052,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -854,6 +1094,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/StayDetail"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -897,6 +1147,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/UpdateStayResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -953,6 +1213,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -981,6 +1251,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -1024,6 +1304,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1054,6 +1344,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1086,6 +1386,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GuestDetail"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -1129,6 +1439,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/GuestSummary"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -1177,6 +1497,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1204,6 +1534,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1228,6 +1568,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Structure"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -1277,6 +1627,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1304,6 +1664,16 @@
                   "items" : {
                     "$ref" : "#/components/schemas/MemberView"
                   }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -1360,6 +1730,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1378,6 +1758,16 @@
                 }
               }
             }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1393,6 +1783,16 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConfigDto"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
                 }
               }
             }
@@ -1417,6 +1817,16 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -1470,7 +1880,7 @@
             "type" : "string"
           },
           "locationUrl" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "morningTime" : {
             "type" : "string"
@@ -1485,7 +1895,8 @@
             "type" : "string",
             "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
           }
-        }
+        },
+        "required" : [ "countryCode", "depositTracking", "eveningTime", "id", "morningTime", "myRole", "name", "timezone" ]
       },
       "PaymentRequest" : {
         "type" : "object",
@@ -1528,11 +1939,11 @@
             "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
           },
           "cancelReason" : {
-            "type" : "string",
-            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN", null ]
           },
           "optionExpiresAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           },
           "paymentReceived" : {
@@ -1542,13 +1953,14 @@
             "type" : "boolean"
           },
           "depositAmountMinor" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int64"
           },
           "currency" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "bookingId", "checkIn", "checkOut", "depositReceived", "guestCount", "id", "paymentReceived", "roomId", "status" ]
       },
       "OptionExpiryRequest" : {
         "type" : "object",
@@ -1584,7 +1996,8 @@
               "format" : "uuid"
             }
           }
-        }
+        },
+        "required" : [ "cancelledStayIds" ]
       },
       "RestoreRequest" : {
         "type" : "object",
@@ -1642,7 +2055,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "beds", "groupId", "id", "name", "sortOrder" ]
       },
       "RoleRequest" : {
         "type" : "object",
@@ -1668,7 +2082,8 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "code", "expiresAt", "role" ]
       },
       "MergeRequest" : {
         "type" : "object",
@@ -1697,16 +2112,17 @@
             "type" : "string"
           },
           "phone" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "note" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "visitCount" : {
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "id", "name", "visitCount" ]
       },
       "SearchRequest" : {
         "type" : "object",
@@ -1732,7 +2148,11 @@
         "type" : "object",
         "properties" : {
           "guest" : {
-            "$ref" : "#/components/schemas/GuestSummary"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/GuestSummary"
+            }, {
+              "type" : "null"
+            } ]
           }
         }
       },
@@ -1785,7 +2205,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "id", "isDefault", "name", "sortOrder" ]
       },
       "GroupWithRooms" : {
         "type" : "object",
@@ -1799,7 +2220,8 @@
               "$ref" : "#/components/schemas/RoomDto"
             }
           }
-        }
+        },
+        "required" : [ "group", "rooms" ]
       },
       "BookingRoom" : {
         "type" : "object",
@@ -1898,7 +2320,8 @@
               "format" : "uuid"
             }
           }
-        }
+        },
+        "required" : [ "bookingId", "guestId", "overriddenStayIds", "stays" ]
       },
       "UnregisterDeviceRequest" : {
         "type" : "object",
@@ -1934,7 +2357,8 @@
             "type" : "string",
             "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
           }
-        }
+        },
+        "required" : [ "pensionId", "pensionName", "role" ]
       },
       "RefreshRequest" : {
         "type" : "object",
@@ -1959,7 +2383,8 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "accessExpiresAt", "accessToken", "refreshToken" ]
       },
       "GoogleLoginRequest" : {
         "type" : "object",
@@ -2045,7 +2470,8 @@
               "format" : "uuid"
             }
           }
-        }
+        },
+        "required" : [ "overriddenStayIds", "stay" ]
       },
       "UpdateRoomRequest" : {
         "type" : "object",
@@ -2087,7 +2513,8 @@
           "notificationsEnabled" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "name", "notificationsEnabled", "role", "userId" ]
       },
       "UpdateMyMembershipRequest" : {
         "type" : "object",
@@ -2147,7 +2574,8 @@
           "attention" : {
             "$ref" : "#/components/schemas/TodayAttention"
           }
-        }
+        },
+        "required" : [ "arrivals", "attention", "date", "departuresTomorrow" ]
       },
       "TodayAttention" : {
         "type" : "object",
@@ -2164,7 +2592,8 @@
               "$ref" : "#/components/schemas/TodayItem"
             }
           }
-        }
+        },
+        "required" : [ "expiredOptions", "overdueArrivals" ]
       },
       "TodayItem" : {
         "type" : "object",
@@ -2188,7 +2617,7 @@
             "type" : "string"
           },
           "guestPhone" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "guestCount" : {
             "type" : "integer",
@@ -2214,10 +2643,11 @@
             "type" : "boolean"
           },
           "optionExpiresAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "bookingId", "checkIn", "checkOut", "guestCount", "guestName", "nights", "paymentReceived", "roomId", "roomName", "status", "stayId" ]
       },
       "Structure" : {
         "type" : "object",
@@ -2228,7 +2658,8 @@
               "$ref" : "#/components/schemas/StructureGroup"
             }
           }
-        }
+        },
+        "required" : [ "groups" ]
       },
       "StructureGroup" : {
         "type" : "object",
@@ -2253,7 +2684,8 @@
               "$ref" : "#/components/schemas/RoomDto"
             }
           }
-        }
+        },
+        "required" : [ "id", "isDefault", "name", "rooms", "sortOrder" ]
       },
       "LastChange" : {
         "type" : "object",
@@ -2265,7 +2697,8 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "at", "userName" ]
       },
       "SiblingStay" : {
         "type" : "object",
@@ -2297,7 +2730,8 @@
             "type" : "string",
             "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
           }
-        }
+        },
+        "required" : [ "checkIn", "checkOut", "guestCount", "roomId", "roomName", "status", "stayId" ]
       },
       "StayDetail" : {
         "type" : "object",
@@ -2331,11 +2765,11 @@
             "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
           },
           "cancelReason" : {
-            "type" : "string",
-            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "CANCELLED", "NO_SHOW", "OPTION_RELEASED", "OPTION_OVERRIDDEN", null ]
           },
           "optionExpiresAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           },
           "paymentReceived" : {
@@ -2345,11 +2779,11 @@
             "type" : "boolean"
           },
           "depositAmountMinor" : {
-            "type" : "integer",
+            "type" : [ "integer", "null" ],
             "format" : "int64"
           },
           "currency" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "roomName" : {
             "type" : "string"
@@ -2364,9 +2798,14 @@
             }
           },
           "lastChange" : {
-            "$ref" : "#/components/schemas/LastChange"
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/LastChange"
+            }, {
+              "type" : "null"
+            } ]
           }
-        }
+        },
+        "required" : [ "bookingId", "checkIn", "checkOut", "depositReceived", "guest", "guestCount", "id", "paymentReceived", "roomId", "roomName", "siblings", "status" ]
       },
       "StayGuest" : {
         "type" : "object",
@@ -2379,12 +2818,13 @@
             "type" : "string"
           },
           "phone" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "note" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "id", "name" ]
       },
       "OccupancyResponse" : {
         "type" : "object",
@@ -2403,7 +2843,8 @@
               "$ref" : "#/components/schemas/OccupancyStay"
             }
           }
-        }
+        },
+        "required" : [ "from", "stays", "to" ]
       },
       "OccupancyStay" : {
         "type" : "object",
@@ -2443,10 +2884,11 @@
             "type" : "boolean"
           },
           "optionExpiresAt" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "bookingId", "checkIn", "checkOut", "guestCount", "guestName", "paymentReceived", "roomId", "status", "stayId" ]
       },
       "GuestDetail" : {
         "type" : "object",
@@ -2460,7 +2902,8 @@
               "$ref" : "#/components/schemas/GuestStay"
             }
           }
-        }
+        },
+        "required" : [ "guest", "stays" ]
       },
       "GuestStay" : {
         "type" : "object",
@@ -2496,9 +2939,10 @@
             "type" : "string"
           },
           "cancelReason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "bookingId", "checkIn", "checkOut", "guestCount", "roomId", "roomName", "status", "stayId" ]
       },
       "AvailabilityResponse" : {
         "type" : "object",
@@ -2513,7 +2957,8 @@
               "$ref" : "#/components/schemas/FreeRoom"
             }
           }
-        }
+        },
+        "required" : [ "nights", "rooms" ]
       },
       "FreeRoom" : {
         "type" : "object",
@@ -2533,7 +2978,8 @@
             "type" : "string",
             "format" : "uuid"
           }
-        }
+        },
+        "required" : [ "beds", "groupId", "name", "roomId" ]
       },
       "MeDto" : {
         "type" : "object",
@@ -2554,7 +3000,8 @@
               "$ref" : "#/components/schemas/MembershipView"
             }
           }
-        }
+        },
+        "required" : [ "email", "id", "memberships", "name" ]
       },
       "MembershipView" : {
         "type" : "object",
@@ -2573,7 +3020,8 @@
           "notificationsEnabled" : {
             "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "notificationsEnabled", "pensionId", "pensionName", "role" ]
       },
       "ConfigDto" : {
         "type" : "object",
@@ -2581,7 +3029,139 @@
           "minSupportedVersion" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "minSupportedVersion" ]
+      },
+      "StayConflict" : {
+        "type" : "object",
+        "properties" : {
+          "roomId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roomName" : {
+            "type" : "string"
+          },
+          "stayId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "guestName" : {
+            "type" : "string"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPTION", "CONFIRMED", "CHECKED_IN", "CHECKED_OUT", "CANCELLED" ]
+          }
+        },
+        "required" : [ "checkIn", "checkOut", "guestName", "roomId", "roomName", "status", "stayId" ]
+      },
+      "Problem" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "code" : {
+            "type" : "string",
+            "description" : "Machine-readable error code, e.g. STAY_CONFLICT."
+          },
+          "conflicts" : {
+            "type" : "array",
+            "description" : "STAY_CONFLICT: the stays blocking the requested range.",
+            "items" : {
+              "$ref" : "#/components/schemas/StayConflict"
+            }
+          },
+          "freeRooms" : {
+            "type" : "array",
+            "description" : "STAY_CONFLICT: rooms free over the whole wanted span.",
+            "items" : {
+              "$ref" : "#/components/schemas/FreeRoom"
+            }
+          },
+          "options" : {
+            "type" : "array",
+            "description" : "OPTION_HELD: the option stays holding the requested range.",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "roomId" : {
+                  "type" : "string",
+                  "format" : "uuid"
+                },
+                "roomName" : {
+                  "type" : "string"
+                },
+                "stayId" : {
+                  "type" : "string",
+                  "format" : "uuid"
+                },
+                "guestName" : {
+                  "type" : "string"
+                },
+                "optionExpiresAt" : {
+                  "type" : "string",
+                  "format" : "date-time"
+                }
+              },
+              "required" : [ "guestName", "optionExpiresAt", "roomId", "roomName", "stayId" ]
+            }
+          },
+          "names" : {
+            "type" : "array",
+            "description" : "ROOM_NAME_TAKEN: the names already in use.",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "stays" : {
+            "type" : "array",
+            "description" : "BEDS_BELOW_GUEST_COUNT, ROOM_HAS_FUTURE_STAYS: the future stays in the way.",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "stayId" : {
+                  "type" : "string",
+                  "format" : "uuid"
+                },
+                "checkIn" : {
+                  "type" : "string",
+                  "format" : "date"
+                },
+                "guestCount" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              },
+              "required" : [ "checkIn", "guestCount", "stayId" ]
+            }
+          }
+        },
+        "required" : [ "code" ]
       }
     },
     "securitySchemes" : {
