@@ -45,10 +45,12 @@ const LOOKUP_DELAY_MS = 400;
 const defaultGuests = (room: Room) => Math.min(DEFAULT_GUESTS, room.beds);
 
 /** Route params -> starting dates and room lines. Missing dates: arrival today, departure the day after. */
+/** A real calendar day: '2026-13-45' has the shape but rolls over, so it does not survive the round trip. */
+const isDay = (d: string | undefined): d is string => !!d && DAY_RE.test(d) && addDays(d, 0) === d;
+
 function initialValues(params: Params, rooms: Room[], today: string) {
-  const checkIn = params.checkIn && DAY_RE.test(params.checkIn) ? params.checkIn : today;
-  const checkOut =
-    params.checkOut && DAY_RE.test(params.checkOut) && params.checkOut > checkIn ? params.checkOut : addDays(checkIn, 1);
+  const checkIn = isDay(params.checkIn) ? params.checkIn : today;
+  const checkOut = isDay(params.checkOut) && params.checkOut > checkIn ? params.checkOut : addDays(checkIn, 1);
   const byId = new Map(rooms.map((r) => [r.id, r]));
   const ids = (params.rooms ? params.rooms.split(',') : params.roomId ? [params.roomId] : []).filter(
     (id, i, all) => byId.has(id) && all.indexOf(id) === i,
@@ -65,7 +67,8 @@ function initialValues(params: Params, rooms: Room[], today: string) {
       counts[i] += add;
       left -= add;
     });
-    if (left > 0 && counts.length > 0) counts[0] += left;
+    // Overflow lands on the first room (over-beds warning), but never past the stepper's limit.
+    if (left > 0 && counts.length > 0) counts[0] = Math.min(MAX_GUESTS, counts[0] + left);
     lines = picked.map((room, i) => ({ roomId: room.id, guestCount: counts[i] }));
   } else {
     lines = picked.map((room) => ({ roomId: room.id, guestCount: defaultGuests(room) }));
@@ -256,7 +259,12 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const busy = freeIds ? lines.filter((l) => !freeIds.has(l.roomId)).map((l) => roomName(l.roomId)) : [];
   const addable = rooms.filter((r) => !lines.some((l) => l.roomId === r.id));
 
-  const error = save.error;
+  // A refusal only explains the body that was sent. Once the owner edits the form, the old
+  // notice (and its "Yine de kaydet", which would resend the old body) is no longer shown.
+  const unchanged =
+    sent !== null &&
+    JSON.stringify(buildBookingRequest(form(sent.option))) === JSON.stringify({ ...sent, overrideOptions: false });
+  const error = unchanged ? save.error : null;
   const apiError = error instanceof ApiError ? error : null;
   let notice: string[] = [];
   if (apiError?.problem && apiError.code === 'STAY_CONFLICT') {

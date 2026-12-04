@@ -337,6 +337,71 @@ test('option held asks and resends with override', async () => {
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/stays/S1'));
 });
 
+test('editing after option held drops the stale override and sends the edited form', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  bookingResults = [
+    () =>
+      conflict({
+        code: 'OPTION_HELD',
+        options: [{ roomId: 'r-1', roomName: '101', stayId: 'O1', guestName: 'Mustafa Uçar', optionExpiresAt: '2026-12-06T15:00:00Z' }],
+      }),
+    () => ok(created),
+  ];
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+
+  await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali Veli Kaya');
+  expect(screen.queryByRole('button', { name: 'Yine de kaydet' })).toBeNull();
+  expect(screen.queryByText('Yine de kaydedersen opsiyon iptal olur.')).toBeNull();
+  expect(screen.queryByText(/Mustafa Uçar/)).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(2));
+  const second = bookingCalls()[1][1].body;
+  expect(second.name).toBe('Ali Veli Kaya');
+  expect(second.overrideOptions).toBe(false);
+});
+
+test('editing after a conflict hides the stale conflict notice', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  bookingResults = [
+    () =>
+      conflict({
+        code: 'STAY_CONFLICT',
+        conflicts: [
+          { roomId: 'r-1', roomName: '101', stayId: 'X1', guestName: 'Fatma Yılmaz', checkIn: addDays(today(), 1), checkOut: addDays(today(), 4), status: 'CONFIRMED' },
+        ],
+        freeRooms: [{ roomId: 'r-2', name: '102', beds: 2, groupId: 'g-1' }],
+      }),
+  ];
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  expect(await screen.findByText('Boş odalar: 102.')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kişi artır' }));
+  expect(screen.queryByText('Boş odalar: 102.')).toBeNull();
+  expect(screen.queryByText(/Fatma Y\. için dolu/)).toBeNull();
+});
+
+test('impossible dates in params fall back to defaults', async () => {
+  mockParams = { roomId: 'r-1', checkIn: '2026-13-45', checkOut: '2026-02-30' };
+  await render(wrap(<NewStay />));
+  expect(await screen.findByText(`Geliş=${today()}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(today(), 1)}`)).toBeOnTheScreen();
+});
+
+test('a huge searched head count is capped per room', async () => {
+  mockParams = { checkIn: addDays(today(), 1), checkOut: addDays(today(), 2), rooms: 'r-1,r-2', guests: '500' };
+  await render(wrap(<NewStay />));
+  expect(await screen.findByLabelText('Oda 101: 30 kişi')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Oda 102: 2 kişi')).toBeOnTheScreen();
+});
+
 test('option save sends expiry tomorrow 18:00 pension time', async () => {
   // 22:30 UTC is already the next day in Istanbul (UTC+3): today there is 6 Dec, tomorrow 7 Dec.
   jest.useFakeTimers({ now: new Date('2026-12-05T22:30:00Z') });
