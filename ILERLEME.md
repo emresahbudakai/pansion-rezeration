@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-04
 
 ## Şu anki aşama
 
-Plan 3 bitti ve `main`de. Plan 4 (mobil temel, 11 task) yazıldı, kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-04-plan-4-mobil-temel.md`.
+Plan 4 (mobil temel) bitti ve `main`de. Sıradaki: Plan 5 (mobil rezervasyon ekranları) yazılacak.
 
 ## Yapılanlar
 
@@ -13,7 +13,8 @@ Plan 3 bitti ve `main`de. Plan 4 (mobil temel, 11 task) yazıldı, kullanıcın�
 - Plan 1 uygulandı ve `main`e birleştirildi (2026-12-03). Her task incelendi, sonda tüm dal incelendi. 140 test geçiyor. İçerik: şema (V1, çift rezervasyonu DB engelliyor), Google girişi + JWT + yenileme token'ı, sadece dev'de test girişi, pansiyon kurulumu ve ayarları, grup + numara aralığı, oda yönetimi, ekip ve davet kodu, pansiyonlar arası veri yalıtımı, değişiklik kaydı, `backend/openapi.json`, Türkçe README.
 - Plan 2 (rezervasyon çekirdeği, 13 task) yazıldı ve uygulandı, `main`e birleştirildi (2026-12-03): `docs/superpowers/plans/2026-12-03-plan-2-rezervasyon-cekirdegi.md`. Her task ve sonda tüm dal incelendi. 299 test geçiyor. İçerik: şema V2 (iptal kuralları, pansiyon sahipliği FK'leri, Türkçe uyumlu misafir araması) ve V3 (stay sürüm numarası); misafir arama, düzenleme, birleştirme; çok odalı rezervasyon (opsiyon, kapora, çakışmada 409 + boş odalar); giriş, ödeme, onay, opsiyon uzatma, düzenleme, iptal, iptali geri alma; doluluk ve müsaitlik; Bugün ekranı; arşivlenmiş odayı geri açma; aynı anda gelen işlemlere karşı korumalar (409 `STAY_CHANGED`, 409 `CONCURRENT_UPDATE`).
 - Plan 3 (zamanlayıcı ve bildirimler, 7 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-03): `docs/superpowers/plans/2026-12-03-plan-3-zamanlayici-ve-bildirimler.md`. Her task incelendi. 366 test geçiyor. İçerik: V4 şeması (bildirim kaydı, push bileti, cihaz token'ı); cihaz kaydı uç noktaları; dakikalık zamanlayıcı (`app.scheduler.enabled`) ve otomatik çıkış; Expo push istemcisi ve makbuz temizliği; sabah, akşam ve ödeme alınmadı bildirimleri; opsiyon doldu bildirimi; tarih değişince durum güncellemesi (opsiyon, giriş, çıkış). Bildirimler en fazla bir kez gider.
-- Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5.
+- Plan 4 (mobil temel, 11 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-04): `docs/superpowers/plans/2026-12-04-plan-4-mobil-temel.md`. Her task ve sonda tüm dal incelendi. Backend 374 test, mobil 159 jest testi geçiyor. İçerik: backend'de OpenAPI sözleşmesi sıkılaştırıldı (`required`, `@Nullable`, `Problem` hata şeması, boş grup adı → varsayılan grup); `mobile/` Expo uygulaması: tipli API istemcisi (openapi-typescript + openapi-fetch, `npm run gen:api`), tek seferde token yenileme, `CONCURRENT_UPDATE` bir kez tekrar, Google ve (sadece geliştirmede) test girişi, açılış yönlendirmesi, pansiyon oluşturma / davet koduyla katılma, soru soran oda kurulumu, ayarlar (pansiyon, odalar, gruplar, ekip, kişisel), minimum sürüm ekranı, push kaydı ve bildirime dokununca ilgili ekran, EAS derleme profilleri, CI (`.github/workflows/mobile.yml`).
+- Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5. Mobil: Expo SDK 58, React Native 0.88.1, TypeScript 6, Expo Router, TanStack Query, i18next.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
 ## Plan 1'de Claude'un verdiği kararlar
@@ -39,10 +40,19 @@ Plan 3 bitti ve `main`de. Plan 4 (mobil temel, 11 task) yazıldı, kullanıcın�
 - Ücret alınmadı bildirimi kısaltılmaz, ödemesi alınmamış bütün odaları listeler (spec 5.9).
 - R9: Her bildirim türü ayrı gönderilir; biri başarısız olursa diğerleri yine gider.
 
+## Plan 4'te Claude'un verdiği kararlar
+
+- Plandaki 12 karar plan dosyasında yazılı (API istemcisi, `required`, hata şeması, tekrar deneme, Google girişi, grupsuz pansiyon, ülke/saat dilimi, seçili pansiyon, push, bildirim yönlendirmesi, UI kitaplığı yok, minimum sürüm).
+- Uygulama sırasında: null olabilen yanıt alanları mobilde `x?: T | null` olur; `MeDto.email` null olabilir; kurulumun aralık adımında "Tek oda ekle" var; "Grup ekle" kurulum ekranını `mode=addGroup` ile açar; push uygulama her açılışta da kaydedilir; Android'de bildirim kanalı izin istenmeden önce açılır; oda arşivlemeden önce onay sorulur; açık aydınlık tema ana rengi erişilebilirlik için #1A5FCC oldu.
+- Ekranlarda geri düğmeli başlık var (sekme kökleri hariç); Android geri tuşu kurulumda bir önceki adıma döner.
+
 ## Sonraki planlara kalanlar
 
-- Plan 4 bunları içeriyor: tek seferde token yenileme, elle yazılmış test girişi, yanıt şemalarında `required`, CI'da openapi.json kontrolü, 409 hata şeması, `CONCURRENT_UPDATE` tekrar denemesi.
 - Plan 5: `STAY_CHANGED` gelince kaydı yeniden okuyup tekrar deneme (kalış ekranlarıyla birlikte).
+- Plan 5: arşivlenmiş odaları listeleme ve geri açma ekranı (backend'de liste uç noktası gerekiyor; şimdilik sadece arşivledikten hemen sonra "Geri al").
+- Plan 5 (backend): yenileme token'ı için kısa tolerans süresi. Zayıf internette yenileme yanıtı telefona ulaşmazsa eski token tekrar kullanılır ve backend bütün oturumları kapatır ("sebepsiz çıkış"). Öneri: yeni token henüz kullanılmadıysa ~60 sn içinde eski token'la gelen isteğe yeniden token ver.
+- Plan 5 küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
+- Cihazda elle denenecekler (development build gerekince): bildirime dokununca soğuk açılışta doğru ekran, Android geri tuşu, başlıkların altında çift boşluk olup olmadığı, internet yok bandı, Google girişi.
 - Plan 6: push_ticket.created_at veritabanı saatini kullanıyor (uygulama saati değil); makbuzlar 100'lük sorgulanıyor (Expo 1000'e izin veriyor); açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0); Bugün ekranındaki 4 sorgu tek işlemde değil; Bugün ekranı ve POST stay işlemleri için 404/görüntüleyen testleri eksik.
 - Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
 
@@ -129,5 +139,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı Plan 4'ü incelesin; onaydan sonra subagent-driven ile uygula.
-2. Kullanıcının yapacakları (Plan 4 bunları beklemez): ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için); Google Cloud'da Android, iOS ve Web OAuth istemcileri (gerçek Google girişi için).
+1. Plan 5'i (mobil rezervasyon ekranları: doluluk, rezervasyon formu ve detayı, Bugün, misafirler) yaz.
+2. Kullanıcının yapacakları: ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için; yapılana kadar push kaydı atlanır); Google Cloud'da Android (paket `com.pansiyonapp.app` + SHA-1), iOS ve Web OAuth istemcileri. iOS istemci ID'si gelince `mobile/app.json`'daki `iosUrlScheme` yer tutucusu (`REPLACE_WITH_IOS_CLIENT_ID`) değiştirilmeli. Yapılana kadar giriş Expo Go'da test girişiyle yapılır (README "Mobil").
+3. Uygulamayı telefonda dene: README "Mobil" bölümündeki adımlarla Expo Go'da aç, test girişiyle pansiyon kur.
