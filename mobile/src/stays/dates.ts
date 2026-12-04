@@ -1,0 +1,127 @@
+// Days are 'YYYY-MM-DD' strings. Nothing here depends on the device time zone:
+// day arithmetic runs in UTC, and "today" / wall-clock times use Intl with an explicit timeZone.
+
+const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MS_PER_DAY = 86_400_000;
+
+function parseDay(day: string): [number, number, number] {
+  const m = DAY_RE.exec(day);
+  if (!m) throw new RangeError(`Invalid day: ${day}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function dayToUtcMs(day: string): number {
+  const [y, mo, d] = parseDay(day);
+  return Date.UTC(y, mo - 1, d);
+}
+
+function utcMsToDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+type Wall = { y: number; mo: number; d: number; h: number; mi: number; s: number };
+
+function wallClock(instant: Date, timeZone: string): Wall {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(instant);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour'), mi: get('minute'), s: get('second') };
+}
+
+/** Offset (ms) of the zone from UTC at the given instant. */
+function zoneOffsetMs(instant: Date, timeZone: string): number {
+  const w = wallClock(instant, timeZone);
+  const asUtc = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s);
+  return asUtc - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/** The calendar day it is right now in the given time zone. */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  const w = wallClock(now, timeZone);
+  return utcMsToDay(Date.UTC(w.y, w.mo - 1, w.d));
+}
+
+export function addDays(day: string, n: number): string {
+  return utcMsToDay(dayToUtcMs(day) + n * MS_PER_DAY);
+}
+
+export function nightsBetween(checkIn: string, checkOut: string): number {
+  return Math.round((dayToUtcMs(checkOut) - dayToUtcMs(checkIn)) / MS_PER_DAY);
+}
+
+export function daysFrom(start: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => addDays(start, i));
+}
+
+function utcNoon(day: string): Date {
+  return new Date(dayToUtcMs(day) + 12 * 3_600_000);
+}
+
+const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short', weekday: 'short' });
+const dayMonthLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+const dayOnly = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric' });
+const dayMonthShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+
+/** '2026-12-05' -> '5 Ara Cum' */
+export function formatDay(day: string): string {
+  return dayFormat.format(utcNoon(day));
+}
+
+/** '6 Ara' */
+export function formatDayMonth(day: string, style: 'short' | 'long' = 'short'): string {
+  return (style === 'long' ? dayMonthLong : dayMonthShort).format(utcNoon(day));
+}
+
+// Turkish locative suffix by month (vowel harmony + consonant assimilation): "6 Aralık'ta", "6 Kasım'da".
+const LOCATIVE = ['ta', 'ta', 'ta', 'da', 'ta', 'da', 'da', 'ta', 'de', 'de', 'da', 'ta'];
+
+/** '2026-12-06' -> "6 Aralık'ta" */
+export function formatDayLocative(day: string): string {
+  const [, mo] = parseDay(day);
+  return `${dayMonthLong.format(utcNoon(day))}'${LOCATIVE[mo - 1]}`;
+}
+
+/** '5–8 Aralık'; across months '30 Kasım – 2 Aralık'. */
+export function formatRange(checkIn: string, checkOut: string): string {
+  const [, m1] = parseDay(checkIn);
+  const [, m2] = parseDay(checkOut);
+  if (m1 === m2) {
+    return `${dayOnly.format(utcNoon(checkIn))}–${dayMonthLong.format(utcNoon(checkOut))}`;
+  }
+  return `${dayMonthLong.format(utcNoon(checkIn))} – ${dayMonthLong.format(utcNoon(checkOut))}`;
+}
+
+/** Wall-clock day + 'HH:mm' in the zone -> UTC ISO string. Handles DST. */
+export function zonedDateTimeToIso(day: string, time: string, timeZone: string): string {
+  const [y, mo, d] = parseDay(day);
+  const [h, mi] = time.split(':').map(Number);
+  const wallAsUtc = Date.UTC(y, mo - 1, d, h, mi);
+  let instant = wallAsUtc - zoneOffsetMs(new Date(wallAsUtc), timeZone);
+  // The offset may differ at the corrected instant (DST edge); settle once more.
+  instant = wallAsUtc - zoneOffsetMs(new Date(instant), timeZone);
+  return new Date(instant).toISOString();
+}
+
+/** Tomorrow 18:00 in the pension's zone, as UTC ISO. */
+export function defaultOptionExpiry(timeZone: string, now: Date = new Date()): string {
+  return zonedDateTimeToIso(addDays(todayIn(timeZone, now), 1), '18:00', timeZone);
+}
+
+/** 'HH:mm' of an instant in the zone. */
+export function timeIn(iso: string, timeZone: string): string {
+  const w = wallClock(new Date(iso), timeZone);
+  return `${String(w.h).padStart(2, '0')}:${String(w.mi).padStart(2, '0')}`;
+}
+
+/** Calendar day of an instant in the zone. */
+export function dayIn(iso: string, timeZone: string): string {
+  return todayIn(timeZone, new Date(iso));
+}

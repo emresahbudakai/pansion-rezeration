@@ -25,7 +25,7 @@
     "INTERNAL_ERROR": "Sunucuda bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.",
     "CONFLICT": "Bu kayıt başka bir kayıtla çakışıyor. Lütfen kontrol edin.",
     "CONCURRENT_UPDATE": "Kayıt aynı anda başka biri tarafından değiştirildi. Lütfen tekrar deneyin.",
-    "STAY_CHANGED": "Bu rezervasyon başka biri tarafından değiştirildi. Güncel hali için sayfayı yenileyin.",
+    "STAY_CHANGED": "Bu kayıt az önce başka biri tarafından değiştirildi. Güncel hali gösteriliyor, lütfen tekrar deneyin.",
     "STAY_CONFLICT": "Seçilen tarihlerde oda dolu.",
     "STAY_CANCELLED": "Bu rezervasyon iptal edilmiş.",
     "STAY_TOO_LONG": "Konaklama süresi çok uzun.",
@@ -41,6 +41,7 @@
     "OVERRIDE_OUT_OF_RANGE": "Girilen fiyat izin verilen aralığın dışında.",
     "INVALID_PHONE": "Telefon numarası geçersiz.",
     "PHONE_TAKEN": "Bu telefon numarası başka bir kayıtta kullanılıyor.",
+    "PHONE_TAKEN_NAMED": "Bu numara {{name}} adlı misafirde kayıtlı.",
     "DUPLICATE_ROOM": "Aynı oda birden fazla kez girilmiş.",
     "ROOM_NAME_TAKEN": "Bu oda adları zaten kullanılıyor: {{names}}",
     "ROOM_ARCHIVED": "Bu oda arşivde. Önce arşivden çıkarın.",
@@ -212,7 +213,25 @@
     "memberTitle": "Üye"
   },
   "stays": {
-    "title": "Rezervasyon"
+    "title": "Rezervasyon",
+    "kind": {
+      "option": "Opsiyonlu",
+      "optionExpired": "Opsiyon süresi doldu",
+      "confirmed": "Bekleniyor",
+      "overdue": "Geliş günü geçti",
+      "checkedIn": "Geldi",
+      "checkedOut": "Çıktı",
+      "cancelled": "İptal"
+    },
+    "conflictLine": "Oda {{room}}, {{date}} {{guest}} için dolu.",
+    "freeRooms": "Boş odalar: {{rooms}}.",
+    "optionHeld": "Bu oda {{guest}} için {{until}}'e kadar opsiyonlu.",
+    "optionHeldRoom": "Oda {{room}}, {{guest}} için {{until}}'e kadar opsiyonlu.",
+    "shareRoom": "Oda {{room}}, {{count}} kişi",
+    "shareLocation": "Konum: {{url}}",
+    "shareTemplate": "{{pension}}: {{range}} ({{nights}} gece), {{rooms}}.{{location}} İyi yolculuklar.",
+    "dateFieldHint": "Tarih seçmek için dokunun",
+    "undo": "Geri al"
   },
   "personal": {
     "notifyMe": "Bana bildirim gönder",
