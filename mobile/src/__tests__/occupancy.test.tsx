@@ -91,7 +91,38 @@ test('shows groups, rooms and bars for the week', async () => {
   const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
   expect(bar).toBeOnTheScreen();
   expect(screen.getByText(/Fatma Y\./)).toBeOnTheScreen();
-  expect(screen.getByText(/₺/)).toBeOnTheScreen();
+  expect(screen.getByText(/₺/)).toHaveStyle({ color: '#C62828' });
+  expect(screen.getByLabelText(`${formatDay(today())}, Bugün`)).toBeOnTheScreen();
+});
+
+test('a cell covered by a stay is not reachable as an empty cell', async () => {
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  const covered = addDays(today(), 1);
+  expect(screen.queryByLabelText(new RegExp(`^Oda 101, ${formatDay(covered)}, boş`))).toBeNull();
+  expect(screen.getByLabelText(new RegExp(`^Oda 101, ${formatDay(today())}, boş`))).toBeOnTheScreen();
+});
+
+test('viewer empty cells do not offer a new booking', async () => {
+  mockEdit = false;
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  expect(screen.queryByLabelText(/Yeni rezervasyon için dokunun/)).toBeNull();
+  expect(screen.getAllByLabelText(/^Oda 201, .*, boş$/).length).toBeGreaterThan(0);
+});
+
+test('taps are ignored while the next week is loading', async () => {
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  mockGet.mockImplementation(async (path: string, opts: { params: { query?: { from: string } } }) => {
+    if (path === '/api/pensions/{pid}/occupancy') return new Promise(() => {});
+    if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
+    return ok(structure);
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Sonraki hafta' }));
+  await waitFor(() => expect(occupancyFroms()).toContain(addDays(today(), 7)));
+  await fireEvent.press(screen.getAllByLabelText(/^Oda 201, .*, boş/)[0]);
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 test('next week requests from + 7', async () => {
@@ -136,6 +167,18 @@ test('viewerEmptyCellDoesNothing', async () => {
   const cells = screen.getAllByLabelText(/^Oda 201, .*, boş/);
   await fireEvent.press(cells[0]);
   expect(mockPush).not.toHaveBeenCalled();
+});
+
+test('a tap before the stored view arrives wins over it', async () => {
+  let resolveView: (v: string) => void = () => {};
+  mockViewGet.mockReturnValue(new Promise((r) => (resolveView = r)));
+  await render(wrap(<Occupancy />));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
+  expect(await screen.findByText('Çok yakında')).toBeOnTheScreen();
+  resolveView('table');
+  await Promise.resolve();
+  expect(screen.getByText('Çok yakında')).toBeOnTheScreen();
+  expect(screen.queryByText('Bahçe')).toBeNull();
 });
 
 test('remembers the last view', async () => {

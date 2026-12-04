@@ -216,6 +216,7 @@
     "title": "Rezervasyon",
     "newTitle": "Yeni rezervasyon",
     "barLabel": "Oda {{room}}, {{guest}}, {{range}}, {{status}}",
+    "freeCellLabel": "Oda {{room}}, {{date}}, boş",
     "emptyCellLabel": "Oda {{room}}, {{date}}, boş. Yeni rezervasyon için dokunun.",
     "kind": {
       "option": "Opsiyonlu",
@@ -251,8 +252,7 @@
     "views": "Görünüm",
     "prevWeek": "Önceki hafta",
     "nextWeek": "Sonraki hafta",
-    "today": "Bugün",
-    "room": "Oda"
+    "today": "Bugün"
   },
   "today": {
     "arrivals": "Bugün gelecekler",

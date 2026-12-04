@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -26,11 +26,15 @@ export default function Occupancy() {
   const { colors } = useTheme();
   const [view, setView] = useState<OccupancyView>('table');
 
+  // A tap before the stored value arrives must win over the late read.
+  const userChose = useRef(false);
+
   useEffect(() => {
     let alive = true;
     occupancyView
       .get()
-      .then((v) => alive && setView(v))
+      .then((v) => alive && !userChose.current && setView(v))
+      // Ignored on purpose: the view is a UI preference; without it the table is the default.
       .catch(() => {});
     return () => {
       alive = false;
@@ -38,7 +42,9 @@ export default function Occupancy() {
   }, []);
 
   const choose = (v: OccupancyView) => {
+    userChose.current = true;
     setView(v);
+    // Ignored on purpose: failing to remember the choice only loses a preference.
     occupancyView.set(v).catch(() => {});
   };
 
@@ -146,6 +152,7 @@ function WeekTable() {
         days={DAYS}
         today={today}
         canEdit={edit}
+        stale={occupancy.isPlaceholderData}
         onBarPress={(stayId) => router.push(`/stays/${stayId}`)}
         onEmptyCellPress={(roomId, day) => router.push(`/stays/new?roomId=${roomId}&checkIn=${day}`)}
       />

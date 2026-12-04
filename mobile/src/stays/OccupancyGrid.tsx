@@ -19,6 +19,8 @@ type Props = {
   days: number;
   today: string;
   canEdit: boolean;
+  /** The shown stays belong to another week (a new week is loading): dim the grid and ignore taps. */
+  stale?: boolean;
   onBarPress: (stayId: string) => void;
   onEmptyCellPress: (roomId: string, day: string) => void;
 };
@@ -27,10 +29,20 @@ const ROW_MIN_HEIGHT = 48;
 
 /**
  * Rooms down, days across. A plain ScrollView (not a virtualised list): a pension has tens of rooms, and a
- * ScrollView keeps the sticky-free layout simple. The room column grows with the font size; bar text is one
+ * ScrollView keeps the layout simple. The room column grows with the font size; bar text is one
  * line with an ellipsis.
  */
-export function OccupancyGrid({ groups, stays, from, days, today, canEdit, onBarPress, onEmptyCellPress }: Props) {
+export function OccupancyGrid({
+  groups,
+  stays,
+  from,
+  days,
+  today,
+  canEdit,
+  stale = false,
+  onBarPress,
+  onEmptyCellPress,
+}: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const columns = useMemo(() => daysFrom(from, days), [from, days]);
@@ -40,13 +52,15 @@ export function OccupancyGrid({ groups, stays, from, days, today, canEdit, onBar
   const rowHeight = ROW_MIN_HEIGHT * Math.max(1, PixelRatio.getFontScale());
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} style={stale ? styles.stale : undefined}>
       <View style={styles.row}>
         <View style={styles.nameCol} />
         <View style={styles.cells}>
           {columns.map((day) => (
             <View
               key={day}
+              accessible
+              accessibilityLabel={day === today ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
               style={[styles.headCell, day === today && { backgroundColor: colors.border }]}>
               <Text numberOfLines={2} style={[styles.headText, { color: colors.textMuted }]}>
                 {formatDay(day)}
@@ -62,40 +76,58 @@ export function OccupancyGrid({ groups, stays, from, days, today, canEdit, onBar
               {group.name}
             </Text>
           )}
-          {group.rooms.map((room) => (
-            <View key={room.id} style={[styles.row, { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-              <View style={styles.nameCol}>
-                <Text style={[styles.roomName, { color: colors.text }]}>{room.name}</Text>
+          {group.rooms.map((room) => {
+            const roomBars = bars.get(room.id) ?? [];
+            const taken = occupiedColumns(roomBars);
+            return (
+              <View
+                key={room.id}
+                style={[styles.row, { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
+                <View style={styles.nameCol}>
+                  <Text style={[styles.roomName, { color: colors.text }]}>{room.name}</Text>
+                </View>
+                <View style={[styles.cells, { minHeight: rowHeight }]}>
+                  {columns.map((day, col) => {
+                    const covered = taken.has(col);
+                    const tappable = canEdit && !covered && !stale;
+                    return (
+                      <Pressable
+                        key={day}
+                        disabled={!tappable}
+                        // A cell under a bar is not "empty": hide it from screen readers entirely.
+                        accessible={covered ? false : undefined}
+                        accessibilityElementsHidden={covered}
+                        importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+                        accessibilityRole={tappable ? 'button' : undefined}
+                        accessibilityLabel={t(canEdit ? 'stays.emptyCellLabel' : 'stays.freeCellLabel', {
+                          room: room.name,
+                          date: formatDay(day),
+                        })}
+                        onPress={() => onEmptyCellPress(room.id, day)}
+                        style={[
+                          styles.cell,
+                          { borderLeftColor: colors.border },
+                          day === today && { backgroundColor: colors.border },
+                        ]}
+                      />
+                    );
+                  })}
+                  {roomBars.map((bar) => (
+                    <StayBar
+                      key={bar.stayId}
+                      bar={bar}
+                      roomName={room.name}
+                      days={days}
+                      today={today}
+                      now={now}
+                      disabled={stale}
+                      onPress={onBarPress}
+                    />
+                  ))}
+                </View>
               </View>
-              <View style={[styles.cells, { minHeight: rowHeight }]}>
-                {columns.map((day) => (
-                  <Pressable
-                    key={day}
-                    disabled={!canEdit}
-                    accessibilityRole={canEdit ? 'button' : undefined}
-                    accessibilityLabel={t('stays.emptyCellLabel', { room: room.name, date: formatDay(day) })}
-                    onPress={() => onEmptyCellPress(room.id, day)}
-                    style={[
-                      styles.cell,
-                      { borderLeftColor: colors.border },
-                      day === today && { backgroundColor: colors.border },
-                    ]}
-                  />
-                ))}
-                {(bars.get(room.id) ?? []).map((bar) => (
-                  <StayBar
-                    key={bar.stayId}
-                    bar={bar}
-                    roomName={room.name}
-                    days={days}
-                    today={today}
-                    now={now}
-                    onPress={onBarPress}
-                  />
-                ))}
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       ))}
     </ScrollView>
@@ -108,6 +140,7 @@ function StayBar({
   days,
   today,
   now,
+  disabled,
   onPress,
 }: {
   bar: Bar;
@@ -115,6 +148,7 @@ function StayBar({
   days: number;
   today: string;
   now: Date;
+  disabled: boolean;
   onPress: (stayId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -122,6 +156,7 @@ function StayBar({
   const { stay } = bar;
   const kind = stayKind(stay, today, now);
   const style = kindStyle(kind, colors);
+  const faded = kind === 'checkedOut' || kind === 'cancelled';
   const label = t('stays.barLabel', {
     room: roomName,
     guest: stay.guestName,
@@ -132,32 +167,62 @@ function StayBar({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={() => onPress(stay.stayId)}
       style={[
         styles.bar,
         {
           left: `${(bar.startCol / days) * 100}%`,
           width: `${(bar.span / days) * 100}%`,
-          borderColor: style.color,
-          backgroundColor: colors.surface,
-          // Options read as "dashed"; a checked-out stay is faded.
-          borderStyle: style.dashed || style.striped ? 'dashed' : 'solid',
+          // Checked-out stays are faded (border and fill only, so the text stays readable) with a dashed edge.
+          borderColor: faded ? `${style.color}99` : style.color,
+          backgroundColor: faded ? `${style.color}1A` : colors.surface,
+          borderStyle: style.dashed ? 'dashed' : 'solid',
           borderTopLeftRadius: bar.continuesBefore ? 0 : 8,
           borderBottomLeftRadius: bar.continuesBefore ? 0 : 8,
           borderTopRightRadius: bar.continuesAfter ? 0 : 8,
           borderBottomRightRadius: bar.continuesAfter ? 0 : 8,
         },
       ]}>
-      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="tail" style={[styles.barText, { color: style.color }]}>
+      {style.striped ? <Stripes color={style.color} /> : null}
+      <Text
+        importantForAccessibility="no"
+        numberOfLines={1}
+        ellipsizeMode="tail"
+        style={[styles.barText, { color: faded ? colors.textMuted : style.color }]}>
         {style.icon ? `${style.icon} ` : ''}
         {shortName(stay.guestName)}
-        {stay.paymentReceived ? '' : ` ${colors.status.unpaid.icon ?? '₺'}`}
+        {!stay.paymentReceived && colors.status.unpaid.icon ? (
+          <Text style={{ color: colors.status.unpaid.color }}>{` ${colors.status.unpaid.icon}`}</Text>
+        ) : null}
       </Text>
     </Pressable>
   );
 }
 
+function occupiedColumns(bars: Bar[]): Set<number> {
+  const cols = new Set<number>();
+  for (const b of bars) for (let i = 0; i < b.span; i++) cols.add(b.startCol + i);
+  return cols;
+}
+
+const STRIPE_COUNT = 60;
+
+/** Thin vertical stripes behind the text (spec 5.3 "çizgili desen"); clipped by the bar's overflow. */
+function Stripes({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.stripes}>
+      {Array.from({ length: STRIPE_COUNT }, (_, i) => (
+        <View key={i} style={[styles.stripe, { backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  stale: { opacity: 0.5 },
+  stripes: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
+  stripe: { width: 2, marginRight: 6, opacity: 0.2 },
   content: { paddingBottom: 24 },
   row: { flexDirection: 'row', alignItems: 'stretch' },
   nameCol: { minWidth: 44, maxWidth: '30%', flexShrink: 0, paddingHorizontal: 4, justifyContent: 'center' },
