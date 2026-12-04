@@ -174,18 +174,18 @@ test('a tap before the stored view arrives wins over it', async () => {
   mockViewGet.mockReturnValue(new Promise((r) => (resolveView = r)));
   await render(wrap(<Occupancy />));
   await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
-  expect(await screen.findByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Kişi artır' })).toBeOnTheScreen();
   await act(async () => {
     resolveView('table');
   });
-  expect(screen.getByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kişi artır' })).toBeOnTheScreen();
   expect(screen.queryByText('Bahçe')).toBeNull();
 });
 
 test('remembers the last view', async () => {
   mockViewGet.mockResolvedValue('search');
   await render(wrap(<Occupancy />));
-  expect(await screen.findByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Kişi artır' })).toBeOnTheScreen();
   expect(screen.queryByText('Bahçe')).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Tablo' }));
   expect(mockViewSet).toHaveBeenCalledWith('table');

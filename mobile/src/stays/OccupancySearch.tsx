@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { addDays, nightsBetween, todayIn } from '@/stays/dates';
+import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { DateField } from '@/ui/DateField';
@@ -17,6 +18,7 @@ import { ErrorText } from '@/ui/ErrorText';
 const MIN_GUESTS = 1;
 const MAX_GUESTS = 30;
 const DEFAULT_GUESTS = 2;
+const SEARCH_DELAY_MS = 400;
 
 type Params = { checkIn: string; checkOut: string; guests: number };
 
@@ -52,27 +54,44 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   const [checkIn, setCheckIn] = useState(today);
   const [checkOut, setCheckOut] = useState(addDays(today, 1));
   const [guests, setGuests] = useState(DEFAULT_GUESTS);
-  const [submitted, setSubmitted] = useState<Params | null>(null);
+  // The inputs settle for a moment before they are searched, so quick taps send one request.
+  const [searched, setSearched] = useState<Params>({
+    checkIn: today,
+    checkOut: addDays(today, 1),
+    guests: DEFAULT_GUESTS,
+  });
   const [selected, setSelected] = useState<string[]>([]);
 
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setSearched((prev) =>
+          prev.checkIn === checkIn && prev.checkOut === checkOut && prev.guests === guests
+            ? prev
+            : { checkIn, checkOut, guests },
+        ),
+      SEARCH_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [checkIn, checkOut, guests]);
+
   const availability = useQuery({
-    queryKey: ['availability', pensionId, submitted?.checkIn, submitted?.checkOut, submitted?.guests],
+    queryKey: ['availability', pensionId, searched.checkIn, searched.checkOut, searched.guests],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/pensions/{pid}/availability', {
-          params: { path: { pid: pensionId }, query: submitted! },
+          params: { path: { pid: pensionId }, query: searched },
         }),
       ),
-    enabled: submitted !== null,
-    // A search is a point-in-time answer; never reuse a cached one for the same dates.
-    gcTime: 0,
+    // The old list stays on screen until the new answer arrives.
+    placeholderData: keepPreviousData,
   });
+  useRefreshOnFocus(availability.refetch);
+  // Coming back from the booking form, the earlier pick is no longer meaningful.
+  useFocusEffect(useCallback(() => setSelected([]), []));
 
-  // Any edit makes the shown result stale, so drop it.
-  const edited = () => {
-    setSubmitted(null);
-    setSelected([]);
-  };
+  // Any edit invalidates the picked rooms.
+  const edited = () => setSelected([]);
   const changeCheckIn = (day: string) => {
     edited();
     setCheckIn(day);
@@ -90,7 +109,13 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const nights = nightsBetween(checkIn, checkOut);
-  const rooms = submitted && availability.data ? availability.data.rooms : null;
+  const rooms = availability.data ? availability.data.rooms : null;
+  // The list on screen answers older inputs: it may be shown, but not picked from.
+  const stale =
+    availability.isPlaceholderData ||
+    searched.checkIn !== checkIn ||
+    searched.checkOut !== checkOut ||
+    searched.guests !== guests;
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -119,16 +144,8 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
         />
       </View>
 
-      <Button
-        title={t('stays.searchRooms')}
-        loading={availability.isFetching}
-        onPress={() => {
-          setSelected([]);
-          setSubmitted({ checkIn, checkOut, guests });
-        }}
-      />
-
-      {submitted && availability.error ? <ErrorText message={errorMessage(availability.error, t)} /> : null}
+      {availability.error ? <ErrorText message={errorMessage(availability.error, t)} /> : null}
+      {!rooms && !availability.error ? <Text style={{ color: colors.text }}>{t('common.loading')}</Text> : null}
 
       {rooms && rooms.length === 0 ? <Text style={{ color: colors.text }}>{t('stays.noRoomsFree')}</Text> : null}
 
@@ -156,7 +173,8 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
                 key={room.roomId}
                 accessibilityRole="checkbox"
                 accessibilityLabel={label}
-                accessibilityState={{ checked: isSelected }}
+                accessibilityState={{ checked: isSelected, disabled: stale }}
+                disabled={stale}
                 onPress={() => toggle(room.roomId)}
                 style={rowStyle}>
                 {body}
@@ -170,11 +188,17 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
           {edit ? (
             <Button
               title={t('stays.selectRooms')}
-              disabled={selected.length === 0}
+              disabled={stale || selected.length === 0}
               onPress={() =>
-                router.push(
-                  `/stays/new?checkIn=${submitted!.checkIn}&checkOut=${submitted!.checkOut}&rooms=${selected.join(',')}&guests=${submitted!.guests}`,
-                )
+                router.push({
+                  pathname: '/stays/new',
+                  params: {
+                    checkIn: searched.checkIn,
+                    checkOut: searched.checkOut,
+                    rooms: selected.join(','),
+                    guests: String(searched.guests),
+                  },
+                })
               }
             />
           ) : null}
