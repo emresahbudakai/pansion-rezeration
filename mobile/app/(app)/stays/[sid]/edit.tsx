@@ -1,0 +1,333 @@
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { api } from '@/api/client';
+import type { components } from '@/api/schema';
+import { ApiError, errorMessage, unwrap } from '@/api/errors';
+import { useSession } from '@/session/SessionProvider';
+import { pensionQueryKey } from '@/settings/keys';
+import { useStructure } from '@/settings/useStructure';
+import { liraToMinor } from '@/stays/bookingForm';
+import { conflictLines, optionHeldLines } from '@/stays/conflicts';
+import { addDays, nightsBetween } from '@/stays/dates';
+import {
+  buildGuestPatch,
+  buildStayPatch,
+  editValuesOf,
+  rebaseEdit,
+  type EditValues,
+  type StayDetail,
+  type UpdateGuestRequest,
+  type UpdateStayRequest,
+} from '@/stays/editStay';
+import { stayKey } from '@/stays/keys';
+import { useStayMutation } from '@/stays/useStayMutation';
+import { useTheme } from '@/theme/useTheme';
+import { Button } from '@/ui/Button';
+import { ConflictNotice } from '@/ui/ConflictNotice';
+import { DateField } from '@/ui/DateField';
+import { ErrorText } from '@/ui/ErrorText';
+import { TextField } from '@/ui/TextField';
+
+type Room = components['schemas']['RoomDto'];
+type Pension = components['schemas']['PensionDto'];
+
+const MIN_GUESTS = 1;
+const MAX_GUESTS = 30;
+
+export default function EditStay() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { sid } = useLocalSearchParams<{ sid: string }>();
+  const { activePensionId } = useSession();
+  const pensionId = activePensionId ?? '';
+  const stayId = sid ?? '';
+  const pension = useQuery({
+    queryKey: pensionQueryKey(pensionId),
+    queryFn: async () => unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),
+    enabled: pensionId !== '',
+  });
+  const structure = useStructure();
+  const stay = useQuery({
+    queryKey: stayKey(pensionId, stayId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/pensions/{pid}/stays/{sid}', { params: { path: { pid: pensionId, sid: stayId } } })),
+    enabled: pensionId !== '' && stayId !== '',
+  });
+
+  if (!pension.data || !structure.data || !stay.data) {
+    const error = pension.error ?? structure.error ?? stay.error;
+    return (
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
+        {error ? (
+          <>
+            <ErrorText message={errorMessage(error, t)} />
+            <Button
+              title={t('common.retry')}
+              variant="secondary"
+              onPress={() => {
+                void pension.refetch();
+                void structure.refetch();
+                void stay.refetch();
+              }}
+            />
+          </>
+        ) : (
+          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+        )}
+      </SafeAreaView>
+    );
+  }
+  // Active rooms only: the structure does not list archived ones.
+  const rooms = structure.data.groups.flatMap((g) => g.rooms);
+  return <Form pensionId={pensionId} pension={pension.data} rooms={rooms} stay={stay.data} />;
+}
+
+function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension: Pension; rooms: Room[]; stay: StayDetail }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+
+  const [seen, setSeen] = useState(stay);
+  const [base, setBase] = useState(() => editValuesOf(stay));
+  const [values, setValues] = useState<EditValues>(base);
+  if (seen !== stay) {
+    // The stay was re-read (e.g. after STAY_CHANGED): untouched fields follow it, typed ones stay.
+    const fresh = editValuesOf(stay);
+    setSeen(stay);
+    setBase(fresh);
+    setValues(rebaseEdit(values, base, fresh));
+  }
+  const set = <K extends keyof EditValues>(key: K, value: EditValues[K]) => setValues((v) => ({ ...v, [key]: value }));
+
+  const [sent, setSent] = useState<UpdateStayRequest | null>(null);
+  const [stayDone, setStayDone] = useState(false);
+  const saveStay = useStayMutation(
+    async (body: UpdateStayRequest) =>
+      unwrap(await api.PATCH('/api/pensions/{pid}/stays/{sid}', { params: { path: { pid: pensionId, sid: stay.id } }, body })),
+    { pensionId, stayId: stay.id },
+  );
+  const saveGuest = useStayMutation(
+    async (body: UpdateGuestRequest) =>
+      unwrap(await api.PATCH('/api/pensions/{pid}/guests/{gid}', { params: { path: { pid: pensionId, gid: stay.guest.id } }, body })),
+    { pensionId },
+  );
+  const sending = useRef(false);
+
+  /** Stay first, then guest. A refused stay stops there; a refused guest after a saved stay says so. */
+  function send(stayBody: UpdateStayRequest | null) {
+    if (sending.current) return;
+    const guestBody = buildGuestPatch(stay.guest, values);
+    if (!stayBody && !guestBody) {
+      router.back();
+      return;
+    }
+    sending.current = true;
+    saveGuest.reset();
+    setStayDone(false);
+    const writeGuest = () => {
+      if (!guestBody) {
+        sending.current = false;
+        router.back();
+        return;
+      }
+      saveGuest.mutate(guestBody, {
+        onSuccess: () => router.back(),
+        onSettled: () => {
+          sending.current = false;
+        },
+      });
+    };
+    if (!stayBody) {
+      saveStay.reset();
+      setSent(null);
+      writeGuest();
+      return;
+    }
+    setSent(stayBody);
+    saveStay.mutate(stayBody, {
+      onSuccess: () => {
+        setStayDone(true);
+        writeGuest();
+      },
+      onError: () => {
+        sending.current = false;
+      },
+    });
+  }
+
+  const roomsById = new Map(rooms.map((r) => [r.id, r]));
+  const room = roomsById.get(values.roomId);
+  const depositOk =
+    !pension.depositTracking || !values.depositReceived || values.depositAmount.trim() === '' || liraToMinor(values.depositAmount) !== null;
+  const missing: string[] = [];
+  if (values.name.trim() === '') missing.push(t('stays.guestName'));
+  if (values.phone.trim() === '' && stay.guest.phone) missing.push(t('stays.phone'));
+  const canSave = missing.length === 0 && depositOk;
+  const busy = saveStay.isPending || saveGuest.isPending;
+
+  const changeCheckIn = (day: string) =>
+    setValues((v) => ({ ...v, checkIn: day, checkOut: nightsBetween(day, v.checkOut) < 1 ? addDays(day, 1) : v.checkOut }));
+  const changeCheckOut = (day: string) =>
+    setValues((v) => ({ ...v, checkOut: nightsBetween(v.checkIn, day) < 1 ? addDays(v.checkIn, 1) : day }));
+
+  const stayBody = buildStayPatch(stay, { ...values, depositTracking: pension.depositTracking });
+  // A refusal only explains the body that was sent. Once the stay fields are edited, the old notice (and its
+  // "Yine de kaydet", which would resend the old body) is hidden. STAY_CHANGED stays: it explains the re-read.
+  const unchanged = sent !== null && JSON.stringify(stayBody) === JSON.stringify({ ...sent, overrideOptions: false });
+  const stayError = saveStay.error;
+  const apiError = stayError instanceof ApiError ? stayError : null;
+  const shownStayError = apiError?.code === 'STAY_CHANGED' || unchanged ? stayError : null;
+  let notice: string[] = [];
+  if (shownStayError && apiError?.problem && apiError.code === 'STAY_CONFLICT') {
+    notice = conflictLines(apiError.problem, t, values.checkIn);
+  } else if (shownStayError && apiError?.problem && apiError.code === 'OPTION_HELD') {
+    notice = [...optionHeldLines(apiError.problem, t, pension.timezone), t('stays.overrideWarning')];
+  }
+  const overrideBody = shownStayError && apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
+
+  const guestError = saveGuest.error;
+  let guestMessage: string | null = null;
+  if (guestError) {
+    const other = guestError instanceof ApiError && guestError.code === 'PHONE_TAKEN' ? guestError.problem?.otherGuestName : undefined;
+    // Ruling L: only the message here; merging is done from the Guests screen (Task 10).
+    const message = other ? t('errors.PHONE_TAKEN_NAMED', { name: other }) : errorMessage(guestError, t);
+    guestMessage = stayDone ? t('stays.staySavedGuestFailed', { error: message }) : message;
+  }
+
+  return (
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.room')}</Text>
+          <View style={styles.rooms}>
+            {rooms.map((r) => {
+              const picked = r.id === values.roomId;
+              const label = t('stays.addRoomOption', { room: r.name, beds: r.beds });
+              return (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="radio"
+                  accessibilityLabel={label}
+                  accessibilityState={{ checked: picked }}
+                  onPress={() => set('roomId', r.id)}
+                  style={[
+                    styles.roomChip,
+                    { borderColor: colors.primary, backgroundColor: picked ? colors.primary : colors.surface },
+                  ]}>
+                  <Text style={{ color: picked ? colors.onPrimary : colors.text }}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {values.roomId !== stay.roomId ? <Text style={{ color: colors.textMuted }}>{t('stays.roomMoveHint')}</Text> : null}
+
+          <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
+          <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nightsBetween(values.checkIn, values.checkOut) })}</Text>
+
+          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
+          <View style={styles.stepper}>
+            <Button
+              title="−"
+              variant="secondary"
+              accessibilityLabel={t('stays.guestsLess')}
+              disabled={values.guestCount <= MIN_GUESTS}
+              onPress={() => set('guestCount', Math.max(MIN_GUESTS, values.guestCount - 1))}
+            />
+            <Text style={[styles.count, { color: colors.text }]}>{t('stays.guestsValue', { count: values.guestCount })}</Text>
+            <Button
+              title="+"
+              variant="secondary"
+              accessibilityLabel={t('stays.guestsMore')}
+              disabled={values.guestCount >= MAX_GUESTS}
+              onPress={() => set('guestCount', Math.min(MAX_GUESTS, values.guestCount + 1))}
+            />
+          </View>
+          {room && values.guestCount > room.beds ? (
+            <Text style={{ color: colors.status.attention.color }}>
+              {t('stays.overBeds', { room: room.name, beds: room.beds, count: values.guestCount })}
+            </Text>
+          ) : null}
+
+          {pension.depositTracking ? (
+            <>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={t('stays.depositReceived')}
+                accessibilityState={{ checked: values.depositReceived }}
+                onPress={() => set('depositReceived', !values.depositReceived)}
+                style={styles.checkRow}>
+                <View
+                  style={[
+                    styles.box,
+                    { borderColor: colors.primary, backgroundColor: values.depositReceived ? colors.primary : colors.surface },
+                  ]}
+                />
+                <Text style={{ color: colors.text }}>{t('stays.depositReceived')}</Text>
+              </Pressable>
+              {values.depositReceived ? (
+                <TextField
+                  label={t('stays.depositAmount')}
+                  value={values.depositAmount}
+                  onChangeText={(v) => set('depositAmount', v)}
+                  keyboardType="decimal-pad"
+                  maxLength={12}
+                  error={depositOk ? undefined : t('stays.depositInvalid')}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guestSection')}</Text>
+          <TextField
+            label={t('stays.guestName')}
+            value={values.name}
+            onChangeText={(v) => set('name', v)}
+            autoCapitalize="words"
+            maxLength={200}
+          />
+          <TextField
+            label={t('stays.phone')}
+            value={values.phone}
+            onChangeText={(v) => set('phone', v)}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxLength={30}
+          />
+          <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={500} />
+
+          {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+          {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}
+          {guestMessage ? <ErrorText message={guestMessage} /> : null}
+          {overrideBody ? (
+            <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
+          ) : null}
+
+          {missing.length > 0 ? (
+            <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
+          ) : null}
+          <Button title={t('common.save')} disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  padded: { padding: 16, gap: 12 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  section: { fontSize: 14 },
+  rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  roomChip: { minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  count: { fontSize: 16, minWidth: 56, textAlign: 'center' },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
+});

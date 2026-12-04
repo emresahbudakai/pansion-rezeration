@@ -11,7 +11,7 @@ import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { conflictLines, optionHeldLines } from '@/stays/conflicts';
-import { dayIn, defaultOptionExpiry, formatDayMonth, formatRange, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { addDays, dayIn, defaultOptionExpiry, formatDayMonth, formatRange, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 import { stayKey } from '@/stays/keys';
 import { callUrl, whatsAppUrl } from '@/stays/phone';
 import { shareText } from '@/stays/share';
@@ -98,6 +98,7 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
   const [optionOpen, setOptionOpen] = useState(false);
   const [optionDay, setOptionDay] = useState('');
   const [optionTime, setOptionTime] = useState('');
+  const [extendOpen, setExtendOpen] = useState(false);
 
   const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void) =>
     mutation.mutate({ kind: 'write', run }, { onSuccess: onDone });
@@ -148,6 +149,15 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
         ]
       : [keep, { text: confirmTitle, style: 'destructive' as const, onPress: () => cancel(reason, 'STAY') }];
     Alert.alert(t(`stays.cancelTitle.${reason}`), t('stays.cancelMessage'), buttons);
+  };
+  // Decision 4: the absolute new departure is sent, so a manual retry after STAY_CHANGED is safe.
+  const extendTo = (day: string) => {
+    if (day === stay.checkOut) return;
+    write(
+      async () =>
+        unwrap(await api.PATCH('/api/pensions/{pid}/stays/{sid}', { params: { path }, body: { checkOut: day, overrideOptions: false } })),
+      () => setExtendOpen(false),
+    );
   };
   const restore = (stayIds: string[]) => {
     setUndo(null);
@@ -326,7 +336,36 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
                 );
               case 'share':
                 return <Button key={action} title={t('stays.action.share')} variant="secondary" onPress={share} />;
-              // 'extend' and 'edit' open the edit screen (Task 8).
+              case 'extend':
+                return (
+                  <View key={action} style={styles.panel}>
+                    <Button title={t('stays.action.extend')} variant="secondary" disabled={busy} onPress={() => setExtendOpen((o) => !o)} />
+                    {extendOpen ? (
+                      <>
+                        <Button
+                          title={t('stays.action.plusOneNight')}
+                          disabled={busy}
+                          onPress={() => extendTo(addDays(stay.checkOut, 1))}
+                        />
+                        <DateField
+                          label={t('stays.newCheckOut')}
+                          value={stay.checkOut}
+                          minimumDay={addDays(stay.checkIn, 1)}
+                          onChange={extendTo}
+                        />
+                      </>
+                    ) : null}
+                  </View>
+                );
+              case 'edit':
+                return (
+                  <Button
+                    key={action}
+                    title={t('stays.action.edit')}
+                    variant="secondary"
+                    onPress={() => router.push(`/stays/${stay.id}/edit`)}
+                  />
+                );
               default:
                 return null;
             }

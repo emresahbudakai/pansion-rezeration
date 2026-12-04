@@ -41,7 +41,7 @@
     "OVERRIDE_OUT_OF_RANGE": "Girilen fiyat izin verilen aralığın dışında.",
     "INVALID_PHONE": "Telefon numarası geçersiz.",
     "PHONE_TAKEN": "Bu telefon numarası başka bir kayıtta kullanılıyor.",
-    "PHONE_TAKEN_NAMED": "Bu numara {{name}} adlı misafirde kayıtlı.",
+    "PHONE_TAKEN_NAMED": "Bu numara {{name}} adlı misafirde kayıtlı. Misafirler ekranından birleştirebilirsiniz.",
     "DUPLICATE_ROOM": "Aynı oda birden fazla kez girilmiş.",
     "ROOM_NAME_TAKEN": "Bu oda adları zaten kullanılıyor: {{names}}",
     "ROOM_ARCHIVED": "Bu oda arşivde. Önce arşivden çıkarın.",
@@ -215,6 +215,7 @@
   "stays": {
     "title": "Rezervasyon",
     "newTitle": "Yeni rezervasyon",
+    "editTitle": "Rezervasyonu düzenle",
     "barLabel": "Oda {{room}}, {{guest}}, {{range}}, {{status}}",
     "freeCellLabel": "Oda {{room}}, {{date}}, boş",
     "emptyCellLabel": "Oda {{room}}, {{date}}, boş. Yeni rezervasyon için dokunun.",
@@ -291,6 +292,11 @@
     "otherRooms": "Diğer odalar",
     "siblingLine": "{{range}} · {{count}} kişi",
     "lastChange": "Son değişiklik: {{name}}, {{when}}",
+    "newCheckOut": "Yeni çıkış tarihi",
+    "room": "Oda",
+    "roomMoveHint": "Oda değişirse bütün kalış yeni odaya taşınır.",
+    "guestSection": "Misafir",
+    "staySavedGuestFailed": "Rezervasyon kaydedildi, misafir bilgileri kaydedilemedi: {{error}}",
     "action": {
       "checkIn": "Geldi",
       "paymentReceived": "Ödeme alındı",
@@ -301,7 +307,10 @@
       "releaseOption": "Boşalt",
       "noShow": "Gelmedi",
       "cancel": "İptal et",
-      "share": "Paylaş"
+      "share": "Paylaş",
+      "extend": "Uzat",
+      "plusOneNight": "+1 gece",
+      "edit": "Düzenle"
     },
     "cancelTitle": {
       "CANCELLED": "Rezervasyon iptal edilsin mi?",
