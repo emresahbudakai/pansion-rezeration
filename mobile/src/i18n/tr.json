@@ -345,7 +345,17 @@
   },
   "today": {
     "arrivals": "Bugün gelecekler",
-    "departures": "Yarın çıkacaklar"
+    "departures": "Yarın çıkacaklar",
+    "attention": "Dikkat",
+    "noArrivals": "Bugün gelecek misafir yok",
+    "noDepartures": "Yarın çıkacak misafir yok",
+    "checkIn": "Geldi",
+    "paymentReceived": "Ödeme alındı",
+    "unpaid": "Ödeme alınmadı",
+    "rowTitle": "Oda {{room}} · {{guest}}",
+    "rowSubtitle": "{{people}} · {{nights}}",
+    "rowLabel": "Oda {{room}}, {{guest}}, {{people}}, {{nights}}",
+    "buttonLabel": "{{action}}, oda {{room}}, {{guest}}"
   },
   "tabs": {
     "occupancy": "Doluluk",
