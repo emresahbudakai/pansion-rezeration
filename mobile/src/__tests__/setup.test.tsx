@@ -146,3 +146,56 @@ test('single room is posted with its name and beds', async () => {
   );
   expect(await screen.findByRole('button', { name: 'Kurulumu bitir' })).toBeOnTheScreen();
 });
+
+test('single-room-only pension: Tek oda ekle on the first step, then finish', async () => {
+  mockPost.mockResolvedValue(ok({ id: 'r' }));
+  await renderSetup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tek oda ekle' }));
+  await fireEvent.changeText(screen.getByLabelText('Oda adı'), 'Bahçe evi');
+  await fireEvent.press(screen.getByRole('button', { name: '3 yataklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Odayı kaydet' }));
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Kurulumu bitir' }));
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/rooms', {
+    params: { path: { pid: 'p-1' } },
+    body: { name: 'Bahçe evi', beds: 3 },
+  });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/occupancy'));
+});
+
+test('structure fetch failure shows the error, blocks Devam, and retry enables it', async () => {
+  mockGet.mockRejectedValueOnce(networkError());
+  await renderSetup();
+  await fillRange('101', '103');
+  expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Devam' })).toBeDisabled();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Devam' })).toBeEnabled());
+  expect(screen.queryByText(/Sunucuya ulaşılamadı/)).toBeNull();
+});
+
+test('4+ picker drops the earlier bed count; Save sends the confirmed value, never 3', async () => {
+  mockPost.mockResolvedValue(ok({ id: 'r' }));
+  await renderSetup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tek oda ekle' }));
+  await fireEvent.changeText(screen.getByLabelText('Oda adı'), 'A3');
+  await fireEvent.press(screen.getByRole('button', { name: '3 yataklı' }));
+  expect(screen.getByRole('button', { name: 'Odayı kaydet' })).toBeEnabled();
+
+  await fireEvent.press(screen.getByRole('button', { name: '4 ve üzeri' }));
+  expect(screen.getByRole('button', { name: 'Odayı kaydet' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Artır' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
+  expect(screen.getByRole('button', { name: 'Odayı kaydet' })).toBeEnabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Odayı kaydet' }));
+
+  await waitFor(() =>
+    expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/rooms', {
+      params: { path: { pid: 'p-1' } },
+      body: { name: 'A3', beds: 5 },
+    }),
+  );
+  expect(mockPost).toHaveBeenCalledTimes(1);
+});
