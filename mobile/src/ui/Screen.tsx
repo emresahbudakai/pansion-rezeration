@@ -11,7 +11,7 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
       {scroll ? (
         <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
       ) : (
-        <View style={styles.content}>{children}</View>
+        <View style={[styles.content, styles.fill]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -20,4 +20,5 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: 16, gap: 12 },
+  fill: { flex: 1 },
 });

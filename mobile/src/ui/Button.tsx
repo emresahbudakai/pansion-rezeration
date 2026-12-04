@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
 
@@ -15,11 +15,12 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
   const inactive = disabled || loading;
   const filled = variant !== 'secondary';
   const background = variant === 'danger' ? colors.danger : colors.primary;
-  const textColor = filled ? '#FFFFFF' : colors.primary;
+  const textColor = variant === 'danger' ? colors.onDanger : filled ? colors.onPrimary : colors.primary;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
@@ -28,11 +29,12 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
         filled ? { backgroundColor: background } : { borderColor: colors.primary, borderWidth: 1 },
         inactive && styles.inactive,
       ]}>
+      <Text style={[styles.title, { color: textColor }, loading && styles.hidden]}>{title}</Text>
       {loading ? (
-        <ActivityIndicator testID="button-spinner" color={textColor} />
-      ) : (
-        <Text style={[styles.title, { color: textColor }]}>{title}</Text>
-      )}
+        <View style={styles.spinner}>
+          <ActivityIndicator testID="button-spinner" color={textColor} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -48,4 +50,6 @@ const styles = StyleSheet.create({
   },
   inactive: { opacity: 0.5 },
   title: { fontSize: 16, fontWeight: '600' },
+  hidden: { opacity: 0 },
+  spinner: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

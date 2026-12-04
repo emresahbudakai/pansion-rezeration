@@ -6,7 +6,9 @@ export type Palette = {
   text: string;
   textMuted: string;
   primary: string;
+  onPrimary: string;
   danger: string;
+  onDanger: string;
   border: string;
   status: {
     option: StatusStyle;
@@ -25,8 +27,10 @@ export const light: Palette = {
   surface: '#FFFFFF',
   text: '#1B1B1B',
   textMuted: '#5F6368',
-  primary: '#1F6FEB',
+  primary: '#1A5FCC',
+  onPrimary: '#FFFFFF',
   danger: '#C62828',
+  onDanger: '#FFFFFF',
   border: '#D9D9D4',
   status: {
     option: { color: '#8A6D3B', icon: 'clock' },
@@ -44,7 +48,9 @@ export const dark: Palette = {
   text: '#F2F2F2',
   textMuted: '#A8ADB3',
   primary: '#6EA8FF',
+  onPrimary: '#0B0B0B',
   danger: '#EF5350',
+  onDanger: '#0B0B0B',
   border: '#3A3A3A',
   status: {
     option: { color: '#D9B36A', icon: 'clock' },
