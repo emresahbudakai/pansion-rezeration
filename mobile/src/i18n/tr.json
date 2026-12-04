@@ -206,10 +206,16 @@
   },
   "personal": {
     "notifyMe": "Bana bildirim gönder",
+    "permissionOff": "Bildirim izni kapalı",
+    "openSystemSettings": "Sistem ayarlarını aç",
     "switchPension": "Çalışılan pansiyonu değiştir",
     "leave": "Pansiyondan ayrıl",
     "leaveTitle": "Pansiyondan ayrılınsın mı?",
     "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak."
+  },
+  "today": {
+    "arrivals": "Bugün gelecekler",
+    "departures": "Yarın çıkacaklar"
   },
   "tabs": {
     "occupancy": "Doluluk",

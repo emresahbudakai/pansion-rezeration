@@ -8,6 +8,8 @@ import type { components } from '@/api/schema';
 import { googleIdToken, googleSignOut } from '@/auth/google';
 import { tokenStore, type Tokens } from '@/auth/tokenStore';
 
+import { registerPush, unregisterPush } from '@/notifications/push';
+
 import { activePension } from './activePension';
 import type { MembershipView } from './resolveStartRoute';
 import { isVersionSupported } from './version';
@@ -131,6 +133,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (tokens: Tokens) => {
       await tokenStore.save(tokens);
       await loadMe();
+      void registerPush(); // fire-and-forget: never blocks or fails sign-in
     },
     [loadMe],
   );
@@ -162,7 +165,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    // Task 11 deletes the device registration here, before logout.
+    // The device registration goes first: logout invalidates the access token the unregister call needs.
+    await unregisterPush();
     try {
       await api.POST('/api/auth/logout');
     } catch {

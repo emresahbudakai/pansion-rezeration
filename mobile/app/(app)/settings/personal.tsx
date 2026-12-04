@@ -2,10 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Switch, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
+import { usePushDenied } from '@/notifications/push';
 import { activePension } from '@/session/activePension';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/useTheme';
@@ -19,6 +20,7 @@ export default function Personal() {
   const router = useRouter();
   const { manage } = useCan();
   const { me, activePensionId, activeMembership, refreshMe, signOut } = useSession();
+  const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
   const [enabled, setEnabled] = useState(activeMembership?.notificationsEnabled ?? false);
 
@@ -65,6 +67,16 @@ export default function Personal() {
         />
       </View>
       {notify.isError ? <ErrorText message={errorMessage(notify.error, t)} /> : null}
+      {pushDenied ? (
+        <>
+          <Text style={{ color: colors.textMuted }}>{t('personal.permissionOff')}</Text>
+          <Button
+            title={t('personal.openSystemSettings')}
+            variant="secondary"
+            onPress={() => void Linking.openSettings()}
+          />
+        </>
+      ) : null}
       {(me?.memberships.length ?? 0) > 1 ? (
         <Button
           title={t('personal.switchPension')}

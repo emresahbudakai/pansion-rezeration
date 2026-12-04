@@ -138,6 +138,10 @@ Her bildirimin `data` alanında `type` ve `pensionId` vardır. Mobil `type`a gö
 
 Cihaz kaydı: `PUT /api/me/devices` (Expo token + platform) ve `POST /api/me/devices/unregister`. Her bildirim en fazla bir kez gönderilir; gönderim başarısız olursa tekrar denenmez.
 
+Mobil taraf: giriş yapılınca ve izin verilince Expo push token'ı kaydedilir; çıkışta önce `unregister`, sonra `logout` çağrılır. İzin bir kez sorulur; reddedilirse tekrar sorulmaz, Ayarlar > Kişisel'de "Bildirim izni kapalı" satırı ve sistem ayarlarını açan düğme görünür. Bildirime dokununca ilgili ekran açılır; bildirim başka bir pansiyona aitse önce o pansiyon seçilir, kullanıcı o pansiyonun üyesi değilse bildirim yok sayılır.
+
+**Expo Go push alamaz.** Emülatörde ve EAS `projectId` tanımlı değilken kayıt sessizce atlanır. Gerçek cihazda denemek için önce `eas init` ile `projectId` alınmalı, sonra development build (`eas build --profile development`) kurulmalıdır.
+
 ## Canlı (prod) ortam değişkenleri
 
 | Değişken | Açıklama |

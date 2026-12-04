@@ -35,6 +35,12 @@ jest.mock('@react-native-community/netinfo', () =>
 
 jest.mock('@/auth/google', () => ({ googleIdToken: jest.fn(), googleSignOut: jest.fn(async () => {}) }));
 
+const mockUnregister = jest.fn(async () => {});
+jest.mock('@/notifications/push', () => ({
+  registerPush: jest.fn(async () => {}),
+  unregisterPush: () => mockUnregister(),
+}));
+
 const mockSet = jest.fn();
 jest.mock('./activePension', () => ({
   activePension: {
@@ -53,6 +59,29 @@ function Probe() {
   });
   return null;
 }
+
+test('sign-out unregisters the device before logout', async () => {
+  const { api } = jest.requireMock('@/api/client');
+  const calls: string[] = [];
+  mockUnregister.mockImplementation(async () => {
+    calls.push('unregister');
+  });
+  api.POST.mockImplementation(async (path: string) => {
+    calls.push(path);
+    return { response: { ok: true } };
+  });
+
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  await act(async () => {
+    await latest.session!.signOut();
+  });
+  expect(calls).toEqual(['unregister', '/api/auth/logout']);
+});
 
 test('sign-out while the start fetch is still persisting the pension keeps the session signed out', async () => {
   let release: () => void = () => {};

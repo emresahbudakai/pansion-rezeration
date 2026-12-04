@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import '@/i18n';
 
@@ -26,7 +26,9 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('@/session/activePension', () => ({
   activePension: { clear: (...a: unknown[]) => mockClear(...a) },
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+let mockPushDenied = false;
+jest.mock('@/notifications/push', () => ({ usePushDenied: () => mockPushDenied }));
+jest.mock('expo-router',() => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 jest.mock('@/api/client', () => ({
   api: {
     PATCH: (...args: unknown[]) => mockPatch(...args),
@@ -42,6 +44,7 @@ function wrap(node: React.ReactNode) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockManage = false;
+  mockPushDenied = false;
   mockPatch.mockResolvedValue({ response: { ok: true, status: 204 } });
   mockDelete.mockResolvedValue({ response: { ok: true, status: 204 } });
   mockClear.mockResolvedValue(undefined);
@@ -67,6 +70,20 @@ test('leavingClearsActivePension', async () => {
   expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1' });
   expect(mockClear).toHaveBeenCalledTimes(1);
   expect(mockPush).not.toHaveBeenCalled();
+});
+
+test('denied notification permission shows a row that opens system settings', async () => {
+  mockPushDenied = true;
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+  await render(wrap(<Personal />));
+  expect(screen.getByText('Bildirim izni kapalı')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sistem ayarlarını aç' }));
+  expect(openSettings).toHaveBeenCalledTimes(1);
+});
+
+test('permission row is hidden when permission is not denied', async () => {
+  await render(wrap(<Personal />));
+  expect(screen.queryByText('Bildirim izni kapalı')).toBeNull();
 });
 
 test('owner does not see leave button', async () => {
