@@ -57,7 +57,14 @@ function Gate() {
         });
 
   // The pension chooser also stays reachable once a pension is active (switching pensions from settings).
-  const allowed = route === '/occupancy' ? [GROUP[route], 'choose-pension'] : route === 'loading' ? [] : [GROUP[route]];
+  // 'setup' (first-time pension setup) and 'onboarding' (create/join screens finishing their own navigation)
+  // stay reachable too: creating a pension makes the route '/occupancy' before the screen moves on to /setup.
+  const allowed =
+    route === '/occupancy'
+      ? [GROUP[route], 'choose-pension', 'setup', 'onboarding']
+      : route === 'loading'
+        ? []
+        : [GROUP[route]];
   const misplaced = route !== 'loading' && !allowed.includes(segments[0]);
 
   return (

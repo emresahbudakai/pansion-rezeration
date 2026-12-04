@@ -78,7 +78,32 @@
   "pension": {
     "choose": "Pansiyon seçin"
   },
-  "onboarding": {},
+  "onboarding": {
+    "title": "Hoş geldiniz",
+    "intro": "Kendi pansiyonunuzu oluşturun ya da size verilen davet koduyla bir pansiyona katılın.",
+    "createPension": "Pansiyonumu oluştur",
+    "haveCode": "Davet kodum var",
+    "pensionName": "Pansiyon adı",
+    "country": "Ülke",
+    "selected": "Seçili",
+    "createSubmit": "Pansiyonu oluştur",
+    "inviteCode": "Davet kodu",
+    "joinSubmit": "Katıl"
+  },
+  "countries": {
+    "TR": "Türkiye",
+    "DE": "Almanya",
+    "NL": "Hollanda",
+    "GB": "Birleşik Krallık",
+    "FR": "Fransa",
+    "AT": "Avusturya",
+    "CH": "İsviçre",
+    "GR": "Yunanistan",
+    "BG": "Bulgaristan",
+    "CY": "Kıbrıs",
+    "AZ": "Azerbaycan",
+    "US": "Amerika Birleşik Devletleri"
+  },
   "setup": {},
   "settings": {
     "signOut": "Çıkış yap"
