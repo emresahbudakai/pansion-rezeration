@@ -26,4 +26,4 @@ Expo, React Native, Spring Boot, PostgreSQL veya başka bir kütüphaneyle kod y
 
 ## Kural 3: Dil
 
-Kullanıcıyla Türkçe konuş. Kullanıcı 2 yıllık Java backend geliştiricisi, mobil tarafta yeni. Mobil kavramları kısaca açıkla.
+Kullanıcıyla her zaman, istisnasız Türkçe konuş: her mesaj, ara bilgi, özet, soru ve hata açıklaması Türkçe olur. Kod, komut, dosya adı ve teknik terimler olduğu gibi kalabilir, ama etraflarındaki anlatım Türkçedir. Alt ajanlara (subagent) yazılan iç talimatlar İngilizce olabilir, kullanıcıya giden her şey Türkçedir. Kullanıcı 2 yıllık Java backend geliştiricisi, mobil tarafta yeni. Mobil kavramları kısaca açıkla.
