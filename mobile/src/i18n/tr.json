@@ -1,0 +1,25 @@
+{
+  "app": {
+    "name": "Pansiyon"
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "retry": "Tekrar dene",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "back": "Geri"
+  },
+  "errors": {
+    "UNKNOWN": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "NETWORK": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin."
+  },
+  "roles": {},
+  "auth": {},
+  "onboarding": {},
+  "setup": {},
+  "settings": {},
+  "team": {},
+  "tabs": {},
+  "offline": {},
+  "update": {}
+}

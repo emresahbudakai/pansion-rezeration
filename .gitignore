@@ -4,3 +4,9 @@ node_modules/
 .idea/
 *.iml
 .superpowers/
+
+# mobile
+mobile/node_modules/
+mobile/.expo/
+mobile/.env.local
+!mobile/.env.example
