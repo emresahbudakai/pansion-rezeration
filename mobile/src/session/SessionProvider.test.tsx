@@ -36,8 +36,9 @@ jest.mock('@react-native-community/netinfo', () =>
 jest.mock('@/auth/google', () => ({ googleIdToken: jest.fn(), googleSignOut: jest.fn(async () => {}) }));
 
 const mockUnregister = jest.fn(async () => {});
+const mockRegister = jest.fn(async () => {});
 jest.mock('@/notifications/push', () => ({
-  registerPush: jest.fn(async () => {}),
+  registerPush: () => mockRegister(),
   unregisterPush: () => mockUnregister(),
 }));
 
@@ -59,6 +60,17 @@ function Probe() {
   });
   return null;
 }
+
+test('a stored-session start triggers push registration', async () => {
+  mockRegister.mockClear();
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  expect(mockRegister).toHaveBeenCalledTimes(1);
+});
 
 test('sign-out unregisters the device before logout', async () => {
   const { api } = jest.requireMock('@/api/client');

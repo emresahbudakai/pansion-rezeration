@@ -114,8 +114,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       setVersionOk(version);
       if (result === 'stale') return;
-      if (result === 'ok') setStatus('signedIn');
-      else if (result === 'failed') setStartFailed(true);
+      if (result === 'ok') {
+        setStatus('signedIn');
+        void registerPush(); // cold start with a stored session: fire-and-forget
+      } else if (result === 'failed') setStartFailed(true);
       else setStatus('signedOut');
     })();
     return () => {

@@ -11,8 +11,8 @@ import { unwrap } from '@/api/errors';
 import { pushTokenStore } from './pushTokenStore';
 import { registerDevice } from './registerDevice';
 
-/** Foreground presentation and the Android channel; safe to call more than once. */
-export function configureNotifications(): void {
+/** Foreground presentation for the whole app; called once from the root layout. */
+export function configureNotificationHandler(): void {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -21,12 +21,15 @@ export function configureNotifications(): void {
       shouldSetBadge: false,
     }),
   });
-  if (Platform.OS === 'android') {
-    Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: AndroidImportance.DEFAULT,
-    }).catch(() => {});
-  }
+}
+
+/** Android channel; idempotent. Must complete before the permission prompt and the token request. */
+async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('default', {
+    name: 'default',
+    importance: AndroidImportance.DEFAULT,
+  });
 }
 
 function projectId(): string | undefined {
@@ -34,28 +37,41 @@ function projectId(): string | undefined {
   return extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 }
 
+let pending: Promise<void> | null = null;
+
 /** Fire-and-forget: never throws, never blocks sign-in. */
-export async function registerPush(): Promise<void> {
-  try {
-    await registerDevice({
-      isDevice: Device.isDevice,
-      executionEnvironment: Constants.executionEnvironment,
-      projectId: projectId(),
-      platform: Platform.OS === 'ios' ? 'ios' : 'android',
-      getPermission: async () => (await Notifications.getPermissionsAsync()).status,
-      requestPermission: async () => ((await Notifications.requestPermissionsAsync()).granted ? 'granted' : 'denied'),
-      getToken: async (id) => (await Notifications.getExpoPushTokenAsync({ projectId: id })).data,
-      put: async (body) => {
-        unwrap(await api.PUT('/api/me/devices', { body }));
-      },
-    });
-  } catch {
-    // Push is optional; registration is retried at the next sign-in or app start.
-  }
+export function registerPush(): Promise<void> {
+  const run = (async () => {
+    try {
+      await registerDevice({
+        isDevice: Device.isDevice,
+        executionEnvironment: Constants.executionEnvironment,
+        projectId: projectId(),
+        platform: Platform.OS === 'ios' ? 'ios' : 'android',
+        ensureChannel,
+        getPermission: async () => (await Notifications.getPermissionsAsync()).status,
+        requestPermission: async () =>
+          (await Notifications.requestPermissionsAsync()).granted ? 'granted' : 'denied',
+        getToken: async (id) => (await Notifications.getExpoPushTokenAsync({ projectId: id })).data,
+        put: async (body) => {
+          unwrap(await api.PUT('/api/me/devices', { body }));
+        },
+      });
+    } catch {
+      // Push is optional; registration is retried at the next sign-in or app start.
+    }
+  })();
+  pending = run;
+  void run.finally(() => {
+    if (pending === run) pending = null;
+  });
+  return run;
 }
 
 /** Removes the server-side registration of the stored token; tolerates failure. */
 export async function unregisterPush(): Promise<void> {
+  // A registration still in flight would store its token after we cleared it: wait for it first.
+  await pending?.catch(() => {});
   try {
     const token = await pushTokenStore.get();
     if (!token) return;

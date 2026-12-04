@@ -5,6 +5,8 @@ export type RegisterDeviceDeps = {
   executionEnvironment: string;
   projectId: string | undefined;
   platform: 'ios' | 'android';
+  /** Android: the channel must exist before the permission prompt and the token request. */
+  ensureChannel: () => Promise<void>;
   getPermission: () => Promise<'granted' | 'denied' | 'undetermined'>;
   requestPermission: () => Promise<'granted' | 'denied'>;
   getToken: (projectId: string) => Promise<string>;
@@ -17,6 +19,7 @@ export type RegisterDeviceDeps = {
  */
 export async function registerDevice(deps: RegisterDeviceDeps): Promise<'registered' | 'skipped' | 'denied'> {
   if (!deps.isDevice || deps.executionEnvironment === 'storeClient' || !deps.projectId) return 'skipped';
+  await deps.ensureChannel();
   let permission = await deps.getPermission();
   if (permission === 'denied') return 'denied';
   if (permission === 'undetermined') permission = await deps.requestPermission();

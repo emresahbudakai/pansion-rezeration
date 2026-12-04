@@ -28,7 +28,7 @@ jest.mock('@/session/activePension', () => ({
 }));
 let mockPushDenied = false;
 jest.mock('@/notifications/push', () => ({ usePushDenied: () => mockPushDenied }));
-jest.mock('expo-router',() => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
 jest.mock('@/api/client', () => ({
   api: {
     PATCH: (...args: unknown[]) => mockPatch(...args),

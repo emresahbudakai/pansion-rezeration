@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 import { useSession } from '@/session/SessionProvider';
 
 import { notificationTarget } from './notificationTarget';
-import { configureNotifications } from './push';
 
 /** Opens the screen a tapped push notification points to, switching pension first when needed. */
 export function useNotificationRouting(): void {
@@ -17,17 +16,20 @@ export function useNotificationRouting(): void {
   });
 
   useEffect(() => {
-    configureNotifications();
-
     const handle = async (response: Notifications.NotificationResponse) => {
-      const { me, activePensionId, selectPension, router } = latest.current;
-      const data = response.notification.request.content.data as Record<string, unknown>;
-      const target = notificationTarget(data, me?.memberships ?? []);
-      if (target) {
-        if (target.pensionId !== activePensionId) await selectPension(target.pensionId);
-        router.push(target.href as Href);
+      try {
+        const { me, activePensionId, selectPension, router } = latest.current;
+        const data = response.notification.request.content.data as Record<string, unknown>;
+        const target = notificationTarget(data, me?.memberships ?? []);
+        if (target) {
+          if (target.pensionId !== activePensionId) await selectPension(target.pensionId);
+          router.push(target.href as Href);
+        }
+      } catch {
+        // Could not switch pension: drop the tap rather than crash.
+      } finally {
+        Notifications.clearLastNotificationResponse();
       }
-      Notifications.clearLastNotificationResponse();
     };
 
     const initial = Notifications.getLastNotificationResponse();

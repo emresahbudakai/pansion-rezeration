@@ -6,11 +6,15 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import '@/i18n';
 import { queryClient } from '@/api/queryClient';
+import { configureNotificationHandler } from '@/notifications/push';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { OfflineBanner } from '@/ui/OfflineBanner';
+
+// Module scope: foreground notifications show everywhere, also during onboarding and loading.
+configureNotificationHandler();
 
 // Which top-level route group each start route lives in.
 const GROUP: Record<Exclude<StartRoute, 'loading'>, string> = {
