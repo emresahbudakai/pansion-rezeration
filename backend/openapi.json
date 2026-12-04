@@ -2160,7 +2160,7 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "rangeStart" : {
             "type" : "integer",
@@ -2186,7 +2186,7 @@
             }
           }
         },
-        "required" : [ "defaultBeds", "name", "rangeEnd", "rangeStart" ]
+        "required" : [ "defaultBeds", "rangeEnd", "rangeStart" ]
       },
       "GroupDto" : {
         "type" : "object",

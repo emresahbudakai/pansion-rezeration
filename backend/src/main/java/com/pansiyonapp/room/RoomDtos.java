@@ -3,6 +3,8 @@ package com.pansiyonapp.room;
 import java.util.List;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -35,7 +37,8 @@ final class RoomDtos {
     record Structure(List<StructureGroup> groups) {
     }
 
-    record CreateGroupRequest(@NotNull String name, @NotNull @PositiveOrZero Integer rangeStart,
+    /** Blank/missing {@code name}: the range goes into the pension's default group, no new group. */
+    record CreateGroupRequest(@Nullable String name, @NotNull @PositiveOrZero Integer rangeStart,
             @NotNull @PositiveOrZero Integer rangeEnd, @NotNull @Min(1) @Max(50) Integer defaultBeds,
             java.util.Map<String, Integer> bedOverrides) {
     }

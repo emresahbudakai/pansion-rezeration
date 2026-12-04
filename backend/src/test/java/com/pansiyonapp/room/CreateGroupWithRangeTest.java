@@ -117,8 +117,6 @@ class CreateGroupWithRangeTest extends RoomTestBase {
     @Test
     void invalidInputsRejected() throws Exception {
         Setup s = newPension();
-        createGroup(s, "", 1, 2, 2, "{}").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         createGroup(s, "G", 1, 2, 0, "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         createGroup(s, "G", 1, 2, 51, "{}").andExpect(status().isBadRequest())
@@ -129,6 +127,60 @@ class CreateGroupWithRangeTest extends RoomTestBase {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         createGroup(s, "x".repeat(41), 1, 2, 2, "{}").andExpect(status().isBadRequest());
         assertThat(roomCount(s.pensionId())).isZero();
+    }
+
+    @Test
+    void blankNameAddsRangeToDefaultGroup() throws Exception {
+        Setup s = newPension();
+        createGroup(s, "", 101, 103, 2, "{}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.group.isDefault").value(true))
+                .andExpect(jsonPath("$.group.id").value(defaultGroupId(s.pensionId()).toString()))
+                .andExpect(jsonPath("$.rooms.length()").value(3));
+        getJson(s.token(), "/api/pensions/" + s.pensionId() + "/structure")
+                .andExpect(jsonPath("$.groups.length()").value(1))
+                .andExpect(jsonPath("$.groups[0].rooms.length()").value(3));
+    }
+
+    @Test
+    void nullNameAddsRangeToDefaultGroup() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), "/api/pensions/" + s.pensionId() + "/groups",
+                "{\"rangeStart\":1,\"rangeEnd\":2,\"defaultBeds\":2}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.group.isDefault").value(true))
+                .andExpect(jsonPath("$.rooms.length()").value(2));
+        assertThat(jdbc.queryForObject("select count(*) from room_group where pension_id = ?",
+                Integer.class, s.pensionId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where pension_id = ? and entity_type = 'room_group'",
+                Integer.class, s.pensionId())).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from audit_log where pension_id = ? and entity_type = 'room' and action = 'CREATE'",
+                Integer.class, s.pensionId())).isEqualTo(2);
+    }
+
+    @Test
+    void defaultGroupRangeAppendsAfterExistingRooms() throws Exception {
+        Setup s = newPension();
+        createRoom(s, "Bahce evi", 2);
+        createGroup(s, "", 101, 102, 2, "{}").andExpect(status().isCreated());
+        getJson(s.token(), "/api/pensions/" + s.pensionId() + "/structure")
+                .andExpect(jsonPath("$.groups[0].rooms[0].name").value("Bahce evi"))
+                .andExpect(jsonPath("$.groups[0].rooms[1].name").value("101"))
+                .andExpect(jsonPath("$.groups[0].rooms[2].name").value("102"))
+                .andExpect(jsonPath("$.groups[0].rooms[0].sortOrder").value(0))
+                .andExpect(jsonPath("$.groups[0].rooms[1].sortOrder").value(1))
+                .andExpect(jsonPath("$.groups[0].rooms[2].sortOrder").value(2));
+    }
+
+    @Test
+    void defaultGroupRangeStillChecksClashes() throws Exception {
+        Setup s = newPension();
+        createRoom(s, "101", 2);
+        createGroup(s, "", 101, 102, 2, "{}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROOM_NAME_TAKEN"))
+                .andExpect(jsonPath("$.names").value(contains("101")));
+        assertThat(roomCount(s.pensionId())).isEqualTo(1);
     }
 
     @Test

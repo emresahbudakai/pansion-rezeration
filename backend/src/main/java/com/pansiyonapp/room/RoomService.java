@@ -79,12 +79,14 @@ public class RoomService {
     /**
      * Creates a group with rooms named after each number of the range. Check order: validation (400
      * VALIDATION_FAILED), 400 INVALID_RANGE, 400 RANGE_TOO_LARGE, 400 OVERRIDE_OUT_OF_RANGE, 409
-     * ROOM_NAME_TAKEN (properties.names). All or nothing.
+     * ROOM_NAME_TAKEN (properties.names). All or nothing. A blank name adds the rooms to the default group
+     * instead (after its existing rooms; no group is created or audited).
      */
     @Transactional
     public GroupWithRooms createGroup(UUID pensionId, CreateGroupRequest r) {
         Membership m = access.require(pensionId, Role.OWNER);
-        String name = validName(r.name());
+        boolean intoDefault = r.name() == null || r.name().isBlank();
+        String name = intoDefault ? null : validName(r.name());
         Map<String, Integer> overrides = r.bedOverrides() == null ? Map.of() : r.bedOverrides();
         for (Integer beds : overrides.values()) {
             if (beds == null || beds < 1 || beds > 50) {
@@ -115,12 +117,14 @@ public class RoomService {
         }
 
         var now = clock.instant();
-        RoomGroup group = groups.save(new RoomGroup(pensionId, name, groups.maxSortOrder(pensionId) + 1, false, now));
+        RoomGroup group = intoDefault ? groups.findByPensionIdAndIsDefaultTrue(pensionId)
+                : groups.save(new RoomGroup(pensionId, name, groups.maxSortOrder(pensionId) + 1, false, now));
+        int firstOrder = intoDefault ? rooms.maxSortOrder(group.getId()) + 1 : 0;
         List<Room> created = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
             String roomName = names.get(i);
             created.add(new Room(pensionId, group.getId(), roomName, overrides.getOrDefault(roomName, r.defaultBeds()),
-                    i, now));
+                    firstOrder + i, now));
         }
         try {
             created = rooms.saveAllAndFlush(created);
@@ -128,8 +132,10 @@ public class RoomService {
             throw new ApiException(409, "ROOM_NAME_TAKEN", Map.of("names", List.of()));
         }
 
-        audit.record(pensionId, m.getUserId(), "room_group", group.getId(), "CREATE",
-                Map.of("name", change(null, name)));
+        if (!intoDefault) {
+            audit.record(pensionId, m.getUserId(), "room_group", group.getId(), "CREATE",
+                    Map.of("name", change(null, name)));
+        }
         for (Room room : created) {
             audit.record(pensionId, m.getUserId(), "room", room.getId(), "CREATE", createChanges(room));
         }

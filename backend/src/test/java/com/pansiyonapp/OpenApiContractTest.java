@@ -95,7 +95,7 @@ class OpenApiContractTest extends ApiTestBase {
                 texts(schemas.get("MeDto").get("properties").get("email").get("type")));
 
         // Request schemas keep the required lists that bean validation produces.
-        Assertions.assertEquals(List.of("defaultBeds", "name", "rangeEnd", "rangeStart"),
+        Assertions.assertEquals(List.of("defaultBeds", "rangeEnd", "rangeStart"),
                 texts(schemas.get("CreateGroupRequest").get("required")));
     }
 
