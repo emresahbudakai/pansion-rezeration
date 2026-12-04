@@ -1,23 +1,34 @@
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { useSession } from '@/session/SessionProvider';
+import { useCan, useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 
-// Minimal: who is signed in, which pension and role, and sign out. Task 9 completes it.
+// Task 9 adds the Personal and Team sections. Owner-only rows are hidden for others (display only;
+// the backend decides).
 export default function Settings() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const router = useRouter();
+  const { manage } = useCan();
   const { me, activeMembership, signOut } = useSession();
   return (
-    <Screen>
+    <Screen scroll>
       <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>{me?.name}</Text>
       {activeMembership ? (
         <Text style={{ color: colors.textMuted }}>
           {`${activeMembership.pensionName} · ${t(`roles.${activeMembership.role}`)}`}
         </Text>
+      ) : null}
+      {manage ? (
+        <View>
+          <ListRow title={t('settings.pension')} onPress={() => router.push('/settings/pension')} />
+          <ListRow title={t('settings.rooms')} onPress={() => router.push('/settings/rooms')} />
+        </View>
       ) : null}
       <Button title={t('settings.signOut')} variant="secondary" onPress={signOut} />
     </Screen>

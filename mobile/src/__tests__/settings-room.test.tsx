@@ -1,0 +1,125 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import '@/i18n';
+
+import Room from '../../app/(app)/settings/room/[rid]';
+import Rooms from '../../app/(app)/settings/rooms';
+
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+const mockGet = jest.fn();
+const mockPatch = jest.fn();
+const mockPost = jest.fn();
+
+jest.mock('@/session/SessionProvider', () => ({
+  useSession: () => ({ activePensionId: 'p-1' }),
+  useCan: () => ({ edit: true, manage: true }),
+}));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush }),
+  useLocalSearchParams: () => ({ rid: 'r-1' }),
+}));
+jest.mock('@/api/client', () => ({
+  api: {
+    GET: (...args: unknown[]) => mockGet(...args),
+    PATCH: (...args: unknown[]) => mockPatch(...args),
+    POST: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } });
+const conflict = (body: unknown) => ({ error: body, response: { ok: false, status: 409 } });
+const structure = {
+  groups: [
+    {
+      id: 'g-1',
+      name: 'Ana',
+      isDefault: true,
+      sortOrder: 0,
+      rooms: [
+        { id: 'r-1', name: '101', beds: 3, groupId: 'g-1', sortOrder: 0 },
+        { id: 'r-2', name: '102', beds: 2, groupId: 'g-1', sortOrder: 1 },
+      ],
+    },
+    { id: 'g-2', name: 'Bahçe', isDefault: false, sortOrder: 1, rooms: [{ id: 'r-3', name: '201', beds: 2, groupId: 'g-2', sortOrder: 0 }] },
+  ],
+};
+
+function wrap(node: React.ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
+  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGet.mockResolvedValue(ok(structure));
+  mockPatch.mockResolvedValue(ok({}));
+  mockPost.mockResolvedValue(ok({}));
+});
+
+const stays = [{ stayId: 's-1', checkIn: '2026-12-20', guestCount: 3 }];
+
+test('lower beds asks confirmation and resends with confirm', async () => {
+  mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await fireEvent.press(screen.getByRole('button', { name: '1 yataklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  expect(await screen.findByText('20.12.2026 · 3 kişi')).toBeOnTheScreen();
+  expect(mockPatch).toHaveBeenCalledTimes(1);
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ beds: 1 });
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Yine de kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
+  expect(mockPatch.mock.calls[1][1].params.query).toEqual({ confirm: true });
+  expect(mockPatch.mock.calls[1][1].body).toEqual({ beds: 1 });
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+});
+
+test('archive blocked shows future stays', async () => {
+  mockPost.mockResolvedValueOnce(conflict({ code: 'ROOM_HAS_FUTURE_STAYS', stays }));
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  expect(await screen.findByText('20.12.2026 · 3 kişi')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Oda adı / numarası')).toBeOnTheScreen();
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
+test('archive success offers undo that unarchives', async () => {
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  expect(await screen.findByText('Oda arşivlendi.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
+  expect(mockPost.mock.calls[1][0]).toBe('/api/pensions/{pid}/rooms/{rid}/unarchive');
+});
+
+test('failed structure load shows retry, not a missing room', async () => {
+  mockGet.mockResolvedValueOnce({ error: { code: 'INTERNAL_ERROR' }, response: { ok: false, status: 500 } });
+  await render(wrap(<Room />));
+  expect(await screen.findByRole('button', { name: 'Tekrar dene' })).toBeOnTheScreen();
+  expect(screen.queryByText('Oda bulunamadı.')).toBeNull();
+});
+
+test('rooms list hides the default group header and moves a group', async () => {
+  await render(wrap(<Rooms />));
+  expect(await screen.findByText('101')).toBeOnTheScreen();
+  expect(screen.queryByText('Ana')).toBeNull();
+  expect(screen.getByText('Bahçe')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Bahçe yukarı' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
+  const bodies = mockPatch.mock.calls.map((c) => [c[1].params.path.gid, c[1].body]);
+  expect(bodies).toEqual(expect.arrayContaining([['g-2', { sortOrder: 0 }], ['g-1', { sortOrder: 1 }]]));
+});
+
+test('add group goes to the setup screen in addGroup mode', async () => {
+  await render(wrap(<Rooms />));
+  await screen.findByText('101');
+  await fireEvent.press(screen.getByRole('button', { name: 'Grup ekle' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/setup', params: { mode: 'addGroup' } });
+});
