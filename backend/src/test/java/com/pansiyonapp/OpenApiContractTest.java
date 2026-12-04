@@ -120,6 +120,15 @@ class OpenApiContractTest extends ApiTestBase {
     }
 
     @Test
+    void problemSchemaDocumentsPhoneTaken() throws Exception {
+        JsonNode problem = apiDocs().get("components").get("schemas").get("Problem");
+        JsonNode props = problem.get("properties");
+        Assertions.assertEquals("uuid", props.get("otherGuestId").get("format").asString());
+        Assertions.assertEquals("string", props.get("otherGuestName").get("type").asString());
+        Assertions.assertEquals(List.of("code"), texts(problem.get("required")));
+    }
+
+    @Test
     void nullsAppearOnlyInNullableFields() throws Exception {
         Setup s = newPension();
         Map<String, UUID> r = rooms(s, "101:2", "102:2", "103:2");

@@ -500,6 +500,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pensions/{pid}/rooms/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listArchivedRooms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pensions/{pid}/occupancy": {
         parameters: {
             query?: never;
@@ -962,6 +978,17 @@ export interface components {
             phone?: string | null;
             note?: string | null;
         };
+        ArchivedRoomDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            beds: number;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: date-time */
+            archivedAt: string;
+        };
         OccupancyResponse: {
             /** Format: date */
             from: string;
@@ -1093,6 +1120,13 @@ export interface components {
                 /** Format: int32 */
                 guestCount: number;
             }[];
+            /**
+             * Format: uuid
+             * @description PHONE_TAKEN: the guest who already has this phone.
+             */
+            otherGuestId?: string;
+            /** @description PHONE_TAKEN: the guest who already has this phone. */
+            otherGuestName?: string;
         };
     };
     responses: never;
@@ -2265,6 +2299,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Structure"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listArchivedRooms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchivedRoomDto"][];
                 };
             };
             /** @description Error */

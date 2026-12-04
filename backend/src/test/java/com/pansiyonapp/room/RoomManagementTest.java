@@ -327,4 +327,54 @@ class RoomManagementTest extends RoomTestBase {
                 .andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject("select group_id from room where id = ?", UUID.class, room)).isEqualTo(before);
     }
+
+    @Test
+    void archivedRoomsListedNewestFirst() throws Exception {
+        Setup s = newPension();
+        UUID first = createRoom(s, "1", 2);
+        UUID second = createRoom(s, "2", 3);
+        createRoom(s, "3", 2);
+        postJson(s.token(), roomsUrl(s) + "/" + first + "/archive", "").andExpect(status().isOk());
+        clock.advance(java.time.Duration.ofMinutes(5));
+        postJson(s.token(), roomsUrl(s) + "/" + second + "/archive", "").andExpect(status().isOk());
+        getJson(s.token(), roomsUrl(s) + "/archived")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(second.toString()))
+                .andExpect(jsonPath("$[0].name").value("2"))
+                .andExpect(jsonPath("$[0].beds").value(3))
+                .andExpect(jsonPath("$[0].groupId").value(defaultGroupId(s.pensionId()).toString()))
+                .andExpect(jsonPath("$[0].archivedAt").isNotEmpty())
+                .andExpect(jsonPath("$[1].id").value(first.toString()));
+    }
+
+    @Test
+    void archivedRoomsOwnerOnly() throws Exception {
+        Setup s = newPension();
+        getJson(memberToken(s.pensionId(), "EDITOR"), roomsUrl(s) + "/archived")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
+    }
+
+    @Test
+    void archivedRoomsOtherPensionNotVisible() throws Exception {
+        Setup a = newPension();
+        Setup b = newPension();
+        UUID bRoom = createRoom(b, "1", 2);
+        postJson(b.token(), roomsUrl(b) + "/" + bRoom + "/archive", "").andExpect(status().isOk());
+        getJson(a.token(), roomsUrl(a) + "/archived")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        getJson(a.token(), roomsUrl(b) + "/archived").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unarchivedRoomLeavesArchivedList() throws Exception {
+        Setup s = newPension();
+        UUID room = createRoom(s, "1", 2);
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/archive", "").andExpect(status().isOk());
+        getJson(s.token(), roomsUrl(s) + "/archived").andExpect(jsonPath("$.length()").value(1));
+        postJson(s.token(), roomsUrl(s) + "/" + room + "/unarchive", "").andExpect(status().isOk());
+        getJson(s.token(), roomsUrl(s) + "/archived").andExpect(jsonPath("$.length()").value(0));
+    }
 }

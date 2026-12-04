@@ -61,6 +61,9 @@ final class ProblemSchema {
                 "guestCount", type("integer").format("int32")),
                 List.of("stayId", "checkIn", "guestCount")))
                 .description("BEDS_BELOW_GUEST_COUNT, ROOM_HAS_FUTURE_STAYS: the future stays in the way."));
+        props.put("otherGuestId", string().format("uuid")
+                .description("PHONE_TAKEN: the guest who already has this phone."));
+        props.put("otherGuestName", string().description("PHONE_TAKEN: the guest who already has this phone."));
         Schema<?> problem = type("object");
         problem.setProperties(props);
         problem.setRequired(List.of("code"));

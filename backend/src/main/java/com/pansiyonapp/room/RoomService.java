@@ -22,6 +22,7 @@ import com.pansiyonapp.audit.AuditLogger;
 import com.pansiyonapp.common.ApiException;
 import com.pansiyonapp.pension.Pension;
 import com.pansiyonapp.pension.PensionRepository;
+import com.pansiyonapp.room.RoomDtos.ArchivedRoomDto;
 import com.pansiyonapp.room.RoomDtos.CreateGroupRequest;
 import com.pansiyonapp.room.RoomDtos.CreateRoomRequest;
 import com.pansiyonapp.room.RoomDtos.GroupDto;
@@ -74,6 +75,14 @@ public class RoomService {
                         byGroup.getOrDefault(g.getId(), List.of())))
                 .toList();
         return new Structure(result);
+    }
+
+    /** Archived rooms of the pension, most recently archived first. OWNER only. */
+    @Transactional(readOnly = true)
+    public List<ArchivedRoomDto> archivedRooms(UUID pensionId) {
+        access.require(pensionId, Role.OWNER);
+        return rooms.findByPensionIdAndArchivedAtIsNotNullOrderByArchivedAtDesc(pensionId).stream()
+                .map(ArchivedRoomDto::of).toList();
     }
 
     /**

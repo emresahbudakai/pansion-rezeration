@@ -23,4 +23,6 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
     int maxSortOrder(@Param("groupId") UUID groupId);
 
     List<Room> findByPensionIdAndArchivedAtIsNullOrderBySortOrderAscNameAsc(UUID pensionId);
+
+    List<Room> findByPensionIdAndArchivedAtIsNotNullOrderByArchivedAtDesc(UUID pensionId);
 }

@@ -1,5 +1,6 @@
 package com.pansiyonapp.room;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,12 @@ final class RoomDtos {
     record RoomDto(UUID id, String name, int beds, UUID groupId, int sortOrder) {
         static RoomDto of(Room r) {
             return new RoomDto(r.getId(), r.getName(), r.getBeds(), r.getGroupId(), r.getSortOrder());
+        }
+    }
+
+    record ArchivedRoomDto(UUID id, String name, int beds, UUID groupId, Instant archivedAt) {
+        static ArchivedRoomDto of(Room r) {
+            return new ArchivedRoomDto(r.getId(), r.getName(), r.getBeds(), r.getGroupId(), r.getArchivedAt());
         }
     }
 

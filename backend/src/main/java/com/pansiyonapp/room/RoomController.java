@@ -1,5 +1,6 @@
 package com.pansiyonapp.room;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.pansiyonapp.room.RoomDtos.ArchivedRoomDto;
 import com.pansiyonapp.room.RoomDtos.CreateGroupRequest;
 import com.pansiyonapp.room.RoomDtos.CreateRoomRequest;
 import com.pansiyonapp.room.RoomDtos.GroupDto;
@@ -41,6 +43,12 @@ public class RoomController {
     @GetMapping("/structure")
     Structure structure(@PathVariable UUID pid) {
         return service.structure(pid);
+    }
+
+    @Operation(operationId = "listArchivedRooms")
+    @GetMapping("/rooms/archived")
+    List<ArchivedRoomDto> archivedRooms(@PathVariable UUID pid) {
+        return service.archivedRooms(pid);
     }
 
     @Operation(operationId = "createGroupWithRange")

@@ -1585,6 +1585,46 @@
         }
       }
     },
+    "/api/pensions/{pid}/rooms/archived" : {
+      "get" : {
+        "tags" : [ "Rooms" ],
+        "operationId" : "listArchivedRooms",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ArchivedRoomDto"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/occupancy" : {
       "get" : {
         "tags" : [ "Occupancy" ],
@@ -2826,6 +2866,31 @@
         },
         "required" : [ "id", "name" ]
       },
+      "ArchivedRoomDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "beds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "archivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "archivedAt", "beds", "groupId", "id", "name" ]
+      },
       "OccupancyResponse" : {
         "type" : "object",
         "properties" : {
@@ -3159,6 +3224,15 @@
               },
               "required" : [ "checkIn", "guestCount", "stayId" ]
             }
+          },
+          "otherGuestId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "PHONE_TAKEN: the guest who already has this phone."
+          },
+          "otherGuestName" : {
+            "type" : "string",
+            "description" : "PHONE_TAKEN: the guest who already has this phone."
           }
         },
         "required" : [ "code" ]
