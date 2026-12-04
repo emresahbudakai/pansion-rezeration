@@ -29,6 +29,9 @@ public class RefreshToken {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
+    @Column(name = "replaced_by_id")
+    private UUID replacedById;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -40,6 +43,18 @@ public class RefreshToken {
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getReplacedById() {
+        return replacedById;
+    }
+
+    public void setReplacedById(UUID replacedById) {
+        this.replacedById = replacedById;
     }
 
     public UUID getUserId() {

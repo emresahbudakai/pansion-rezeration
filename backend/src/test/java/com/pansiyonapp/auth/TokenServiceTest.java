@@ -34,9 +34,69 @@ class TokenServiceTest extends IntegrationTest {
         String r2 = tokens.refresh(r1).refreshToken();
         assertThat(r2).isNotEqualTo(r1);
 
+        clock.advance(Duration.ofSeconds(61)); // past the grace window
         assertCode(() -> tokens.refresh(r1), "REFRESH_REUSED");
         // reuse revoked the whole family, committed despite the exception
         assertCode(() -> tokens.refresh(r2), "REFRESH_REUSED");
+    }
+
+    private long activeTokens(UUID user) {
+        return jdbc.queryForObject(
+                "select count(*) from refresh_token where user_id = ? and revoked_at is null", Long.class, user);
+    }
+
+    @Test
+    void lostResponseWithinGraceReissues() {
+        UUID user = newUser();
+        String other = tokens.issue(user).refreshToken(); // a second session of the same user
+        String a = tokens.issue(user).refreshToken();
+        String b = tokens.refresh(a).refreshToken();
+
+        clock.advance(Duration.ofSeconds(30));
+        String c = tokens.refresh(a).refreshToken();
+
+        assertThat(c).isNotIn(a, b);
+        // only the other session and C are active: B was revoked by the reissue
+        assertThat(activeTokens(user)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select revoked_at is not null from refresh_token where token_hash = ?",
+                Boolean.class, TokenService.hash(b))).isTrue();
+        // the other session survives
+        assertThat(tokens.refresh(other).refreshToken()).isNotBlank();
+    }
+
+    @Test
+    void reuseAfterGraceRevokesAll() {
+        UUID user = newUser();
+        String a = tokens.issue(user).refreshToken();
+        tokens.refresh(a);
+
+        clock.advance(Duration.ofSeconds(61));
+        assertCode(() -> tokens.refresh(a), "REFRESH_REUSED");
+        assertThat(activeTokens(user)).isZero(); // B revoked too
+    }
+
+    @Test
+    void reuseAfterSuccessorUsedRevokesAll() {
+        UUID user = newUser();
+        String a = tokens.issue(user).refreshToken();
+        String b = tokens.refresh(a).refreshToken();
+        tokens.refresh(b); // C
+
+        clock.advance(Duration.ofSeconds(10));
+        assertCode(() -> tokens.refresh(a), "REFRESH_REUSED");
+        assertThat(activeTokens(user)).isZero();
+    }
+
+    @Test
+    void graceReissueKeepsWorking() {
+        UUID user = newUser();
+        String a = tokens.issue(user).refreshToken();
+        tokens.refresh(a);
+
+        clock.advance(Duration.ofSeconds(10));
+        String c = tokens.refresh(a).refreshToken();
+        String d = tokens.refresh(c).refreshToken();
+        assertThat(d).isNotIn(a, c);
     }
 
     @Test

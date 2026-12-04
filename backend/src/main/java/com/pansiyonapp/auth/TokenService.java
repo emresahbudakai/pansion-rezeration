@@ -26,6 +26,8 @@ public class TokenService {
 
     static final Duration ACCESS_TTL = Duration.ofMinutes(15);
     static final Duration REFRESH_TTL = Duration.ofDays(60);
+    /** A revoked token presented again within this window is treated as a lost response, not theft. */
+    static final Duration REUSE_GRACE = Duration.ofSeconds(60);
 
     private final JwtEncoder encoder;
     private final RefreshTokenRepository repo;
@@ -40,6 +42,13 @@ public class TokenService {
 
     @Transactional
     public TokenPair issue(UUID userId) {
+        return issueWithRecord(userId).pair();
+    }
+
+    private record Issued(TokenPair pair, RefreshToken record) {
+    }
+
+    private Issued issueWithRecord(UUID userId) {
         Instant now = clock.instant();
         Instant accessExpiresAt = now.plus(ACCESS_TTL);
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -53,8 +62,8 @@ public class TokenService {
         byte[] raw = new byte[32];
         random.nextBytes(raw);
         String refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
-        repo.save(new RefreshToken(userId, hash(refresh), now.plus(REFRESH_TTL), now));
-        return new TokenPair(access, refresh, accessExpiresAt);
+        RefreshToken record = repo.save(new RefreshToken(userId, hash(refresh), now.plus(REFRESH_TTL), now));
+        return new Issued(new TokenPair(access, refresh, accessExpiresAt), record);
     }
 
     /**
@@ -67,14 +76,37 @@ public class TokenService {
                 .orElseThrow(() -> new ApiException(401, "REFRESH_INVALID"));
         Instant now = clock.instant();
         if (stored.getRevokedAt() != null) {
-            repo.revokeAllByUserId(stored.getUserId(), now);
-            throw new ApiException(401, "REFRESH_REUSED");
+            return reissueWithinGrace(stored, now);
         }
         if (!stored.getExpiresAt().isAfter(now)) {
             throw new ApiException(401, "REFRESH_INVALID");
         }
         stored.revoke(now);
-        return issue(stored.getUserId());
+        Issued issued = issueWithRecord(stored.getUserId());
+        stored.setReplacedById(issued.record().getId());
+        return issued.pair();
+    }
+
+    /**
+     * The client may have lost the response of a rotation. Within the grace window, if the successor is still
+     * unused, revoke it and hand out a fresh pair; anything else is real reuse and revokes all sessions.
+     * The old row is already locked by the caller (findByTokenHash); the successor row is locked here,
+     * so concurrent grace reissues and a refresh of the successor serialise.
+     */
+    private TokenPair reissueWithinGrace(RefreshToken stored, Instant now) {
+        boolean withinGrace = !now.isAfter(stored.getRevokedAt().plus(REUSE_GRACE));
+        RefreshToken successor = withinGrace && stored.getReplacedById() != null
+                ? repo.findByIdForUpdate(stored.getReplacedById()).orElse(null)
+                : null;
+        if (successor == null || successor.getRevokedAt() != null) {
+            repo.revokeAllByUserId(stored.getUserId(), now);
+            throw new ApiException(401, "REFRESH_REUSED");
+        }
+        successor.revoke(now);
+        Issued issued = issueWithRecord(stored.getUserId());
+        successor.setReplacedById(issued.record().getId());
+        stored.setReplacedById(issued.record().getId());
+        return issued.pair();
     }
 
     @Transactional
