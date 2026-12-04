@@ -277,7 +277,45 @@
     "missingRoom": "oda",
     "missingGuestPresent": "misafir pansiyonda mı sorusu",
     "overrideWarning": "Yine de kaydedersen opsiyon iptal olur.",
-    "saveAnyway": "Yine de kaydet"
+    "saveAnyway": "Yine de kaydet",
+    "roomTitle": "Oda {{room}}",
+    "phoneHint": "Aramak ya da WhatsApp'tan yazmak için dokunun",
+    "call": "Ara",
+    "whatsApp": "WhatsApp",
+    "payment": "Ödeme: {{state}}",
+    "received": "Alındı",
+    "notReceived": "Alınmadı",
+    "deposit": "Kapora: {{state}}",
+    "depositWithAmount": "Alındı ({{amount}})",
+    "optionUntil": "Opsiyon bitişi: {{until}}",
+    "otherRooms": "Diğer odalar",
+    "siblingLine": "{{range}} · {{count}} kişi",
+    "lastChange": "Son değişiklik: {{name}}, {{when}}",
+    "action": {
+      "checkIn": "Geldi",
+      "paymentReceived": "Ödeme alındı",
+      "paymentNotReceived": "Ödeme alınmadı olarak işaretle",
+      "confirmOption": "Kesinleştir",
+      "extendOption": "Süreyi uzat",
+      "saveOptionExpiry": "Süreyi kaydet",
+      "releaseOption": "Boşalt",
+      "noShow": "Gelmedi",
+      "cancel": "İptal et",
+      "share": "Paylaş"
+    },
+    "cancelTitle": {
+      "CANCELLED": "Rezervasyon iptal edilsin mi?",
+      "OPTION_RELEASED": "Opsiyon boşaltılsın mı?",
+      "NO_SHOW": "Misafir gelmedi olarak işaretlensin mi?"
+    },
+    "cancelMessage": "Oda boşa çıkar. Hemen ardından birkaç saniye geri alabilirsiniz.",
+    "scopeStay": "Sadece bu oda",
+    "scopeBooking": "Bütün rezervasyon",
+    "cancelDone": {
+      "CANCELLED": "Rezervasyon iptal edildi.",
+      "OPTION_RELEASED": "Opsiyon boşaltıldı.",
+      "NO_SHOW": "Gelmedi olarak işaretlendi."
+    }
   },
   "personal": {
     "notifyMe": "Bana bildirim gönder",

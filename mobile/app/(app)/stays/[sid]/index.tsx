@@ -1,0 +1,368 @@
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { api } from '@/api/client';
+import type { components } from '@/api/schema';
+import { ApiError, errorMessage, unwrap } from '@/api/errors';
+import { useCan, useSession } from '@/session/SessionProvider';
+import { pensionQueryKey } from '@/settings/keys';
+import { conflictLines, optionHeldLines } from '@/stays/conflicts';
+import { dayIn, defaultOptionExpiry, formatDayMonth, formatRange, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { stayKey } from '@/stays/keys';
+import { callUrl, whatsAppUrl } from '@/stays/phone';
+import { shareText } from '@/stays/share';
+import { bookingScopeFits, stayActions, type CancelReason } from '@/stays/stayActions';
+import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
+import { useStayMutation } from '@/stays/useStayMutation';
+import { stayKind } from '@/stays/visual';
+import { useTheme } from '@/theme/useTheme';
+import { Button } from '@/ui/Button';
+import { ConflictNotice } from '@/ui/ConflictNotice';
+import { DateField } from '@/ui/DateField';
+import { ErrorText } from '@/ui/ErrorText';
+import { StatusBadge } from '@/ui/StatusBadge';
+import { TextField } from '@/ui/TextField';
+import { UndoBar } from '@/ui/UndoBar';
+
+type Stay = components['schemas']['StayDetail'];
+type Pension = components['schemas']['PensionDto'];
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** One write of this screen; `restore` is told apart so its refusal is explained as a conflict. */
+type Op = { kind: 'write' | 'restore'; run: () => Promise<unknown> };
+
+export default function StayDetailScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { sid } = useLocalSearchParams<{ sid: string }>();
+  const { activePensionId } = useSession();
+  const pensionId = activePensionId ?? '';
+  const stayId = sid ?? '';
+  const pension = useQuery({
+    queryKey: pensionQueryKey(pensionId),
+    queryFn: async () => unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),
+    enabled: pensionId !== '',
+  });
+  const stay = useQuery({
+    queryKey: stayKey(pensionId, stayId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/pensions/{pid}/stays/{sid}', { params: { path: { pid: pensionId, sid: stayId } } })),
+    enabled: pensionId !== '' && stayId !== '',
+  });
+  // Several people share the pension (decision 9): coming back to the screen shows fresh data.
+  useRefreshOnFocus(stay.refetch);
+
+  if (!pension.data || !stay.data) {
+    const error = pension.error ?? stay.error;
+    return (
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
+        {error ? (
+          <>
+            <ErrorText message={errorMessage(error, t)} />
+            <Button
+              title={t('common.retry')}
+              variant="secondary"
+              onPress={() => {
+                void pension.refetch();
+                void stay.refetch();
+              }}
+            />
+          </>
+        ) : (
+          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+        )}
+      </SafeAreaView>
+    );
+  }
+  return <Detail pensionId={pensionId} pension={pension.data} stay={stay.data} />;
+}
+
+function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pension; stay: Stay }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { edit: canEdit } = useCan();
+  const tz = pension.timezone;
+  const now = new Date();
+  const today = todayIn(tz, now);
+  const path = { pid: pensionId, sid: stay.id };
+
+  const mutation = useStayMutation((op: Op) => op.run(), { pensionId, stayId: stay.id });
+  const [undo, setUndo] = useState<{ id: number; message: string; stayIds: string[] } | null>(null);
+  const undoCount = useRef(0);
+  const [optionOpen, setOptionOpen] = useState(false);
+  const [optionDay, setOptionDay] = useState('');
+  const [optionTime, setOptionTime] = useState('');
+
+  const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void) =>
+    mutation.mutate({ kind: 'write', run }, { onSuccess: onDone });
+
+  const checkIn = () => write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/check-in', { params: { path } })));
+  const confirmOption = () =>
+    write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/confirm', { params: { path } })));
+  const setPayment = (received: boolean) =>
+    write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/payment', { params: { path }, body: { received } })));
+
+  const openOptionExpiry = () => {
+    if (optionOpen) {
+      setOptionOpen(false);
+      return;
+    }
+    const expiry = defaultOptionExpiry(tz, now);
+    setOptionDay(dayIn(expiry, tz));
+    setOptionTime(timeIn(expiry, tz));
+    setOptionOpen(true);
+  };
+  const timeOk = TIME_RE.test(optionTime);
+  const saveOptionExpiry = () => {
+    const optionExpiresAt = zonedDateTimeToIso(optionDay, optionTime, tz);
+    write(
+      async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/option-expiry', { params: { path }, body: { optionExpiresAt } })),
+      () => setOptionOpen(false),
+    );
+  };
+
+  const cancel = (reason: CancelReason, scope: 'STAY' | 'BOOKING') =>
+    write(
+      async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/cancel', { params: { path }, body: { reason, scope } })),
+      (data) => {
+        undoCount.current += 1;
+        const { cancelledStayIds } = data as components['schemas']['CancelResponse'];
+        // A fresh id per cancel restarts the bar even when the message is the same.
+        setUndo({ id: undoCount.current, message: t(`stays.cancelDone.${reason}`), stayIds: cancelledStayIds });
+      },
+    );
+  const askCancel = (reason: CancelReason, confirmTitle: string) => {
+    const keep = { text: t('common.cancel'), style: 'cancel' as const };
+    // Decision 13: with other live rooms the owner picks the scope; the choice is also the confirmation.
+    const buttons = bookingScopeFits(reason, stay.siblings)
+      ? [
+          keep,
+          { text: t('stays.scopeStay'), onPress: () => cancel(reason, 'STAY') },
+          { text: t('stays.scopeBooking'), style: 'destructive' as const, onPress: () => cancel(reason, 'BOOKING') },
+        ]
+      : [keep, { text: confirmTitle, style: 'destructive' as const, onPress: () => cancel(reason, 'STAY') }];
+    Alert.alert(t(`stays.cancelTitle.${reason}`), t('stays.cancelMessage'), buttons);
+  };
+  const restore = (stayIds: string[]) => {
+    setUndo(null);
+    mutation.mutate({ kind: 'restore', run: async () => unwrap(await api.POST('/api/pensions/{pid}/stays/restore', { params: { path: { pid: pensionId } }, body: { stayIds } })) });
+  };
+
+  const openUrl = (url: string) => {
+    // No dialer (e.g. a tablet) or no browser: nothing useful to add for the owner.
+    Linking.openURL(url).catch(() => undefined);
+  };
+  const phone = stay.guest.phone ?? '';
+  const askPhone = () =>
+    Alert.alert(phone, undefined, [
+      { text: t('stays.call'), onPress: () => openUrl(callUrl(phone)) },
+      { text: t('stays.whatsApp'), onPress: () => openUrl(whatsAppUrl(phone)) },
+      { text: t('common.cancel'), style: 'cancel' },
+    ]);
+
+  const share = () => {
+    // Every live room of the booking in one message (spec 5.7).
+    const all = [
+      { name: stay.roomName, guestCount: stay.guestCount, checkIn: stay.checkIn, checkOut: stay.checkOut, status: stay.status },
+      ...stay.siblings.map((s) => ({ name: s.roomName, guestCount: s.guestCount, checkIn: s.checkIn, checkOut: s.checkOut, status: s.status })),
+    ];
+    const live = all.filter((r) => r.status !== 'CANCELLED');
+    const rooms = live.length > 0 ? live : all.slice(0, 1);
+    const checkInDay = rooms.reduce((d, r) => (r.checkIn < d ? r.checkIn : d), rooms[0].checkIn);
+    const checkOutDay = rooms.reduce((d, r) => (r.checkOut > d ? r.checkOut : d), rooms[0].checkOut);
+    void Share.share({
+      message: shareText({ pensionName: pension.name, locationUrl: pension.locationUrl, checkIn: checkInDay, checkOut: checkOutDay, rooms }, t),
+    });
+  };
+
+  const actions = stayActions(stay, { today, now, canEdit });
+  const busy = mutation.isPending;
+  const kind = stayKind(stay, today, now);
+
+  // The latest refusal. A refused undo explains who took the room; the stay stays cancelled.
+  const error = mutation.error;
+  const apiError = error instanceof ApiError ? error : null;
+  let notice: string[] = [];
+  if (apiError?.problem && apiError.code === 'STAY_CONFLICT') notice = conflictLines(apiError.problem, t, stay.checkIn);
+  else if (apiError?.problem && apiError.code === 'OPTION_HELD') notice = optionHeldLines(apiError.problem, t, tz);
+
+  const at = (iso: string) => `${formatDayMonth(dayIn(iso, tz))} ${timeIn(iso, tz)}`;
+  const deposit = stay.depositReceived
+    ? stay.depositAmountMinor != null
+      ? t('stays.depositWithAmount', {
+          amount: new Intl.NumberFormat('tr-TR', { style: 'currency', currency: stay.currency ?? 'TRY' }).format(stay.depositAmountMinor / 100),
+        })
+      : t('stays.received')
+    : t('stays.notReceived');
+
+  return (
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <Text style={[styles.name, { color: colors.text }]}>{stay.guest.name}</Text>
+        {phone ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={phone}
+            accessibilityHint={t('stays.phoneHint')}
+            onPress={askPhone}
+            style={styles.phone}>
+            <Text style={[styles.phoneText, { color: colors.primary }]}>{phone}</Text>
+          </Pressable>
+        ) : null}
+        {stay.guest.note ? <Text style={{ color: colors.textMuted }}>{stay.guest.note}</Text> : null}
+
+        <StatusBadge kind={kind} />
+        <Text style={[styles.room, { color: colors.text }]}>{t('stays.roomTitle', { room: stay.roomName })}</Text>
+        <View style={styles.row}>
+          <Text style={{ color: colors.text }}>{formatRange(stay.checkIn, stay.checkOut)}</Text>
+          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
+          <Text style={{ color: colors.text }}>{t('stays.guestsValue', { count: stay.guestCount })}</Text>
+        </View>
+        {stay.status === 'OPTION' && stay.optionExpiresAt ? (
+          <Text style={{ color: colors.text }}>{t('stays.optionUntil', { until: at(stay.optionExpiresAt) })}</Text>
+        ) : null}
+        <Text style={{ color: stay.paymentReceived ? colors.text : colors.danger }}>
+          {t('stays.payment', { state: stay.paymentReceived ? t('stays.received') : t('stays.notReceived') })}
+        </Text>
+        {pension.depositTracking ? <Text style={{ color: colors.text }}>{t('stays.deposit', { state: deposit })}</Text> : null}
+
+        {stay.siblings.length > 0 ? (
+          <View style={styles.siblings}>
+            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.otherRooms')}</Text>
+            {stay.siblings.map((s) => {
+              const title = t('stays.roomTitle', { room: s.roomName });
+              const line = t('stays.siblingLine', { range: formatRange(s.checkIn, s.checkOut), count: s.guestCount });
+              const label = t(`stays.kind.${stayKind(s, today, now)}`);
+              return (
+                <Pressable
+                  key={s.stayId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${title}, ${line}, ${label}`}
+                  onPress={() => router.push(`/stays/${s.stayId}`)}
+                  style={[styles.sibling, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                  <Text style={[styles.siblingTitle, { color: colors.text }]}>{title}</Text>
+                  <Text style={{ color: colors.textMuted }}>{`${line} · ${label}`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+        {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
+
+        <View style={styles.actions}>
+          {actions.map((action) => {
+            switch (action) {
+              case 'checkIn':
+                return <Button key={action} title={t('stays.action.checkIn')} disabled={busy} onPress={checkIn} />;
+              case 'payment':
+                return (
+                  <Button
+                    key={action}
+                    title={stay.paymentReceived ? t('stays.action.paymentNotReceived') : t('stays.action.paymentReceived')}
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => setPayment(!stay.paymentReceived)}
+                  />
+                );
+              case 'confirmOption':
+                return <Button key={action} title={t('stays.action.confirmOption')} disabled={busy} onPress={confirmOption} />;
+              case 'extendOption':
+                return (
+                  <View key={action} style={styles.panel}>
+                    <Button title={t('stays.action.extendOption')} variant="secondary" disabled={busy} onPress={openOptionExpiry} />
+                    {optionOpen ? (
+                      <>
+                        <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
+                        <TextField
+                          label={t('stays.optionUntilTime')}
+                          value={optionTime}
+                          onChangeText={setOptionTime}
+                          keyboardType="numbers-and-punctuation"
+                          maxLength={5}
+                          error={timeOk ? undefined : t('stays.optionTimeInvalid')}
+                        />
+                        <Button title={t('stays.action.saveOptionExpiry')} disabled={busy || !timeOk} onPress={saveOptionExpiry} />
+                      </>
+                    ) : null}
+                  </View>
+                );
+              case 'releaseOption':
+                return (
+                  <Button
+                    key={action}
+                    title={t('stays.action.releaseOption')}
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => askCancel('OPTION_RELEASED', t('stays.action.releaseOption'))}
+                  />
+                );
+              case 'noShow':
+                return (
+                  <Button
+                    key={action}
+                    title={t('stays.action.noShow')}
+                    variant="secondary"
+                    disabled={busy}
+                    onPress={() => askCancel('NO_SHOW', t('stays.action.noShow'))}
+                  />
+                );
+              case 'cancel':
+                return (
+                  <Button
+                    key={action}
+                    title={t('stays.action.cancel')}
+                    variant="danger"
+                    disabled={busy}
+                    onPress={() => askCancel('CANCELLED', t('stays.action.cancel'))}
+                  />
+                );
+              case 'share':
+                return <Button key={action} title={t('stays.action.share')} variant="secondary" onPress={share} />;
+              // 'extend' and 'edit' open the edit screen (Task 8).
+              default:
+                return null;
+            }
+          })}
+        </View>
+
+        {stay.lastChange ? (
+          <Text style={[styles.lastChange, { color: colors.textMuted }]}>
+            {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
+          </Text>
+        ) : null}
+      </ScrollView>
+      {undo ? (
+        <View style={styles.undo}>
+          <UndoBar id={undo.id} message={undo.message} onUndo={() => restore(undo.stayIds)} onHide={() => setUndo(null)} />
+        </View>
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  padded: { padding: 16, gap: 12 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  name: { fontSize: 22, fontWeight: '700' },
+  phone: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
+  phoneText: { fontSize: 18, textDecorationLine: 'underline' },
+  room: { fontSize: 18, fontWeight: '600' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  section: { fontSize: 14 },
+  siblings: { gap: 8 },
+  sibling: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4, minHeight: 48 },
+  siblingTitle: { fontSize: 16, fontWeight: '600' },
+  actions: { gap: 8 },
+  panel: { gap: 8 },
+  lastChange: { fontSize: 13 },
+  undo: { paddingHorizontal: 16, paddingBottom: 8 },
+});
