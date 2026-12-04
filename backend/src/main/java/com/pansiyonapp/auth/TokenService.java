@@ -104,7 +104,7 @@ public class TokenService {
         }
         successor.revoke(now);
         Issued issued = issueWithRecord(stored.getUserId());
-        successor.setReplacedById(issued.record().getId());
+        // successor.replacedById stays null on purpose: a grace-revoked successor is not grace-eligible itself
         stored.setReplacedById(issued.record().getId());
         return issued.pair();
     }

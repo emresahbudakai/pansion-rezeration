@@ -88,6 +88,19 @@ class TokenServiceTest extends IntegrationTest {
     }
 
     @Test
+    void graceRevokedSuccessorIsNotGraceEligible() {
+        UUID user = newUser();
+        String a = tokens.issue(user).refreshToken();
+        String b = tokens.refresh(a).refreshToken();
+
+        clock.advance(Duration.ofSeconds(10));
+        tokens.refresh(a); // C, revokes B
+        clock.advance(Duration.ofSeconds(10));
+        assertCode(() -> tokens.refresh(b), "REFRESH_REUSED");
+        assertThat(activeTokens(user)).isZero(); // C revoked too
+    }
+
+    @Test
     void graceReissueKeepsWorking() {
         UUID user = newUser();
         String a = tokens.issue(user).refreshToken();
