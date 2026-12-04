@@ -10,6 +10,8 @@ const mockGet = jest.fn();
 let mockEdit = true;
 // What each date field "picks" when pressed (the native picker is replaced by a button).
 let mockPicked: Record<string, string> = {};
+// Focus effects registered by the mocked useFocusEffect; focus() re-runs them like a screen regaining focus.
+const mockFocusEffects = new Set<() => void | (() => void)>();
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -17,7 +19,15 @@ jest.mock('@/session/SessionProvider', () => ({
 }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
-  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual('react').useEffect(() => {
+      mockFocusEffects.add(effect);
+      const cleanup = effect();
+      return () => {
+        mockFocusEffects.delete(effect);
+        if (typeof cleanup === 'function') cleanup();
+      };
+    }, [effect]),
 }));
 jest.mock('@/api/client', () => ({ api: { GET: (...args: unknown[]) => mockGet(...args) } }));
 jest.mock('@/ui/DateField', () => ({
@@ -58,8 +68,16 @@ async function settle(ms = 400) {
   });
 }
 
+/** Simulates the screen regaining focus: runs every registered focus effect again. */
+async function focus() {
+  await act(async () => {
+    [...mockFocusEffects].forEach((effect) => effect());
+  });
+}
+
 beforeEach(() => {
   jest.useFakeTimers();
+  mockFocusEffects.clear();
   jest.clearAllMocks();
   mockEdit = true;
   mockPicked = {};
@@ -168,6 +186,25 @@ test('empty result shows no rooms message', async () => {
   await render(wrap(<OccupancySearch />));
   expect(await screen.findByText('Bu tarihlerde uygun oda yok')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Seç' })).toBeNull();
+});
+
+test('refetches availability when the screen regains focus', async () => {
+  await render(wrap(<OccupancySearch />));
+  await screen.findByText('102');
+  expect(availabilityCalls()).toHaveLength(1);
+  await focus();
+  await settle(0);
+  expect(availabilityCalls()).toHaveLength(2);
+});
+
+test('clears picked rooms when the screen regains focus', async () => {
+  await render(wrap(<OccupancySearch />));
+  await screen.findByText('102');
+  await fireEvent.press(screen.getByRole('checkbox', { name: '101, 3 yatak' }));
+  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).toBeChecked();
+  await focus();
+  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).not.toBeChecked();
+  expect(screen.getByRole('button', { name: 'Seç' })).toBeDisabled();
 });
 
 test('viewer sees results without select button', async () => {
