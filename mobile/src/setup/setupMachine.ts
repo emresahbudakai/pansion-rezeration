@@ -23,6 +23,8 @@ export type SetupState = {
   currentOtherBeds: number | null;
   overrides: Record<string, number>;
   existingNames: string[];
+  /** Steps visited before the current one (for Back). */
+  history: SetupStep[];
   /** Either one of the ERR_* markers below (screen translates it) or an already translated message. */
   error: string | null;
 };
@@ -50,6 +52,7 @@ export type SetupAction =
   | { type: 'addAnotherGroup' }
   | { type: 'addSingleRoom' }
   | { type: 'back' }
+  | { type: 'clearError' }
   | { type: 'finish' };
 
 export function initialSetupState(existingNames: string[] = []): SetupState {
@@ -62,6 +65,7 @@ export function initialSetupState(existingNames: string[] = []): SetupState {
     currentOtherBeds: null,
     overrides: {},
     existingNames,
+    history: [],
     error: null,
   };
 }
@@ -112,7 +116,7 @@ function mergeNames(existing: string[], added: string[]): string[] {
 
 const digitsOnly = (v: string) => v.replace(/\D/g, '').slice(0, MAX_DIGITS);
 
-export function setupReducer(s: SetupState, a: SetupAction): SetupState {
+function transition(s: SetupState, a: SetupAction): SetupState {
   switch (a.type) {
     case 'setGroupName':
       return { ...s, groupName: a.name, error: null };
@@ -151,8 +155,8 @@ export function setupReducer(s: SetupState, a: SetupAction): SetupState {
     case 'answerMoreBeds':
       if (s.step !== 'moreBeds') return s;
       return a.yes
-        ? { ...s, step: 'otherBeds', currentOtherBeds: null }
-        : { ...s, step: 'review', currentOtherBeds: null };
+        ? { ...s, step: 'otherBeds' }
+        : { ...s, step: 'review' };
     case 'saved':
       return { ...s, step: 'next', existingNames: mergeNames(s.existingNames, a.names), error: null };
     case 'saveFailed':
@@ -161,13 +165,30 @@ export function setupReducer(s: SetupState, a: SetupAction): SetupState {
       return initialSetupState(s.existingNames);
     case 'addSingleRoom':
       return { ...s, step: 'singleRoom', error: null };
+    case 'clearError':
+      return s.error === null ? s : { ...s, error: null };
     case 'back':
-      if (s.step === 'singleRoom') return { ...s, step: 'next', error: null };
-      if (['mostBeds', 'allSame', 'otherBeds', 'pickRooms', 'moreBeds', 'review'].includes(s.step)) {
-        return { ...s, step: 'range', mostBeds: null, currentOtherBeds: null, overrides: {}, error: null };
-      }
-      return s;
+      return s; // handled by setupReducer (needs the step history)
     case 'finish':
       return { ...s, step: 'done' };
   }
+}
+
+/** Steps are remembered so Back goes exactly one step back and keeps the answers already given. */
+export function setupReducer(s: SetupState, a: SetupAction): SetupState {
+  if (a.type === 'back') {
+    const previous = s.history[s.history.length - 1];
+    if (previous === undefined) return s;
+    return {
+      ...s,
+      step: previous,
+      history: s.history.slice(0, -1),
+      error: null,
+      currentOtherBeds: previous === 'otherBeds' ? null : s.currentOtherBeds,
+    };
+  }
+  const next = transition(s, a);
+  if (next.step === s.step) return next;
+  if (a.type === 'saved' || a.type === 'addAnotherGroup') return { ...next, history: [] };
+  return { ...next, history: [...s.history, s.step] };
 }

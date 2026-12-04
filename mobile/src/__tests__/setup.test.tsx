@@ -42,6 +42,7 @@ async function fillRange(start: string, end: string) {
 
 async function reachReview() {
   await fillRange('101', '110');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Devam' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));
   await fireEvent.press(screen.getByRole('button', { name: '2 yataklı' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Evet' }));

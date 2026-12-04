@@ -150,10 +150,46 @@ test('single room flow and finish', () => {
   expect(run([{ type: 'finish' }], s).step).toBe('done');
 });
 
-test('back from the bed questions returns to the range with input kept', () => {
-  const s = run([{ type: 'back' }], run(father201));
-  expect(s.step).toBe('range');
+test('back goes one logical step and keeps answers', () => {
+  let s = run(father201);
+  const steps: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    s = run([{ type: 'back' }], s);
+    steps.push(s.step);
+  }
+  expect(steps).toEqual(['moreBeds', 'pickRooms', 'otherBeds', 'allSame', 'mostBeds', 'range']);
   expect(s.rangeStart).toBe('201');
-  expect(s.overrides).toEqual({});
-  expect(s.mostBeds).toBeNull();
+  expect(s.mostBeds).toBe(2);
+  expect(s.overrides).toEqual({ '211': 5 });
+});
+
+test('back from review after "all same" returns to allSame', () => {
+  const s = run([
+    { type: 'setRange', start: '1', end: '3' },
+    { type: 'confirmRange' },
+    { type: 'chooseMostBeds', beds: 2 },
+    { type: 'answerAllSame', yes: true },
+    { type: 'back' },
+  ]);
+  expect(s.step).toBe('allSame');
+});
+
+test('back from moreBeds then picking again still works', () => {
+  const s = run([...father201.slice(0, 8), { type: 'back' }, { type: 'toggleRoom', name: '210' }]);
+  expect(s.step).toBe('pickRooms');
+  expect(s.overrides).toEqual({ '211': 5, '210': 5 });
+});
+
+test('addSingleRoom from the range step; back returns to range until something is saved', () => {
+  let s = run([{ type: 'addSingleRoom' }]);
+  expect(s.step).toBe('singleRoom');
+  s = run([{ type: 'back' }], s);
+  expect(s.step).toBe('range');
+  s = run([{ type: 'addSingleRoom' }, { type: 'saved', names: ['A3'] }, { type: 'addSingleRoom' }, { type: 'back' }], s);
+  expect(s.step).toBe('next');
+});
+
+test('clearError clears a stale error', () => {
+  const s = run([{ type: 'saveFailed', message: 'x' }, { type: 'clearError' }]);
+  expect(s.error).toBeNull();
 });

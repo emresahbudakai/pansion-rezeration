@@ -150,11 +150,19 @@ export default function Setup() {
             </>
           ) : null}
           {inlineError ? <ErrorText message={inlineError} /> : null}
+          {structure.isError ? (
+            <>
+              <ErrorText message={errorMessage(structure.error, t)} />
+              <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+            </>
+          ) : null}
           <Button
             title={t('setup.next')}
-            disabled={tileNames.length === 0 || clashes.length > 0}
+            // Without the existing room names the clash check cannot run.
+            disabled={!structure.isSuccess || tileNames.length === 0 || clashes.length > 0}
             onPress={() => dispatch({ type: 'confirmRange' })}
           />
+          <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
         </Screen>
       );
     }
@@ -199,6 +207,7 @@ export default function Setup() {
             onToggle={(name) => dispatch({ type: 'toggleRoom', name })}
           />
           <Button title={t('setup.confirmBeds')} onPress={() => dispatch({ type: 'finishPicking' })} />
+          {back}
         </Screen>
       );
     case 'moreBeds':
@@ -207,6 +216,7 @@ export default function Setup() {
           {heading('setup.moreBedsQuestion')}
           <Button title={t('setup.yes')} onPress={() => dispatch({ type: 'answerMoreBeds', yes: true })} />
           <Button title={t('setup.no')} variant="secondary" onPress={() => dispatch({ type: 'answerMoreBeds', yes: false })} />
+          {back}
         </Screen>
       );
     case 'review': {
@@ -243,12 +253,22 @@ export default function Setup() {
             label={t('setup.singleRoomName')}
             placeholder={t('setup.singleRoomHint')}
             value={roomName}
-            onChangeText={setRoomName}
+            onChangeText={(v) => {
+              setRoomName(v);
+              dispatch({ type: 'clearError' });
+            }}
             maxLength={100}
             error={roomClash ? t('setup.singleRoomClash') : undefined}
           />
           <Text style={{ color: colors.textMuted }}>{t('setup.singleRoomBeds')}</Text>
-          <BedChooser selected={roomBeds} onChoose={setRoomBeds} />
+          <BedChooser
+            selected={roomBeds}
+            onOpenMany={() => setRoomBeds(null)}
+            onChoose={(beds) => {
+              setRoomBeds(beds);
+              dispatch({ type: 'clearError' });
+            }}
+          />
           {errorText}
           <Button
             title={t('setup.saveRoom')}

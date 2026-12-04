@@ -13,10 +13,12 @@ type Props = {
   /** A bed count that cannot be chosen (already the default for the group). */
   exclude?: number | null;
   selected?: number | null;
+  /** Called when the 4+ picker opens, so a caller holding a selection can drop it until Tamam. */
+  onOpenMany?: () => void;
 };
 
 /** 1, 2, 3 and "4+"; 4+ opens a number picker (4–50). */
-export function BedChooser({ onChoose, exclude = null, selected = null }: Props) {
+export function BedChooser({ onChoose, exclude = null, selected = null, onOpenMany }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [many, setMany] = useState(selected !== null && selected >= MIN_MANY ? selected : null);
@@ -38,7 +40,10 @@ export function BedChooser({ onChoose, exclude = null, selected = null }: Props)
       <Button
         title={t('setup.fourPlus')}
         variant={selected !== null && selected >= MIN_MANY ? 'primary' : 'secondary'}
-        onPress={() => setMany(many ?? MIN_MANY)}
+        onPress={() => {
+          setMany(many ?? MIN_MANY);
+          onOpenMany?.();
+        }}
       />
       {many !== null ? (
         <View style={styles.picker}>
