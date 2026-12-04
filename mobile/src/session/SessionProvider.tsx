@@ -67,6 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } else if (!active && remembered) {
       await activePension.clear();
     }
+    if (gen !== generation.current) return false;
     setMe(dto);
     setActivePensionId(active);
     return true;

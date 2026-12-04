@@ -1,0 +1,78 @@
+import { useEffect } from 'react';
+import { act, render, waitFor } from '@testing-library/react-native';
+
+import { SessionProvider, useSession } from './SessionProvider';
+
+const mockMe = {
+  id: 'u1',
+  name: 'Test',
+  memberships: [{ pensionId: 'p1', pensionName: 'Pansiyon', role: 'OWNER', notificationsEnabled: true }],
+};
+
+jest.mock('@/api/client', () => ({
+  setSessionExpiredHandler: jest.fn(),
+  api: {
+    GET: jest.fn(async (path: string) =>
+      path === '/api/me'
+        ? { data: mockMe, response: { ok: true } }
+        : { data: { minSupportedVersion: '1.0.0' }, response: { ok: true } },
+    ),
+    POST: jest.fn(async () => ({ response: { ok: true } })),
+  },
+}));
+
+jest.mock('@/auth/tokenStore', () => ({
+  tokenStore: {
+    load: jest.fn(async () => ({ accessToken: 'a', refreshToken: 'r', accessExpiresAt: '2999-01-01T00:00:00Z' })),
+    save: jest.fn(),
+    clear: jest.fn(async () => {}),
+  },
+}));
+
+jest.mock('@react-native-community/netinfo', () =>
+  jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock'),
+);
+
+jest.mock('@/auth/google', () => ({ googleIdToken: jest.fn(), googleSignOut: jest.fn(async () => {}) }));
+
+const mockSet = jest.fn();
+jest.mock('./activePension', () => ({
+  activePension: {
+    get: jest.fn(async () => null),
+    set: (id: string) => mockSet(id),
+    clear: jest.fn(async () => {}),
+  },
+}));
+
+type Session = ReturnType<typeof useSession>;
+const latest: { session?: Session } = {};
+function Probe() {
+  const current = useSession();
+  useEffect(() => {
+    latest.session = current;
+  });
+  return null;
+}
+
+test('sign-out while the start fetch is still persisting the pension keeps the session signed out', async () => {
+  let release: () => void = () => {};
+  mockSet.mockReturnValue(new Promise<void>((resolve) => (release = resolve)));
+
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(mockSet).toHaveBeenCalledWith('p1'));
+
+  await act(async () => {
+    await latest.session!.signOut();
+  });
+  expect(latest.session?.status).toBe('signedOut');
+
+  await act(async () => {
+    release();
+  });
+  expect(latest.session?.status).toBe('signedOut');
+  expect(latest.session?.me).toBeNull();
+});
