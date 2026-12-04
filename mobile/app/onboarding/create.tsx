@@ -41,6 +41,8 @@ export default function CreatePension() {
       }
       await refreshMe();
       await selectPension(createdId.current);
+      // Drop the onboarding screens: back from setup must not offer "create" again (a second pension).
+      if (router.canDismiss()) router.dismissAll();
       router.replace('/setup');
     } catch (e) {
       setError(errorMessage(e, t));

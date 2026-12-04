@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
 
@@ -11,13 +11,17 @@ export default function ChoosePension() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
+  const navigation = useNavigation();
   const { me, selectPension } = useSession();
 
   return (
     <Screen scroll>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
-        {t('pension.choose')}
-      </Text>
+      {/* With somewhere to go back to, the native header (root layout) shows this title instead. */}
+      {navigation.canGoBack() ? null : (
+        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
+          {t('pension.choose')}
+        </Text>
+      )}
       {me?.memberships.map((m) => (
         <ListRow
           key={m.pensionId}

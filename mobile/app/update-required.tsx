@@ -23,6 +23,7 @@ export default function UpdateRequired() {
     setError(null);
     try {
       if (await recheckVersion()) router.replace('/');
+      else setError(t('update.stillOld'));
     } catch (e) {
       setError(errorMessage(e, t));
     } finally {

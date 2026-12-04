@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 
 import '@/i18n';
 import { networkError } from '@/api/errors';
@@ -16,7 +17,21 @@ jest.mock('@/session/SessionProvider', () => ({ useSession: () => ({ activePensi
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, back: mockBack }),
   useLocalSearchParams: () => mockParams,
+  // Focus is not simulated: the screen counts as focused while it is mounted.
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
+
+type BackListener = Parameters<typeof BackHandler.addEventListener>[1];
+let backListeners: BackListener[] = [];
+
+/** Android hardware back: the newest listener runs first, like BackHandler does. Returns whether it was handled. */
+async function pressHardwareBack(): Promise<boolean> {
+  let handled = false;
+  await act(async () => {
+    handled = backListeners[backListeners.length - 1]?.({ type: 'hardwareBackPress', timeStamp: 0 }) === true;
+  });
+  return handled;
+}
 jest.mock('@/api/client', () => ({
   api: {
     GET: (...args: unknown[]) => mockGet(...args),
@@ -52,6 +67,37 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockGet.mockResolvedValue(ok({ groups: [] }));
+  backListeners = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+    backListeners.push(listener);
+    return {
+      remove: () => {
+        backListeners = backListeners.filter((l) => l !== listener);
+      },
+    } as ReturnType<typeof BackHandler.addEventListener>;
+  });
+});
+
+test('hardware back on step 2 goes to step 1 without leaving the screen', async () => {
+  await renderSetup();
+  await fillRange('101', '110');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Devam' })).toBeEnabled());
+  await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));
+  expect(screen.getByText('Bu odalar çoğunlukla kaç yataklı?')).toBeOnTheScreen();
+
+  expect(await pressHardwareBack()).toBe(true);
+  expect(screen.queryByText('Bu odalar çoğunlukla kaç yataklı?')).toBeNull();
+  expect(screen.getByLabelText('İlk oda numarası').props.value).toBe('101');
+  expect(screen.getByLabelText('Son oda numarası').props.value).toBe('110');
+  expect(mockBack).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('hardware back on the first step is left to the navigator (addGroup: back to settings)', async () => {
+  mockParams = { mode: 'addGroup' };
+  await renderSetup();
+  expect(await pressHardwareBack()).toBe(false);
+  expect(screen.getByLabelText('İlk oda numarası')).toBeOnTheScreen();
 });
 
 test('tiles appear while typing the range', async () => {

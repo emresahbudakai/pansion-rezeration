@@ -25,7 +25,7 @@ export default function PensionSettings() {
   const { colors } = useTheme();
   const { activePensionId } = useSession();
   const pensionId = activePensionId ?? '';
-  const pension =useQuery({
+  const pension = useQuery({
     queryKey: pensionQueryKey(pensionId),
     queryFn: async () =>
       unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),

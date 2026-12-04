@@ -12,6 +12,7 @@ import { SessionProvider, useSession } from '@/session/SessionProvider';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { OfflineBanner } from '@/ui/OfflineBanner';
+import { useStackScreenOptions } from '@/ui/stackOptions';
 
 // Module scope: foreground notifications show everywhere, also during onboarding and loading.
 configureNotificationHandler();
@@ -47,6 +48,8 @@ function Loading() {
 }
 
 function Gate() {
+  const { t } = useTranslation();
+  const screenOptions = useStackScreenOptions();
   const session = useSession();
   const segments = useSegments() as string[];
 
@@ -73,7 +76,23 @@ function Gate() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={screenOptions}>
+        <Stack.Screen name="onboarding/create" options={{ headerShown: true, title: t('onboarding.createTitle') }} />
+        <Stack.Screen name="onboarding/join" options={{ headerShown: true, title: t('onboarding.joinTitle') }} />
+        {/* Pushed from settings: needs a way back. First-run setup is the only screen, so no header. */}
+        <Stack.Screen
+          name="setup/index"
+          options={({ route }) => ({
+            headerShown: (route.params as { mode?: string } | undefined)?.mode === 'addGroup',
+            title: t('settings.addGroup'),
+          })}
+        />
+        {/* Opened from personal settings it has somewhere to go back to; as the start route it does not. */}
+        <Stack.Screen
+          name="choose-pension"
+          options={({ navigation }) => ({ headerShown: navigation.canGoBack(), title: t('pension.choose') })}
+        />
+      </Stack>
       {misplaced ? <Redirect href={route} /> : null}
       {route === 'loading' ? <Loading /> : null}
     </>

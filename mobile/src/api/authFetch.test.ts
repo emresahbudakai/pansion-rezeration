@@ -99,6 +99,38 @@ test('concurrent401sShareOneRefresh', async () => {
   expect(store.current?.refreshToken).toBe('r2');
 });
 
+test('late401AfterRefreshUsesStoredTokensWithoutSecondRefresh', async () => {
+  // C is sent with the old token together with A and B, but its 401 arrives only after the shared
+  // refresh has finished: it must reuse the stored new token, not refresh again (that would reuse r1).
+  let releaseC!: () => void;
+  const cHeld = new Promise<void>((resolve) => {
+    releaseC = resolve;
+  });
+  const { authFetch, calls, store } = setup(async (req) => {
+    if (isRefresh(req)) {
+      await new Promise((r) => setTimeout(r, 20));
+      return json(200, tokens('new', 'r2'));
+    }
+    if (req.headers.get('Authorization') === 'Bearer new') return json(200, {});
+    if (req.url === `${BASE}/api/c`) await cHeld;
+    return json(401, { code: 'UNAUTHENTICATED' });
+  });
+
+  const a = authFetch(get('/api/a'));
+  const b = authFetch(get('/api/b'));
+  const c = authFetch(get('/api/c'));
+  const [ra, rb] = await Promise.all([a, b]);
+  expect([ra.status, rb.status]).toEqual([200, 200]);
+  expect(store.current?.accessToken).toBe('new');
+
+  releaseC();
+  const rc = await c;
+  expect(rc.status).toBe(200);
+  expect(calls.filter(isRefresh)).toHaveLength(1);
+  const forC = calls.filter((x) => x.url === `${BASE}/api/c`);
+  expect(forC.map((x) => x.headers.get('Authorization'))).toEqual(['Bearer old', 'Bearer new']);
+});
+
 test('refreshes before expiry', async () => {
   const { authFetch, calls } = setup(
     (req) => {

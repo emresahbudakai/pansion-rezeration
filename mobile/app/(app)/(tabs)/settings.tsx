@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -16,6 +17,16 @@ export default function Settings() {
   const router = useRouter();
   const { manage } = useCan();
   const { me, activeMembership, signOut } = useSession();
+  const [signingOut, setSigningOut] = useState(false);
+  // A second tap while signing out must not run signOut twice.
+  const onSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
   return (
     <Screen scroll>
       <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>{me?.name}</Text>
@@ -34,7 +45,7 @@ export default function Settings() {
         <ListRow title={t('settings.team')} onPress={() => router.push('/settings/team')} />
         <ListRow title={t('settings.personal')} onPress={() => router.push('/settings/personal')} />
       </View>
-      <Button title={t('settings.signOut')} variant="secondary" onPress={signOut} />
+      <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={onSignOut} />
     </Screen>
   );
 }

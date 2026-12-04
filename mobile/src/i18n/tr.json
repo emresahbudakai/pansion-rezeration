@@ -89,7 +89,9 @@
     "createSubmit": "Pansiyonu oluştur",
     "inviteCode": "Davet kodu",
     "joinSubmit": "Katıl",
-    "alreadyMember": "Bu pansiyonun zaten üyesisiniz."
+    "alreadyMember": "Bu pansiyonun zaten üyesisiniz.",
+    "createTitle": "Pansiyon oluştur",
+    "joinTitle": "Davet koduyla katıl"
   },
   "countries": {
     "TR": "Türkiye",
@@ -179,6 +181,10 @@
     "roomNotFound": "Oda bulunamadı.",
     "order": "Sıra",
     "archive": "Arşivle",
+    "archiveTitle": "Oda arşivlensin mi?",
+    "archiveMessage": "{{name}} odası listelerden kalkacak ve bu ad başka bir oda için kullanılamayacak.",
+    "roomTitle": "Oda",
+    "groupTitle": "Grup",
     "archived": "Oda arşivlendi.",
     "undo": "Geri al",
     "done": "Tamam",
@@ -202,7 +208,11 @@
     "remove": "Ekipten çıkar",
     "removeTitle": "Ekipten çıkarılsın mı?",
     "removeMessage": "{{name}} artık bu pansiyona erişemeyecek.",
-    "ownerLocked": "Sahibin rolü değiştirilemez."
+    "ownerLocked": "Sahibin rolü değiştirilemez.",
+    "memberTitle": "Üye"
+  },
+  "stays": {
+    "title": "Rezervasyon"
   },
   "personal": {
     "notifyMe": "Bana bildirim gönder",
@@ -229,6 +239,7 @@
   "update": {
     "title": "Güncelleme gerekli",
     "message": "Uygulamayı kullanmaya devam etmek için lütfen en son sürüme güncelleyin.",
-    "install": "Yeni sürümü yükleyin"
+    "install": "Yeni sürümü yükleyin",
+    "stillOld": "Bu sürüm hâlâ desteklenmiyor. Lütfen uygulamayı güncelleyin."
   }
 }

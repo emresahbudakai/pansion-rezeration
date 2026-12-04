@@ -106,7 +106,7 @@ EXPO_PUBLIC_API_URL=http://<bilgisayar-ip>:8080
 
 - **Expo Go:** Mağazadan indirilen hazır bir uygulama. `npx expo start` çıktısındaki QR kodu okutursun, kendi derlemene gerek kalmaz. Google ile giriş burada çalışmaz; dev profilindeki test girişini (`baba@example.com`) kullan.
 - **Development build:** Kendi uygulamanın, geliştirme araçlarını içeren özel bir derlemesi. Google girişi gibi yerel (native) modüller için gerekir: `npx eas build -p android --profile development`
-- **APK:** Android'e doğrudan kurulan, mağazasız paket: `npx eas build -p android --profile preview`
+- **APK:** Android'e doğrudan kurulan, mağazasız paket: `npx eas build -p android --profile preview`. Bu APK şimdilik sunucuya ulaşamaz: `eas.json` preview profilinde `EXPO_PUBLIC_API_URL` boş ve sürüm (release) Android şifresiz `http` adreslerini engeller. Canlı bir HTTPS API adresi olunca (Plan 6) kullanılabilir hale gelir; o zamana kadar Expo Go ya da development build kullan.
 
 Backend API'si (`backend/openapi.json`) değişince istemci tiplerini yeniden üret: `npm run gen:api`
 

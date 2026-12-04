@@ -131,7 +131,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return result !== false;
   }, []);
 
-  const completeSignIn =useCallback(
+  const completeSignIn = useCallback(
     async (tokens: Tokens) => {
       await tokenStore.save(tokens);
       await loadMe();

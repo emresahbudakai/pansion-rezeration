@@ -31,6 +31,8 @@ export default function JoinPension() {
       }
       await refreshMe();
       await selectPension(joinedId.current);
+      // Drop the onboarding screens so back from the app cannot return to them.
+      if (router.canDismiss()) router.dismissAll();
       router.replace('/occupancy');
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'ALREADY_MEMBER' ? t('onboarding.alreadyMember') : errorMessage(e, t));

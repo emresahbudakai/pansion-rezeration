@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import '@/i18n';
 
@@ -93,11 +94,40 @@ test('editing after a beds warning drops the confirm button', async () => {
   expect(mockPatch.mock.calls[1][1].params.query).toEqual({ confirm: false });
 });
 
+/** Presses Arşivle and confirms the dialog. */
+async function archiveConfirmed() {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  await act(async () => {
+    alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  });
+}
+
+test('archive asks for confirmation before archiving', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  expect(alert).toHaveBeenCalledTimes(1);
+  expect(alert.mock.calls[0][0]).toBe('Oda arşivlensin mi?');
+  expect(mockPost).not.toHaveBeenCalled();
+
+  // Cancel does nothing; the destructive button archives.
+  const buttons = alert.mock.calls[0][2]!;
+  expect(buttons.find((b) => b.style === 'cancel')!.onPress).toBeUndefined();
+  await act(async () => {
+    buttons.find((b) => b.style === 'destructive')!.onPress!();
+  });
+  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+  expect(mockPost.mock.calls[0][0]).toBe('/api/pensions/{pid}/rooms/{rid}/archive');
+  expect(mockPost.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', rid: 'r-1' });
+});
+
 test('archive blocked shows future stays', async () => {
   mockPost.mockResolvedValueOnce(conflict({ code: 'ROOM_HAS_FUTURE_STAYS', stays }));
   await render(wrap(<Room />));
   await screen.findByLabelText('Oda adı / numarası');
-  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  await archiveConfirmed();
   expect(await screen.findByText('20.12.2026 · 3 kişi')).toBeOnTheScreen();
   expect(screen.getByLabelText('Oda adı / numarası')).toBeOnTheScreen();
   expect(mockBack).not.toHaveBeenCalled();
@@ -106,7 +136,7 @@ test('archive blocked shows future stays', async () => {
 test('archive success offers undo that unarchives', async () => {
   await render(wrap(<Room />));
   await screen.findByLabelText('Oda adı / numarası');
-  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  await archiveConfirmed();
   expect(await screen.findByText('Oda arşivlendi.')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));

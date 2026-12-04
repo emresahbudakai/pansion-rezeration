@@ -23,6 +23,16 @@ export default function Personal() {
   const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
   const [enabled, setEnabled] = useState(activeMembership?.notificationsEnabled ?? false);
+  const [signingOut, setSigningOut] = useState(false);
+  // A second tap while signing out must not run signOut twice.
+  const onSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const notify = useMutation({
     mutationFn: async (value: boolean) =>
@@ -88,7 +98,7 @@ export default function Personal() {
         <Button title={t('personal.leave')} variant="danger" loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
       {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
-      <Button title={t('settings.signOut')} variant="secondary" onPress={signOut} />
+      <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={onSignOut} />
     </Screen>
   );
 }

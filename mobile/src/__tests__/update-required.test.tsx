@@ -51,8 +51,10 @@ test('retry stays and shows an error when still unsupported or unreachable', asy
   await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
   await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
   expect(mockReplace).not.toHaveBeenCalled();
+  expect(await screen.findByText('Bu sürüm hâlâ desteklenmiyor. Lütfen uygulamayı güncelleyin.')).toBeOnTheScreen();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Tekrar dene' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
-  await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  expect(await screen.findByText(/Bir şeyler ters gitti/)).toBeOnTheScreen();
+  expect(screen.queryByText(/hâlâ desteklenmiyor/)).toBeNull();
   expect(mockReplace).not.toHaveBeenCalled();
 });

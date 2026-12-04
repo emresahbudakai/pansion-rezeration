@@ -7,10 +7,13 @@ import Join from '../../app/onboarding/join';
 
 const mockSession = { refreshMe: jest.fn(), selectPension: jest.fn() };
 const mockReplace = jest.fn();
+const mockDismissAll = jest.fn();
 const mockPost = jest.fn();
 
 jest.mock('@/session/SessionProvider', () => ({ useSession: () => mockSession }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, dismissAll: mockDismissAll, canDismiss: () => true }),
+}));
 jest.mock('@/api/client', () => ({ api: { POST: (...args: unknown[]) => mockPost(...args) } }));
 
 beforeEach(() => {
@@ -32,6 +35,8 @@ test('join normalizes the code, then goes to occupancy', async () => {
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/occupancy'));
   expect(mockPost).toHaveBeenCalledWith('/api/invites/accept', { body: { code: 'AB3K9X' } });
   expect(mockSession.selectPension).toHaveBeenCalledWith('p-2');
+  expect(mockDismissAll).toHaveBeenCalledTimes(1);
+  expect(mockDismissAll.mock.invocationCallOrder[0]).toBeLessThan(mockReplace.mock.invocationCallOrder[0]);
 });
 
 test('join shows TOO_MANY_ATTEMPTS message', async () => {

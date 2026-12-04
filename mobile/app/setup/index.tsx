@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useEffect, useReducer, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { BackHandler, Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -87,6 +87,22 @@ export default function Setup() {
     },
     onError,
   });
+
+  // Android hardware back walks the wizard's own steps. It only leaves the screen on a step without
+  // history: back to settings in addGroup mode, out of the app on first-run setup (nothing below it).
+  const canStepBack = s.history.length > 0;
+  const saving = saveGroup.isPending || saveRoom.isPending;
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (saving) return true; // the on-screen Back is hidden while saving as well
+        if (!canStepBack) return false;
+        dispatch({ type: 'back' });
+        return true;
+      });
+      return () => sub.remove();
+    }, [saving, canStepBack]),
+  );
 
   const finish = () => {
     dispatch({ type: 'finish' });

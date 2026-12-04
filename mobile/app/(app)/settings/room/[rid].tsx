@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
@@ -144,6 +144,12 @@ function RoomForm({
     },
   });
 
+  const confirmArchive = () =>
+    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: room.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.archive'), style: 'destructive', onPress: () => archive.mutate() },
+    ]);
+
   const groupRooms = structure.groups.find((g) => g.id === room.groupId)?.rooms ?? [];
   const index = groupRooms.findIndex((r) => r.id === room.id);
   const move = useMutation({
@@ -246,7 +252,7 @@ function RoomForm({
         variant="danger"
         disabled={busy}
         loading={archive.isPending}
-        onPress={() => archive.mutate()}
+        onPress={confirmArchive}
       />
     </Screen>
   );
