@@ -222,6 +222,7 @@
   },
   "update": {
     "title": "Güncelleme gerekli",
-    "message": "Uygulamayı kullanmaya devam etmek için lütfen en son sürüme güncelleyin."
+    "message": "Uygulamayı kullanmaya devam etmek için lütfen en son sürüme güncelleyin.",
+    "install": "Yeni sürümü yükleyin"
   }
 }

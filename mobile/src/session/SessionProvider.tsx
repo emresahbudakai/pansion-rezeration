@@ -24,6 +24,8 @@ type Session = {
   /** Startup could not reach the server with a stored session; `retryStart` tries again. */
   startFailed: boolean;
   retryStart(): void;
+  /** Re-reads /api/config and updates `versionOk`; throws when the server is unreachable. Resolves true when supported. */
+  recheckVersion(): Promise<boolean>;
   signInWithGoogle(): Promise<void>;
   signInDev(email: string, name?: string): Promise<void>;
   selectPension(id: string): Promise<void>;
@@ -33,12 +35,16 @@ type Session = {
 
 const SessionContext = createContext<Session | null>(null);
 
-async function fetchVersionOk(): Promise<boolean | 'unknown'> {
+async function fetchVersionStrict(): Promise<boolean | 'unknown'> {
   const current = Constants.expoConfig?.version;
   if (!current) return 'unknown';
+  const config = unwrap(await api.GET('/api/config'));
+  return isVersionSupported(current, config.minSupportedVersion);
+}
+
+async function fetchVersionOk(): Promise<boolean | 'unknown'> {
   try {
-    const config = unwrap(await api.GET('/api/config'));
-    return isVersionSupported(current, config.minSupportedVersion);
+    return await fetchVersionStrict();
   } catch {
     return 'unknown';
   }
@@ -115,7 +121,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [attempt, fetchMe]);
 
-  const completeSignIn = useCallback(
+  const recheckVersion = useCallback(async () => {
+    const result = await fetchVersionStrict();
+    setVersionOk(result);
+    return result !== false;
+  }, []);
+
+  const completeSignIn =useCallback(
     async (tokens: Tokens) => {
       await tokenStore.save(tokens);
       await loadMe();
@@ -172,13 +184,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       versionOk,
       startFailed,
       retryStart: () => setAttempt((n) => n + 1),
+      recheckVersion,
       signInWithGoogle,
       signInDev,
       selectPension,
       signOut,
       refreshMe: loadMe,
     };
-  }, [status, me, activePensionId, versionOk, startFailed, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+  }, [status, me, activePensionId, versionOk, startFailed, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

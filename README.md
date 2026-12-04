@@ -87,6 +87,38 @@ cd backend
 
 Docker çalışıyor olmalı: testler Testcontainers ile geçici bir PostgreSQL 18 başlatır.
 
+## Mobil
+
+Expo (React Native) uygulaması `mobile/` klasöründe. Backend'in dev profiliyle çalışıyor olması gerekir.
+
+```bash
+cd mobile
+npm install
+```
+
+`mobile/.env.local` dosyası oluştur. Telefon bilgisayarın `localhost`'una ulaşamaz, bu yüzden bilgisayarın yerel ağ IP'sini yaz:
+
+```
+EXPO_PUBLIC_API_URL=http://<bilgisayar-ip>:8080
+```
+
+Üç çalıştırma yolu var:
+
+- **Expo Go:** Mağazadan indirilen hazır bir uygulama. `npx expo start` çıktısındaki QR kodu okutursun, kendi derlemene gerek kalmaz. Google ile giriş burada çalışmaz; dev profilindeki test girişini (`baba@example.com`) kullan.
+- **Development build:** Kendi uygulamanın, geliştirme araçlarını içeren özel bir derlemesi. Google girişi gibi yerel (native) modüller için gerekir: `npx eas build -p android --profile development`
+- **APK:** Android'e doğrudan kurulan, mağazasız paket: `npx eas build -p android --profile preview`
+
+Backend API'si (`backend/openapi.json`) değişince istemci tiplerini yeniden üret: `npm run gen:api`
+
+Kontroller: `npm run typecheck && npm run lint && npm test`
+
+Sürüm numaraları (`versionCode`, `buildNumber`) EAS tarafından uzaktan yönetilir (`eas.json` içinde `appVersionSource: remote`). Sunucu `minSupportedVersion` değerini yükseltirse eski uygulama "Güncelleme gerekli" ekranını gösterir.
+
+Senin yapacakların (EAS derlemesi hesap gerektirir, otomatik çalıştırılmaz):
+
+1. Expo hesabı aç, `cd mobile && npx eas init` ile projeyi hesaba bağla.
+2. Google Cloud'da OAuth istemcilerini (Android, iOS, web) oluştur; iOS URL şemasını `mobile/app.json` içindeki `REPLACE_WITH_IOS_CLIENT_ID` yerine yaz.
+
 ## OpenAPI sözleşmesi
 
 `backend/openapi.json` test paketi tarafından üretilir (`OpenApiContractTest`). API değiştiğinde `./mvnw verify` çalıştırıp dosyayı commit'le; değişiklikler diff'te görünür. Mobil istemci bu dosyadan üretilecek.
