@@ -12,11 +12,12 @@ export function shortName(full: string): string {
 }
 
 /** STAY_CONFLICT: one line per blocking stay, then the free rooms (no line when there are none). */
-export function conflictLines(problem: Problem, t: TFunction): string[] {
+export function conflictLines(problem: Problem, t: TFunction, wantedCheckIn?: string): string[] {
   const lines = (problem.conflicts ?? []).map((c) =>
     t('stays.conflictLine', {
       room: c.roomName,
-      date: formatDayLocative(c.checkIn),
+      // first clashing night: the blocker may have started before the range the user asked for
+      date: formatDayLocative(wantedCheckIn && wantedCheckIn > c.checkIn ? wantedCheckIn : c.checkIn),
       guest: shortName(c.guestName),
     }),
   );

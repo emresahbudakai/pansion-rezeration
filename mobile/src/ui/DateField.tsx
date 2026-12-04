@@ -62,7 +62,10 @@ export function DateField({ label, value, onChange, minimumDay }: Props) {
           locale="tr-TR"
           value={dayToPickerDate(value)}
           minimumDate={minimumDate}
-          onValueChange={(_event, date) => onChange(pickerDateToDay(date))}
+          onValueChange={(_event, date) => {
+            onChange(pickerDateToDay(date));
+            setOpen(false);
+          }}
         />
       ) : null}
     </View>

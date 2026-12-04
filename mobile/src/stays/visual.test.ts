@@ -31,6 +31,11 @@ test('every kind has an icon or a distinct pattern', () => {
       const s = kindStyle(kind, palette);
       expect(s.icon !== null || s.dashed || s.striped).toBe(true);
     }
+    const tuples = kinds.map((k) => {
+      const s = kindStyle(k, palette);
+      return JSON.stringify([s.icon, s.dashed, s.striped, s.color]);
+    });
+    expect(new Set(tuples).size).toBe(kinds.length);
   }
 });
 

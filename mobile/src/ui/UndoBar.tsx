@@ -1,24 +1,44 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/theme/useTheme';
 
 export const UNDO_VISIBLE_MS = 6000;
 
+type Props = {
+  message: string;
+  onUndo: () => void;
+  /** Called when the bar times out, so the parent can clear its undo state. */
+  onHide?: () => void;
+  /** Change it to show (and restart the timer for) the same message again. Defaults to the message. */
+  id?: string | number;
+};
+
 /** Message with an undo action; disappears by itself after 6 seconds. */
-export function UndoBar({ message, onUndo }: { message: string; onUndo: () => void }) {
+export function UndoBar({ message, onUndo, onHide, id }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  // Remember which message timed out, so a new message shows again without resetting state in an effect.
-  const [expiredFor, setExpiredFor] = useState<string | null>(null);
+  const barId = id ?? message;
+  // Remember which bar timed out, so a new message/id shows again without resetting state in an effect.
+  const [expiredFor, setExpiredFor] = useState<string | number | null>(null);
 
   useEffect(() => {
-    const id = setTimeout(() => setExpiredFor(message), UNDO_VISIBLE_MS);
-    return () => clearTimeout(id);
-  }, [message]);
+    const timer = setTimeout(() => {
+      setExpiredFor(barId);
+      onHide?.();
+    }, UNDO_VISIBLE_MS);
+    return () => clearTimeout(timer);
+    // onHide is read when the timer fires; restarting the timer on every parent render would never let it expire
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barId]);
 
-  if (expiredFor === message) return null;
+  useEffect(() => {
+    // Android announces live regions itself; iOS needs an explicit announcement.
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+  }, [barId, message]);
+
+  if (expiredFor === barId) return null;
   return (
     <View accessibilityLiveRegion="polite" style={[styles.bar, { backgroundColor: colors.text }]}>
       <Text style={[styles.message, { color: colors.background }]}>{message}</Text>

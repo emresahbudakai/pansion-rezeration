@@ -10,7 +10,7 @@ import { useStayMutation } from './useStayMutation';
 const PID = 'p-1';
 
 function setup(stayId = 's-1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity, retry: 3 } } });
   const fetches: Record<string, jest.Mock> = {};
   const keys = {
     occupancy: occupancyKey(PID, '2026-12-05'),

@@ -47,6 +47,6 @@ export function kindStyle(kind: StayKind, colors: Palette): KindStyle {
     case 'checkedOut':
       return { color: s.checkedOut.color, icon: glyph(s.checkedOut.icon), dashed: true, striped: false };
     case 'cancelled':
-      return { color: s.checkedOut.color, icon: null, dashed: true, striped: false };
+      return { color: s.checkedOut.color, icon: '✕', dashed: true, striped: false };
   }
 }

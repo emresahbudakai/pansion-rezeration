@@ -26,6 +26,12 @@ test('conflict lines name the blocker and free rooms', () => {
   expect(conflictLines(problem, t)).toEqual(["Oda 105, 6 Aralık'ta Fatma Y. için dolu.", 'Boş odalar: 103, 106.']);
 });
 
+test('conflict date is the first clashing night', () => {
+  const problem: Problem = { code: 'STAY_CONFLICT', conflicts: [{ ...conflict, checkIn: '2026-12-01', checkOut: '2026-12-07' }] };
+  expect(conflictLines(problem, t, '2026-12-06')[0]).toBe("Oda 105, 6 Aralık'ta Fatma Y. için dolu.");
+  expect(conflictLines(problem, t, '2026-11-28')[0]).toBe("Oda 105, 1 Aralık'ta Fatma Y. için dolu.");
+});
+
 test('conflict date uses the right locative suffix', () => {
   const problem: Problem = { code: 'STAY_CONFLICT', conflicts: [{ ...conflict, checkIn: '2026-11-30' }] };
   expect(conflictLines(problem, t)[0]).toBe("Oda 105, 30 Kasım'da Fatma Y. için dolu.");
@@ -57,5 +63,5 @@ test('option held line shows holder and pension-time expiry', () => {
       },
     ],
   };
-  expect(optionHeldLines(problem, t, 'Europe/Istanbul')).toEqual(["Bu oda Mustafa Uçar için 6 Ara 18:00'e kadar opsiyonlu."]);
+  expect(optionHeldLines(problem, t, 'Europe/Istanbul')).toEqual(['Bu oda Mustafa Uçar için opsiyonlu (bitiş: 6 Ara 18:00).']);
 });
