@@ -75,12 +75,16 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="auto" />
         <OfflineBanner />
-        <Gate />
+        {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
+        <View style={styles.fill}>
+          <Gate />
+        </View>
       </SessionProvider>
     </QueryClientProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 },
 });

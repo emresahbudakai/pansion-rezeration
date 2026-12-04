@@ -53,10 +53,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
 
-  const fetchMe = useCallback(async () => {
+  // Returns false when the session was signed out meanwhile: the result is dropped.
+  const fetchMe = useCallback(async (): Promise<boolean> => {
+    const gen = generation.current;
     const dto = unwrap(await api.GET('/api/me'));
     const memberships = dto.memberships;
     const remembered = await activePension.get();
+    if (gen !== generation.current) return false;
     let active = memberships.some((m) => m.pensionId === remembered) ? remembered : null;
     if (!active && memberships.length === 1) {
       active = memberships[0].pensionId;
@@ -66,11 +69,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     setMe(dto);
     setActivePensionId(active);
+    return true;
   }, []);
 
   const loadMe = useCallback(async () => {
-    await fetchMe();
-    setStatus('signedIn');
+    if (await fetchMe()) setStatus('signedIn');
   }, [fetchMe]);
 
   const markSignedOut = useCallback(() => {
@@ -93,7 +96,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Config and /me run in parallel and are applied together, so a too-old version never flashes the app.
       const meResult = tokens
         ? fetchMe().then(
-            () => 'ok' as const,
+            (applied) => (applied ? ('ok' as const) : ('stale' as const)),
             (e: unknown) =>
               e instanceof ApiError && e.kind === 'http' && e.status === 401 ? ('expired' as const) : ('failed' as const),
           )
@@ -101,6 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const [version, result] = await Promise.all([fetchVersionOk(), meResult]);
       if (cancelled) return;
       setVersionOk(version);
+      if (result === 'stale') return;
       if (result === 'ok') setStatus('signedIn');
       else if (result === 'failed') setStartFailed(true);
       else setStatus('signedOut');
@@ -127,10 +131,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signInDev = useCallback(
     async (email: string, name?: string) => {
-      if (!__DEV__) throw new Error('dev login is not available');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { devLogin } = require('@/auth/devLogin') as typeof import('@/auth/devLogin');
-      await completeSignIn(await devLogin(email, name));
+      // The require must sit inside the __DEV__ branch so release bundles drop devLogin.
+      if (__DEV__) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { devLogin } = require('@/auth/devLogin') as typeof import('@/auth/devLogin');
+        await completeSignIn(await devLogin(email, name));
+        return;
+      }
+      throw new Error('dev login is not available');
     },
     [completeSignIn],
   );
