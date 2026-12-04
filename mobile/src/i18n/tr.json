@@ -185,9 +185,32 @@
     "saveAnyway": "Yine de kaydet",
     "bedsBelowTitle": "Bu odada ileri tarihli rezervasyonlar var. Yatak sayısı kişi sayısından az olacak:",
     "futureStaysTitle": "Bu odada ileri tarihli rezervasyonlar var, arşivlenemez:",
-    "stayLine": "{{date}} · {{count}} kişi"
+    "stayLine": "{{date}} · {{count}} kişi",
+    "team": "Ekip",
+    "personal": "Kişisel"
   },
-  "team": {},
+  "team": {
+    "members": "Üyeler",
+    "inviteRole": "Davet edilecek rol",
+    "createInvite": "Davet kodu oluştur",
+    "inviteCode": "Davet kodu",
+    "inviteExpires": "Son geçerlilik: {{date}}",
+    "share": "Paylaş",
+    "inviteShareMessage": "{{pension}} pansiyonuna katılmak için davet kodunuz: {{code}}",
+    "memberNotFound": "Üye bulunamadı.",
+    "role": "Rol",
+    "remove": "Ekipten çıkar",
+    "removeTitle": "Ekipten çıkarılsın mı?",
+    "removeMessage": "{{name}} artık bu pansiyona erişemeyecek.",
+    "ownerLocked": "Sahibin rolü değiştirilemez."
+  },
+  "personal": {
+    "notifyMe": "Bana bildirim gönder",
+    "switchPension": "Çalışılan pansiyonu değiştir",
+    "leave": "Pansiyondan ayrıl",
+    "leaveTitle": "Pansiyondan ayrılınsın mı?",
+    "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak."
+  },
   "tabs": {
     "occupancy": "Doluluk",
     "today": "Bugün",

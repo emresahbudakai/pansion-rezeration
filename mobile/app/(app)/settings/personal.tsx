@@ -1,0 +1,82 @@
+import { useMutation } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Alert, Switch, Text, View } from 'react-native';
+
+import { api } from '@/api/client';
+import { errorMessage, unwrap } from '@/api/errors';
+import { activePension } from '@/session/activePension';
+import { useCan, useSession } from '@/session/SessionProvider';
+import { useTheme } from '@/theme/useTheme';
+import { Button } from '@/ui/Button';
+import { ErrorText } from '@/ui/ErrorText';
+import { Screen } from '@/ui/Screen';
+
+export default function Personal() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { manage } = useCan();
+  const { me, activePensionId, activeMembership, refreshMe, signOut } = useSession();
+  const pensionId = activePensionId ?? '';
+  const [enabled, setEnabled] = useState(activeMembership?.notificationsEnabled ?? false);
+
+  const notify = useMutation({
+    mutationFn: async (value: boolean) =>
+      unwrap(
+        await api.PATCH('/api/pensions/{pid}/me', {
+          params: { path: { pid: pensionId } },
+          body: { notificationsEnabled: value },
+        }),
+      ),
+    onMutate: (value) => setEnabled(value),
+    onError: (_e, value) => setEnabled(!value),
+  });
+
+  const leave = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.DELETE('/api/pensions/{pid}/members/me', { params: { path: { pid: pensionId } } })),
+    onSuccess: async () => {
+      // No manual navigation: the Gate in the root layout resolves the next route once /me changes.
+      await activePension.clear();
+      await refreshMe();
+    },
+  });
+
+  const confirmLeave = () =>
+    Alert.alert(
+      t('personal.leaveTitle'),
+      t('personal.leaveMessage', { pension: activeMembership?.pensionName ?? '' }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('personal.leave'), style: 'destructive', onPress: () => leave.mutate() },
+      ],
+    );
+
+  return (
+    <Screen scroll>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{t('personal.notifyMe')}</Text>
+        <Switch
+          accessibilityLabel={t('personal.notifyMe')}
+          value={enabled}
+          onValueChange={(v) => notify.mutate(v)}
+        />
+      </View>
+      {notify.isError ? <ErrorText message={errorMessage(notify.error, t)} /> : null}
+      {(me?.memberships.length ?? 0) > 1 ? (
+        <Button
+          title={t('personal.switchPension')}
+          variant="secondary"
+          onPress={() => router.push('/choose-pension')}
+        />
+      ) : null}
+      {!manage ? (
+        <Button title={t('personal.leave')} variant="danger" loading={leave.isPending} onPress={confirmLeave} />
+      ) : null}
+      {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
+      <Button title={t('settings.signOut')} variant="secondary" onPress={signOut} />
+    </Screen>
+  );
+}

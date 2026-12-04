@@ -30,6 +30,10 @@ export default function Settings() {
           <ListRow title={t('settings.rooms')} onPress={() => router.push('/settings/rooms')} />
         </View>
       ) : null}
+      <View>
+        <ListRow title={t('settings.team')} onPress={() => router.push('/settings/team')} />
+        <ListRow title={t('settings.personal')} onPress={() => router.push('/settings/personal')} />
+      </View>
       <Button title={t('settings.signOut')} variant="secondary" onPress={signOut} />
     </Screen>
   );
