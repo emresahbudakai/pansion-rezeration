@@ -12,6 +12,7 @@ import { useStructure } from '@/settings/useStructure';
 import { addDays, formatDay, todayIn } from '@/stays/dates';
 import { occupancyKey } from '@/stays/keys';
 import { OccupancyGrid } from '@/stays/OccupancyGrid';
+import { OccupancySearch } from '@/stays/OccupancySearch';
 import { occupancyView, type OccupancyView } from '@/stays/occupancyView';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useTheme } from '@/theme/useTheme';
@@ -73,8 +74,7 @@ export default function Occupancy() {
       {view === 'table' ? (
         <WeekTable />
       ) : (
-        // Placeholder until the guest/availability search (Plan 5, Task 5).
-        <Text style={{ color: colors.text }}>{t('common.comingSoon')}</Text>
+        <OccupancySearch />
       )}
     </Screen>
   );

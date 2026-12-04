@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import '@/i18n';
 import { addDays, formatDay, todayIn } from '@/stays/dates';
@@ -174,17 +174,18 @@ test('a tap before the stored view arrives wins over it', async () => {
   mockViewGet.mockReturnValue(new Promise((r) => (resolveView = r)));
   await render(wrap(<Occupancy />));
   await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
-  expect(await screen.findByText('Çok yakında')).toBeOnTheScreen();
-  resolveView('table');
-  await Promise.resolve();
-  expect(screen.getByText('Çok yakında')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
+  await act(async () => {
+    resolveView('table');
+  });
+  expect(screen.getByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
   expect(screen.queryByText('Bahçe')).toBeNull();
 });
 
 test('remembers the last view', async () => {
   mockViewGet.mockResolvedValue('search');
   await render(wrap(<Occupancy />));
-  expect(await screen.findByText('Çok yakında')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Boş oda ara' })).toBeOnTheScreen();
   expect(screen.queryByText('Bahçe')).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Tablo' }));
   expect(mockViewSet).toHaveBeenCalledWith('table');

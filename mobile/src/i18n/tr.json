@@ -235,6 +235,17 @@
     "shareLocation": "Konum: {{url}}",
     "shareTemplate": "{{pension}}: {{range}} ({{nights}} gece), {{rooms}}.{{location}} İyi yolculuklar.",
     "dateFieldHint": "Tarih seçmek için dokunun",
+    "checkIn": "Geliş",
+    "checkOut": "Çıkış",
+    "nights": "{{count}} gece",
+    "guests": "Kişi sayısı",
+    "guestsValue": "{{count}} kişi",
+    "guestsLess": "Kişi azalt",
+    "guestsMore": "Kişi artır",
+    "beds": "{{count}} yatak",
+    "searchRooms": "Boş oda ara",
+    "selectRooms": "Seç",
+    "noRoomsFree": "Bu tarihlerde uygun oda yok",
     "undo": "Geri al"
   },
   "personal": {
