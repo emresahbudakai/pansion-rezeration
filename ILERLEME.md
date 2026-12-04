@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-04
 
 ## Şu anki aşama
 
-Plan 4 (mobil temel) bitti ve `main`de. Sıradaki: Plan 5 (mobil rezervasyon ekranları) yazılacak.
+Plan 4 (mobil temel) bitti ve `main`de. Plan 5 (mobil rezervasyon ekranları, 11 task) yazıldı, kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-05-plan-5-mobil-rezervasyon.md`.
 
 ## Yapılanlar
 
@@ -53,6 +53,7 @@ Plan 4 (mobil temel) bitti ve `main`de. Sıradaki: Plan 5 (mobil rezervasyon ekr
 - Plan 5 (backend): yenileme token'ı için kısa tolerans süresi. Zayıf internette yenileme yanıtı telefona ulaşmazsa eski token tekrar kullanılır ve backend bütün oturumları kapatır ("sebepsiz çıkış"). Öneri: yeni token henüz kullanılmadıysa ~60 sn içinde eski token'la gelen isteğe yeniden token ver.
 - Plan 5 küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
 - Cihazda elle denenecekler (development build gerekince): bildirime dokununca soğuk açılışta doğru ekran, Android geri tuşu, başlıkların altında çift boşluk olup olmadığı, internet yok bandı, Google girişi.
+- Plan 6: sunucu seçimi yeniden konuşulacak. Kullanıcı Oracle Cloud kurulumunu karışık buldu ve Railway'i sordu (kurulumu kolay ama ücretli, güncel fiyat Plan 6'da kontrol edilecek; para kararı kullanıcıda).
 - Plan 6: push_ticket.created_at veritabanı saatini kullanıyor (uygulama saati değil); makbuzlar 100'lük sorgulanıyor (Expo 1000'e izin veriyor); açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0); Bugün ekranındaki 4 sorgu tek işlemde değil; Bugün ekranı ve POST stay işlemleri için 404/görüntüleyen testleri eksik.
 - Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
 
@@ -139,6 +140,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Plan 5'i (mobil rezervasyon ekranları: doluluk, rezervasyon formu ve detayı, Bugün, misafirler) yaz.
-2. Kullanıcının yapacakları: ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için; yapılana kadar push kaydı atlanır); Google Cloud'da Android (paket `com.pansiyonapp.app` + SHA-1), iOS ve Web OAuth istemcileri. iOS istemci ID'si gelince `mobile/app.json`'daki `iosUrlScheme` yer tutucusu (`REPLACE_WITH_IOS_CLIENT_ID`) değiştirilmeli. Yapılana kadar giriş Expo Go'da test girişiyle yapılır (README "Mobil").
+1. Kullanıcı Plan 5'i incelesin; onaydan sonra subagent-driven ile uygula. Plan 5, Plan 4'ten kalan arşivlenmiş oda listesini ve yenileme token'ı toleransını da içeriyor.
+2. Kullanıcının yapacakları (acil değil, Plan 6'ya, yani APK ve canlıya çıkışa kadar bekleyebilir): ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için; yapılana kadar push kaydı atlanır); Google Cloud'da Android (paket `com.pansiyonapp.app` + SHA-1), iOS ve Web OAuth istemcileri. iOS istemci ID'si gelince `mobile/app.json`'daki `iosUrlScheme` yer tutucusu (`REPLACE_WITH_IOS_CLIENT_ID`) değiştirilmeli. Yapılana kadar giriş Expo Go'da test girişiyle yapılır (README "Mobil").
 3. Uygulamayı telefonda dene: README "Mobil" bölümündeki adımlarla Expo Go'da aç, test girişiyle pansiyon kur.
