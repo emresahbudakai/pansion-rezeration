@@ -2992,7 +2992,7 @@
             "type" : "string"
           },
           "email" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "memberships" : {
             "type" : "array",
@@ -3001,7 +3001,7 @@
             }
           }
         },
-        "required" : [ "email", "id", "memberships", "name" ]
+        "required" : [ "id", "memberships", "name" ]
       },
       "MembershipView" : {
         "type" : "object",

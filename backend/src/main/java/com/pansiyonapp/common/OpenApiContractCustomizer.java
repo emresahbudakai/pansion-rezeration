@@ -1,6 +1,7 @@
 package com.pansiyonapp.common;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -95,7 +96,7 @@ public class OpenApiContractCustomizer implements OpenApiCustomizer {
         if (schema.getAdditionalProperties() instanceof Schema<?> additional) {
             collect(additional, schemas, out);
         }
-        for (List<Schema> branches : java.util.Arrays.asList(schema.getOneOf(), schema.getAnyOf(), schema.getAllOf())) {
+        for (List<Schema> branches : Arrays.asList(schema.getOneOf(), schema.getAnyOf(), schema.getAllOf())) {
             if (branches != null) {
                 branches.forEach(b -> collect(b, schemas, out));
             }
@@ -127,7 +128,7 @@ public class OpenApiContractCustomizer implements OpenApiCustomizer {
         if (schema.getTypes() != null && schema.getTypes().contains("null")) {
             return true;
         }
-        for (List<Schema> branches : java.util.Arrays.asList(schema.getOneOf(), schema.getAnyOf())) {
+        for (List<Schema> branches : Arrays.asList(schema.getOneOf(), schema.getAnyOf())) {
             if (branches != null && branches.stream().anyMatch(OpenApiContractCustomizer::allowsNull)) {
                 return true;
             }

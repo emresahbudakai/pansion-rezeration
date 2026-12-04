@@ -3,6 +3,7 @@ package com.pansiyonapp.user;
 import java.util.List;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/me")
 public class MeController {
 
-    record MeDto(UUID id, String name, String email, List<MembershipView> memberships) {
+    record MeDto(UUID id, String name, @Nullable String email, List<MembershipView> memberships) {
     }
 
     private final AppUserRepository users;

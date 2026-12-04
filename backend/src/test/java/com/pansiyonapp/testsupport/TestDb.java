@@ -22,6 +22,11 @@ public class TestDb {
                 UUID.class, "u-" + UUID.randomUUID() + "@test.local");
     }
 
+    /** User whose identity provider gave no email (app_user.email is nullable). */
+    public UUID insertUserWithoutEmail() {
+        return jdbc.queryForObject("insert into app_user (name) values ('No Email') returning id", UUID.class);
+    }
+
     public UUID insertPension() {
         return insertPension("Europe/Istanbul");
     }

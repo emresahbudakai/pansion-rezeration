@@ -89,7 +89,10 @@ class OpenApiContractTest extends ApiTestBase {
                 texts(pension.get("properties").get("locationUrl").get("type")));
 
         Assertions.assertTrue(texts(schemas.get("MeDto").get("required"))
-                .containsAll(List.of("id", "name", "email", "memberships")));
+                .containsAll(List.of("id", "name", "memberships")));
+        Assertions.assertFalse(texts(schemas.get("MeDto").get("required")).contains("email"));
+        Assertions.assertEquals(List.of("string", "null"),
+                texts(schemas.get("MeDto").get("properties").get("email").get("type")));
 
         // Request schemas keep the required lists that bean validation produces.
         Assertions.assertEquals(List.of("defaultBeds", "name", "rangeEnd", "rangeStart"),
@@ -134,28 +137,30 @@ class OpenApiContractTest extends ApiTestBase {
                 "CONFIRMED", null);
 
         String p = "/api/pensions/" + s.pensionId();
-        record Call(String operationId, String url, String body) {
+        record Call(String operationId, String url, String body, String token) {
         }
         List<Call> calls = List.of(
-                new Call("getMe", "/api/me", null),
-                new Call("getPension", p, null),
-                new Call("getStructure", p + "/structure", null),
-                new Call("listMembers", p + "/members", null),
-                new Call("getToday", p + "/today", null),
-                new Call("getOccupancy", p + "/occupancy?from=" + d + "&days=7", null),
-                new Call("getStay", p + "/stays/" + confirmed, null),
-                new Call("getStay", p + "/stays/" + cancelled, null),
-                new Call("getStay", p + "/stays/" + noPhoneStay, null),
-                new Call("getGuest", p + "/guests/" + guest, null),
-                new Call("getGuest", p + "/guests/" + noPhoneGuest, null),
-                new Call("lookupGuest", p + "/guests/lookup", "{\"phone\":\"+905550000000\"}"));
+                new Call("getMe", "/api/me", null, s.token()),
+                new Call("getPension", p, null, s.token()),
+                new Call("getStructure", p + "/structure", null, s.token()),
+                new Call("listMembers", p + "/members", null, s.token()),
+                new Call("getToday", p + "/today", null, s.token()),
+                new Call("getOccupancy", p + "/occupancy?from=" + d + "&days=7", null, s.token()),
+                new Call("getStay", p + "/stays/" + confirmed, null, s.token()),
+                new Call("getStay", p + "/stays/" + cancelled, null, s.token()),
+                new Call("getStay", p + "/stays/" + noPhoneStay, null, s.token()),
+                new Call("getGuest", p + "/guests/" + guest, null, s.token()),
+                new Call("getGuest", p + "/guests/" + noPhoneGuest, null, s.token()),
+                new Call("lookupGuest", p + "/guests/lookup", "{\"phone\":\"+905550000000\"}", s.token()),
+                new Call("getMe", "/api/me", null, tokenFor(testDb().insertUserWithoutEmail())));
 
         JsonNode doc = apiDocs();
         Set<String> nullsSeen = new HashSet<>();
         for (Call c : calls) {
             var req = c.body() == null ? MockMvcRequestBuilders.get(c.url())
                     : MockMvcRequestBuilders.post(c.url()).contentType(MediaType.APPLICATION_JSON).content(c.body());
-            String json = mvc.perform(req.header("Authorization", "Bearer " + s.token())).andReturn().getResponse()
+            String json = mvc.perform(req.header("Authorization", "Bearer " + c.token())).andExpect(status().isOk())
+                    .andReturn().getResponse()
                     .getContentAsString(StandardCharsets.UTF_8);
             Assertions.assertFalse(json.isEmpty(), "empty response: " + c);
             checkAgainstSchema(doc, JSON.readTree(json), responseSchema(doc, c.operationId()), c.operationId(),
@@ -166,7 +171,7 @@ class OpenApiContractTest extends ApiTestBase {
                 "StayDetail.optionExpiresAt", "StayDetail.depositAmountMinor", "StayDetail.currency",
                 "StayDetail.lastChange", "StayGuest.phone", "StayGuest.note", "GuestSummary.note",
                 "GuestSummary.phone", "TodayItem.optionExpiresAt", "TodayItem.guestPhone",
-                "OccupancyStay.optionExpiresAt", "LookupResponse.guest")), nullsSeen.toString());
+                "OccupancyStay.optionExpiresAt", "LookupResponse.guest", "MeDto.email")), nullsSeen.toString());
     }
 
     private JsonNode apiDocs() throws Exception {
