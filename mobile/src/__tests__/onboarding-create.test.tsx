@@ -44,3 +44,18 @@ test('create keeps typed name when offline', async () => {
   expect(screen.getByLabelText('Pansiyon adı').props.value).toBe('Çamlık');
   expect(mockReplace).not.toHaveBeenCalled();
 });
+
+test('retry after a failed follow-up does not create a second pension', async () => {
+  mockPost.mockResolvedValue({ data: { id: 'p-1', name: 'Çamlık' }, response: { ok: true, status: 201 } });
+  mockSession.refreshMe.mockRejectedValueOnce(networkError());
+  await render(<Create />);
+
+  await fireEvent.changeText(screen.getByLabelText('Pansiyon adı'), 'Çamlık');
+  await fireEvent.press(screen.getByRole('button', { name: 'Pansiyonu oluştur' }));
+  expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Pansiyonu oluştur' }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/setup'));
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockSession.selectPension).toHaveBeenCalledWith('p-1');
+});

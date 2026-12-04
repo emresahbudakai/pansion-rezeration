@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -21,6 +21,7 @@ export default function CreatePension() {
   const { refreshMe, selectPension } = useSession();
   const [name, setName] = useState('');
   const [countryCode, setCountryCode] = useState('TR');
+  const createdId = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +29,18 @@ export default function CreatePension() {
     setBusy(true);
     setError(null);
     try {
-      const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const pension = unwrap(
-        await api.POST('/api/pensions', {
-          body: { name: name.trim(), countryCode, timezone: defaultTimezone(countryCode, deviceTz) },
-        }),
-      );
+      // Once created, a retry must not POST again (it would create a second pension).
+      if (createdId.current === null) {
+        const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const pension = unwrap(
+          await api.POST('/api/pensions', {
+            body: { name: name.trim(), countryCode, timezone: defaultTimezone(countryCode, deviceTz) },
+          }),
+        );
+        createdId.current = pension.id;
+      }
       await refreshMe();
-      await selectPension(pension.id);
+      await selectPension(createdId.current);
       router.replace('/setup');
     } catch (e) {
       setError(errorMessage(e, t));

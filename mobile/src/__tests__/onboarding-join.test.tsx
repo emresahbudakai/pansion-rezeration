@@ -44,3 +44,31 @@ test('join shows TOO_MANY_ATTEMPTS message', async () => {
   expect(await screen.findByText(/Çok fazla deneme yapıldı/)).toBeOnTheScreen();
   expect(mockReplace).not.toHaveBeenCalled();
 });
+
+test('retry after a failed follow-up does not accept the code again', async () => {
+  mockPost.mockResolvedValue({
+    data: { pensionId: 'p-2', pensionName: 'Çamlık', role: 'EDITOR' },
+    response: { ok: true, status: 200 },
+  });
+  mockSession.refreshMe.mockRejectedValueOnce(new ApiError({ kind: 'network', code: 'NETWORK' }));
+  await render(<Join />);
+
+  await fireEvent.changeText(screen.getByLabelText('Davet kodu'), 'ABC123');
+  await fireEvent.press(screen.getByRole('button', { name: 'Katıl' }));
+  expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Katıl' }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/occupancy'));
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockSession.selectPension).toHaveBeenCalledWith('p-2');
+});
+
+test('join shows a join-specific message for ALREADY_MEMBER', async () => {
+  mockPost.mockRejectedValue(new ApiError({ kind: 'http', status: 409, code: 'ALREADY_MEMBER' }));
+  await render(<Join />);
+
+  await fireEvent.changeText(screen.getByLabelText('Davet kodu'), 'ABC123');
+  await fireEvent.press(screen.getByRole('button', { name: 'Katıl' }));
+
+  expect(await screen.findByText('Bu pansiyonun zaten üyesisiniz.')).toBeOnTheScreen();
+});

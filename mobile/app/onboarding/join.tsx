@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '@/api/client';
-import { errorMessage, unwrap } from '@/api/errors';
+import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { normalizeInviteCode } from '@/setup/normalizeInviteCode';
 import { Button } from '@/ui/Button';
@@ -16,6 +16,7 @@ export default function JoinPension() {
   const router = useRouter();
   const { refreshMe, selectPension } = useSession();
   const [code, setCode] = useState('');
+  const joinedId = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,12 +24,16 @@ export default function JoinPension() {
     setBusy(true);
     setError(null);
     try {
-      const joined = unwrap(await api.POST('/api/invites/accept', { body: { code: normalizeInviteCode(code) } }));
+      // Once accepted, a retry only redoes the follow-up steps (the code is already used up).
+      if (joinedId.current === null) {
+        const joined = unwrap(await api.POST('/api/invites/accept', { body: { code: normalizeInviteCode(code) } }));
+        joinedId.current = joined.pensionId;
+      }
       await refreshMe();
-      await selectPension(joined.pensionId);
+      await selectPension(joinedId.current);
       router.replace('/occupancy');
     } catch (e) {
-      setError(errorMessage(e, t));
+      setError(e instanceof ApiError && e.code === 'ALREADY_MEMBER' ? t('onboarding.alreadyMember') : errorMessage(e, t));
     } finally {
       setBusy(false);
     }
