@@ -69,6 +69,15 @@ test('pension form patches only changed fields', async () => {
   expect(mockBack).toHaveBeenCalled();
 });
 
+test('a failing session refresh after a saved patch still goes back without an error', async () => {
+  mockRefreshMe.mockRejectedValueOnce(new Error('offline'));
+  await render(wrap(<Pension />));
+  await fireEvent.changeText(await screen.findByLabelText('Sabah bildirim saati'), '07:00');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 test('clearing location link sends empty string', async () => {
   await render(wrap(<Pension />));
   const link = await screen.findByLabelText('Konum linki');

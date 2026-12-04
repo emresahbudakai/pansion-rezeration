@@ -22,9 +22,10 @@ type UpdatePensionRequest = components['schemas']['UpdatePensionRequest'];
 
 export default function PensionSettings() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { activePensionId } = useSession();
   const pensionId = activePensionId ?? '';
-  const pension = useQuery({
+  const pension =useQuery({
     queryKey: pensionQueryKey(pensionId),
     queryFn: async () =>
       unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),
@@ -40,7 +41,7 @@ export default function PensionSettings() {
           <Button title={t('common.retry')} variant="secondary" onPress={() => void pension.refetch()} />
         </>
       ) : (
-        <Text>{t('common.loading')}</Text>
+        <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
       )}
     </Screen>
   );
@@ -83,7 +84,10 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: pensionQueryKey(pensionId) });
-      await refreshMe();
+      // The save itself succeeded; a failed name refresh must not look like a save failure.
+      try {
+        await refreshMe();
+      } catch {}
       router.back();
     },
   });

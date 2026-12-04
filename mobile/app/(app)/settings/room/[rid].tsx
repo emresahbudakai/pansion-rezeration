@@ -168,9 +168,23 @@ function RoomForm({
 
   return (
     <Screen scroll>
-      <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
+      <TextField
+        label={t('settings.roomName')}
+        value={name}
+        onChangeText={(v) => {
+          save.reset();
+          setName(v);
+        }}
+        maxLength={100}
+      />
       <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
-      <BedChooser selected={beds} onChoose={setBeds} />
+      <BedChooser
+        selected={beds}
+        onChoose={(b) => {
+          save.reset();
+          setBeds(b);
+        }}
+      />
       {structure.groups.length > 1 ? (
         <>
           <Text style={{ color: colors.textMuted }}>{t('settings.roomGroup')}</Text>
@@ -179,7 +193,10 @@ function RoomForm({
               key={g.id}
               title={g.name}
               variant={g.id === groupId ? 'primary' : 'secondary'}
-              onPress={() => setGroupId(g.id)}
+              onPress={() => {
+                save.reset();
+                setGroupId(g.id);
+              }}
             />
           ))}
         </>

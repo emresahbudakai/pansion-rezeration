@@ -78,6 +78,21 @@ test('lower beds asks confirmation and resends with confirm', async () => {
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
 });
 
+test('editing after a beds warning drops the confirm button', async () => {
+  mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await fireEvent.press(screen.getByRole('button', { name: '1 yataklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: '2 yataklı' }));
+  expect(screen.queryByRole('button', { name: 'Yine de kaydet' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
+  expect(mockPatch.mock.calls[1][1].params.query).toEqual({ confirm: false });
+});
+
 test('archive blocked shows future stays', async () => {
   mockPost.mockResolvedValueOnce(conflict({ code: 'ROOM_HAS_FUTURE_STAYS', stays }));
   await render(wrap(<Room />));
