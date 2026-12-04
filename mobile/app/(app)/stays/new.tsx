@@ -1,16 +1,472 @@
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { api } from '@/api/client';
+import type { components } from '@/api/schema';
+import { ApiError, errorMessage, unwrap } from '@/api/errors';
+import { useSession } from '@/session/SessionProvider';
+import { pensionQueryKey } from '@/settings/keys';
+import { useStructure } from '@/settings/useStructure';
+import {
+  buildBookingRequest,
+  isPastArrival,
+  liraToMinor,
+  needsGuestPresent,
+  type BookingForm,
+  type CreateBookingRequest,
+  type RoomLine,
+} from '@/stays/bookingForm';
+import { conflictLines, optionHeldLines } from '@/stays/conflicts';
+import { addDays, dayIn, defaultOptionExpiry, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
-import { Screen } from '@/ui/Screen';
+import { Button } from '@/ui/Button';
+import { ConflictNotice } from '@/ui/ConflictNotice';
+import { DateField } from '@/ui/DateField';
+import { ErrorText } from '@/ui/ErrorText';
+import { TextField } from '@/ui/TextField';
 
-// Placeholder until the new-booking form (Plan 5, Task 6).
+type Room = components['schemas']['RoomDto'];
+type Pension = components['schemas']['PensionDto'];
+type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string };
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MIN_GUESTS = 1;
+const MAX_GUESTS = 30;
+const DEFAULT_GUESTS = 2;
+const LOOKUP_DIGITS = 10;
+const LOOKUP_DELAY_MS = 400;
+
+const defaultGuests = (room: Room) => Math.min(DEFAULT_GUESTS, room.beds);
+
+/** Route params -> starting dates and room lines. Missing dates: arrival today, departure the day after. */
+function initialValues(params: Params, rooms: Room[], today: string) {
+  const checkIn = params.checkIn && DAY_RE.test(params.checkIn) ? params.checkIn : today;
+  const checkOut =
+    params.checkOut && DAY_RE.test(params.checkOut) && params.checkOut > checkIn ? params.checkOut : addDays(checkIn, 1);
+  const byId = new Map(rooms.map((r) => [r.id, r]));
+  const ids = (params.rooms ? params.rooms.split(',') : params.roomId ? [params.roomId] : []).filter(
+    (id, i, all) => byId.has(id) && all.indexOf(id) === i,
+  );
+  const picked = ids.map((id) => byId.get(id) as Room);
+  const guests = Number(params.guests);
+  let lines: RoomLine[];
+  if (params.rooms && Number.isInteger(guests) && guests > 0) {
+    // The searched head count is spread over the picked rooms: one each, then beds filled in order.
+    const counts = picked.map(() => 1);
+    let left = guests - picked.length;
+    picked.forEach((room, i) => {
+      const add = Math.max(0, Math.min(room.beds - 1, left));
+      counts[i] += add;
+      left -= add;
+    });
+    if (left > 0 && counts.length > 0) counts[0] += left;
+    lines = picked.map((room, i) => ({ roomId: room.id, guestCount: counts[i] }));
+  } else {
+    lines = picked.map((room) => ({ roomId: room.id, guestCount: defaultGuests(room) }));
+  }
+  return { checkIn, checkOut, lines };
+}
+
 export default function NewStay() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const params = useLocalSearchParams<Params>();
+  const { activePensionId } = useSession();
+  const pensionId = activePensionId ?? '';
+  const pension = useQuery({
+    queryKey: pensionQueryKey(pensionId),
+    queryFn: async () => unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),
+    enabled: pensionId !== '',
+  });
+  const structure = useStructure();
+
+  if (!pension.data || !structure.data) {
+    const error = pension.error ?? structure.error;
+    return (
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
+        {error ? (
+          <>
+            <ErrorText message={errorMessage(error, t)} />
+            <Button
+              title={t('common.retry')}
+              variant="secondary"
+              onPress={() => {
+                void pension.refetch();
+                void structure.refetch();
+              }}
+            />
+          </>
+        ) : (
+          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+        )}
+      </SafeAreaView>
+    );
+  }
+  const rooms = structure.data.groups.flatMap((g) => g.rooms);
+  return <Form pensionId={pensionId} pension={pension.data} rooms={rooms} params={params} />;
+}
+
+function Form({ pensionId, pension, rooms, params }: { pensionId: string; pension: Pension; rooms: Room[]; params: Params }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const tz = pension.timezone;
+  // Mount-time values: "today" and the default option expiry are in the pension's zone.
+  const [today] = useState(() => todayIn(tz));
+  const [initial] = useState(() => initialValues(params, rooms, today));
+
+  const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
+  const [note, setNote] = useState('');
+  const [known, setKnown] = useState<{ phone: string; visitCount: number } | null>(null);
+  const [checkIn, setCheckIn] = useState(initial.checkIn);
+  const [checkOut, setCheckOut] = useState(initial.checkOut);
+  const [lines, setLines] = useState<RoomLine[]>(initial.lines);
+  const [adding, setAdding] = useState(false);
+  const [guestPresent, setGuestPresent] = useState<boolean | null>(null);
+  const [depositReceived, setDepositReceived] = useState(false);
+  const [depositAmount, setDepositAmount] = useState('');
+  const [optionOpen, setOptionOpen] = useState(false);
+  const [optionDefault] = useState(() => defaultOptionExpiry(tz));
+  const [optionDay, setOptionDay] = useState(() => dayIn(optionDefault, tz));
+  const [optionTime, setOptionTime] = useState(() => timeIn(optionDefault, tz));
+  const [sent, setSent] = useState<CreateBookingRequest | null>(null);
+
+  // --- guest lookup by phone (decision 7) ---
+  const typedPhone = useRef('');
+  const lookedUp = useRef('');
+  const lookUp = useCallback(
+    async (raw: string) => {
+      const value = raw.trim();
+      if (value === '' || value === lookedUp.current) return;
+      lookedUp.current = value;
+      try {
+        const res = unwrap(
+          await api.POST('/api/pensions/{pid}/guests/lookup', { params: { path: { pid: pensionId } }, body: { phone: value } }),
+        );
+        if (typedPhone.current.trim() !== value) return; // the number changed meanwhile
+        const guest = res.guest;
+        if (!guest) {
+          setKnown(null);
+          return;
+        }
+        setKnown({ phone: value, visitCount: guest.visitCount });
+        // Only empty fields are filled: what the owner typed wins.
+        setName((n) => (n.trim() === '' ? guest.name : n));
+        setNote((n) => (n.trim() === '' ? (guest.note ?? '') : n));
+      } catch {
+        // Only a convenience: the booking itself resolves the phone.
+        lookedUp.current = '';
+      }
+    },
+    [pensionId],
+  );
+  useEffect(() => {
+    typedPhone.current = phone;
+    if (phone.replace(/\D/g, '').length < LOOKUP_DIGITS) return;
+    const timer = setTimeout(() => void lookUp(phone), LOOKUP_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [phone, lookUp]);
+
+  // --- availability hint for the picked rooms (never blocks saving) ---
+  const availability = useQuery({
+    queryKey: ['availability', pensionId, checkIn, checkOut, 1],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/pensions/{pid}/availability', {
+          params: { path: { pid: pensionId }, query: { checkIn, checkOut, guests: 1 } },
+        }),
+      ),
+    enabled: lines.length > 0,
+  });
+
+  const save = useStayMutation(
+    async (body: CreateBookingRequest) =>
+      unwrap(await api.POST('/api/pensions/{pid}/bookings', { params: { path: { pid: pensionId } }, body })),
+    { pensionId },
+  );
+  const sending = useRef(false);
+  function send(body: CreateBookingRequest) {
+    // Locked until the answer: the same booking is never sent twice.
+    if (sending.current) return;
+    sending.current = true;
+    setSent(body);
+    save.mutate(body, {
+      onSuccess: (res) => {
+        const first = res.stays.find((s) => s.roomId === body.rooms[0]?.roomId) ?? res.stays[0];
+        if (first) router.replace(`/stays/${first.id}`);
+      },
+      onSettled: () => {
+        sending.current = false;
+      },
+    });
+  }
+
+  const roomsById = new Map(rooms.map((r) => [r.id, r]));
+  const roomName = (id: string) => roomsById.get(id)?.name ?? '';
+  const nights = nightsBetween(checkIn, checkOut);
+  const pastArrival = isPastArrival(checkIn, today);
+  const askPresent = needsGuestPresent(checkIn, checkOut, today);
+  const depositOk = !pension.depositTracking || !depositReceived || depositAmount.trim() === '' || liraToMinor(depositAmount) !== null;
+  const timeOk = TIME_RE.test(optionTime);
+
+  const missing: string[] = [];
+  if (phone.trim() === '') missing.push(t('stays.phone'));
+  if (name.trim() === '') missing.push(t('stays.guestName'));
+  if (lines.length === 0) missing.push(t('stays.missingRoom'));
+  if (askPresent && guestPresent === null) missing.push(t('stays.missingGuestPresent'));
+  const canSave = missing.length === 0 && depositOk;
+
+  const form = (option: boolean): BookingForm => ({
+    today,
+    phone,
+    name,
+    note,
+    checkIn,
+    checkOut,
+    rooms: lines,
+    option,
+    optionExpiresAt: option && timeOk ? zonedDateTimeToIso(optionDay, optionTime, tz) : undefined,
+    guestPresent,
+    depositTracking: pension.depositTracking,
+    depositReceived,
+    depositAmount,
+  });
+
+  const changeCheckIn = (day: string) => {
+    setCheckIn(day);
+    if (nightsBetween(day, checkOut) < 1) setCheckOut(addDays(day, 1));
+  };
+  const changeCheckOut = (day: string) => setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
+  const setGuests = (roomId: string, n: number) =>
+    setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, guestCount: Math.min(MAX_GUESTS, Math.max(MIN_GUESTS, n)) } : l)));
+  const removeLine = (roomId: string) => setLines((ls) => ls.filter((l) => l.roomId !== roomId));
+  const addLine = (room: Room) => {
+    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room) }]));
+    setAdding(false);
+  };
+
+  const freeIds = availability.data ? new Set(availability.data.rooms.map((r) => r.roomId)) : null;
+  const busy = freeIds ? lines.filter((l) => !freeIds.has(l.roomId)).map((l) => roomName(l.roomId)) : [];
+  const addable = rooms.filter((r) => !lines.some((l) => l.roomId === r.id));
+
+  const error = save.error;
+  const apiError = error instanceof ApiError ? error : null;
+  let notice: string[] = [];
+  if (apiError?.problem && apiError.code === 'STAY_CONFLICT') {
+    notice = conflictLines(apiError.problem, t, sent?.checkIn ?? checkIn);
+  } else if (apiError?.problem && apiError.code === 'OPTION_HELD') {
+    notice = [...optionHeldLines(apiError.problem, t, tz), t('stays.overrideWarning')];
+  }
+  // The exact body that was refused, sent again with the option override.
+  const overrideBody = apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
+
   return (
-    <Screen>
-      <Text style={{ color: colors.text }}>{t('common.comingSoon')}</Text>
-    </Screen>
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* iOS: the ScrollView insets itself for the keyboard; Android: the view shrinks above it. */}
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets>
+          <TextField
+            label={t('stays.phone')}
+            value={phone}
+            onChangeText={setPhone}
+            onBlur={() => void lookUp(phone)}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxLength={30}
+          />
+          {known && known.phone === phone.trim() && known.visitCount > 0 ? (
+            <Text style={{ color: colors.textMuted }}>{t('stays.visits', { count: known.visitCount })}</Text>
+          ) : null}
+          <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={200} />
+          <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={500} />
+
+          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.rooms')}</Text>
+          {lines.map((line) => {
+            const room = roomsById.get(line.roomId);
+            if (!room) return null;
+            return (
+              <View key={line.roomId} style={[styles.line, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                <Text style={[styles.lineTitle, { color: colors.text }]}>
+                  {t('stays.roomLine', { room: room.name, beds: room.beds })}
+                </Text>
+                <View style={styles.stepper}>
+                  <Button
+                    title="−"
+                    variant="secondary"
+                    accessibilityLabel={t('stays.roomGuestsLess', { room: room.name })}
+                    disabled={line.guestCount <= MIN_GUESTS}
+                    onPress={() => setGuests(line.roomId, line.guestCount - 1)}
+                  />
+                  <Text
+                    accessibilityLabel={t('stays.roomGuestsValue', { room: room.name, count: line.guestCount })}
+                    style={[styles.count, { color: colors.text }]}>
+                    {t('stays.guestsValue', { count: line.guestCount })}
+                  </Text>
+                  <Button
+                    title="+"
+                    variant="secondary"
+                    accessibilityLabel={t('stays.roomGuestsMore', { room: room.name })}
+                    disabled={line.guestCount >= MAX_GUESTS}
+                    onPress={() => setGuests(line.roomId, line.guestCount + 1)}
+                  />
+                  <Button
+                    title={t('stays.removeRoom')}
+                    variant="secondary"
+                    accessibilityLabel={t('stays.removeRoomLabel', { room: room.name })}
+                    onPress={() => removeLine(line.roomId)}
+                  />
+                </View>
+                {line.guestCount > room.beds ? (
+                  <Text style={{ color: colors.status.attention.color }}>
+                    {t('stays.overBeds', { room: room.name, beds: room.beds, count: line.guestCount })}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+          <Button title={t('stays.addRoom')} variant="secondary" onPress={() => setAdding((a) => !a)} />
+          {adding ? (
+            addable.length > 0 ? (
+              <View style={styles.addList}>
+                {addable.map((room) => (
+                  <Button
+                    key={room.id}
+                    title={t('stays.addRoomOption', { room: room.name, beds: room.beds })}
+                    variant="secondary"
+                    onPress={() => addLine(room)}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Text style={{ color: colors.textMuted }}>{t('stays.noRoomsLeft')}</Text>
+            )
+          ) : null}
+
+          <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
+          <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
+          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nights })}</Text>
+          {busy.length > 0 ? (
+            <Text style={{ color: colors.status.attention.color }}>{t('stays.roomBusy', { rooms: busy.join(', ') })}</Text>
+          ) : null}
+
+          {askPresent ? (
+            <View style={styles.question}>
+              <Text style={{ color: colors.text }}>{t('stays.guestPresentQuestion')}</Text>
+              <View style={styles.row}>
+                <Button
+                  title={t('stays.yes')}
+                  variant={guestPresent === true ? 'primary' : 'secondary'}
+                  onPress={() => setGuestPresent(true)}
+                />
+                <Button
+                  title={t('stays.no')}
+                  variant={guestPresent === false ? 'primary' : 'secondary'}
+                  onPress={() => setGuestPresent(false)}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {pension.depositTracking ? (
+            <>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={t('stays.depositReceived')}
+                accessibilityState={{ checked: depositReceived }}
+                onPress={() => setDepositReceived((d) => !d)}
+                style={styles.checkRow}>
+                <View
+                  style={[
+                    styles.box,
+                    { borderColor: colors.primary, backgroundColor: depositReceived ? colors.primary : colors.surface },
+                  ]}
+                />
+                <Text style={{ color: colors.text }}>{t('stays.depositReceived')}</Text>
+              </Pressable>
+              {depositReceived ? (
+                <TextField
+                  label={t('stays.depositAmount')}
+                  value={depositAmount}
+                  onChangeText={setDepositAmount}
+                  keyboardType="decimal-pad"
+                  maxLength={12}
+                  error={depositOk ? undefined : t('stays.depositInvalid')}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+          {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
+          {overrideBody ? (
+            <Button
+              title={t('stays.saveAnyway')}
+              variant="danger"
+              disabled={save.isPending}
+              onPress={() => send(overrideBody)}
+            />
+          ) : null}
+
+          {missing.length > 0 ? (
+            <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
+          ) : null}
+          <Button
+            title={t('common.save')}
+            disabled={!canSave || save.isPending}
+            loading={save.isPending && sent?.option === false}
+            onPress={() => send(buildBookingRequest(form(false)))}
+          />
+          {!pastArrival && optionOpen ? (
+            <>
+              <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
+              <TextField
+                label={t('stays.optionUntilTime')}
+                value={optionTime}
+                onChangeText={setOptionTime}
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                error={timeOk ? undefined : t('stays.optionTimeInvalid')}
+              />
+            </>
+          ) : null}
+          {!pastArrival ? (
+            <Button
+              title={t('stays.saveOption')}
+              variant="secondary"
+              disabled={!canSave || save.isPending || (optionOpen && !timeOk)}
+              loading={save.isPending && sent?.option === true}
+              onPress={() => (optionOpen ? send(buildBookingRequest(form(true))) : setOptionOpen(true))}
+            />
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  padded: { padding: 16, gap: 12 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  section: { fontSize: 14 },
+  line: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 8 },
+  lineTitle: { fontSize: 16, fontWeight: '600' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  count: { fontSize: 16, minWidth: 56, textAlign: 'center' },
+  addList: { gap: 8 },
+  question: { gap: 8 },
+  row: { flexDirection: 'row', gap: 12 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
+});
