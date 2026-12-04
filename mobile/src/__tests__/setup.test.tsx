@@ -1,0 +1,147 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import '@/i18n';
+import { networkError } from '@/api/errors';
+
+import Setup from '../../app/setup/index';
+
+const mockReplace = jest.fn();
+const mockBack = jest.fn();
+const mockPost = jest.fn();
+const mockGet = jest.fn();
+let mockParams: Record<string, string> = {};
+
+jest.mock('@/session/SessionProvider', () => ({ useSession: () => ({ activePensionId: 'p-1' }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace, back: mockBack }),
+  useLocalSearchParams: () => mockParams,
+}));
+jest.mock('@/api/client', () => ({
+  api: {
+    GET: (...args: unknown[]) => mockGet(...args),
+    POST: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+const ok = (data: unknown) => ({ data, response: { ok: true, status: 201 } });
+
+async function renderSetup() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
+  await render(
+    <QueryClientProvider client={client}>
+      <Setup />
+    </QueryClientProvider>,
+  );
+}
+
+async function fillRange(start: string, end: string) {
+  await fireEvent.changeText(screen.getByLabelText('İlk oda numarası'), start);
+  await fireEvent.changeText(screen.getByLabelText('Son oda numarası'), end);
+}
+
+async function reachReview() {
+  await fillRange('101', '110');
+  await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));
+  await fireEvent.press(screen.getByRole('button', { name: '2 yataklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Evet' }));
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+  mockGet.mockResolvedValue(ok({ groups: [] }));
+});
+
+test('tiles appear while typing the range', async () => {
+  await renderSetup();
+  await fillRange('101', '103');
+  expect(screen.getByText('101')).toBeOnTheScreen();
+  expect(screen.getByText('102')).toBeOnTheScreen();
+  expect(screen.getByText('103')).toBeOnTheScreen();
+  expect(screen.queryByText('104')).toBeNull();
+});
+
+test('existing rooms are flagged before sending and block continuing', async () => {
+  mockGet.mockResolvedValue(
+    ok({ groups: [{ id: 'g', name: 'x', isDefault: true, sortOrder: 0, rooms: [{ id: 'r', name: '105', beds: 2, groupId: 'g', sortOrder: 0 }] }] }),
+  );
+  await renderSetup();
+  await fillRange('101', '110');
+  expect(await screen.findByText(/Bu odalar zaten var: 105/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Devam' })).toBeDisabled();
+});
+
+test('serverClashShowsNames', async () => {
+  mockPost.mockResolvedValue({
+    error: { code: 'ROOM_NAME_TAKEN', names: ['105'] },
+    response: { ok: false, status: 409 },
+  });
+  await renderSetup();
+  await reachReview();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  expect(await screen.findByText(/zaten kullanılıyor: 105/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+});
+
+test('offline save keeps the review step and can be retried', async () => {
+  mockPost.mockRejectedValueOnce(networkError());
+  mockPost.mockResolvedValueOnce(ok({ group: {}, rooms: [] }));
+  await renderSetup();
+  await reachReview();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  expect(await screen.findByRole('button', { name: 'Kurulumu bitir' })).toBeOnTheScreen();
+  expect(mockPost).toHaveBeenCalledTimes(2);
+});
+
+test('save sends the group request, then finish navigates to occupancy', async () => {
+  mockPost.mockResolvedValue(ok({ group: {}, rooms: [] }));
+  await renderSetup();
+  await fireEvent.changeText(screen.getByLabelText('Grup adı (isteğe bağlı)'), '1. Kat');
+  await reachReview();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Kurulumu bitir' }));
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/groups', {
+    params: { path: { pid: 'p-1' } },
+    body: { name: '1. Kat', rangeStart: 101, rangeEnd: 110, defaultBeds: 2, bedOverrides: {} },
+  });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/occupancy'));
+});
+
+test('addGroup mode returns to the previous screen when finished', async () => {
+  mockParams = { mode: 'addGroup' };
+  mockPost.mockResolvedValue(ok({ group: {}, rooms: [] }));
+  await renderSetup();
+  await reachReview();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Kurulumu bitir' }));
+  expect(mockBack).toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('single room is posted with its name and beds', async () => {
+  mockPost.mockResolvedValue(ok({ id: 'r' }));
+  await renderSetup();
+  await reachReview();
+  mockPost.mockResolvedValueOnce(ok({ group: {}, rooms: [] }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Tek oda ekle' }));
+
+  await fireEvent.changeText(screen.getByLabelText('Oda adı'), 'Bahçe evi');
+  await fireEvent.press(screen.getByRole('button', { name: '3 yataklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Odayı kaydet' }));
+
+  await waitFor(() =>
+    expect(mockPost).toHaveBeenLastCalledWith('/api/pensions/{pid}/rooms', {
+      params: { path: { pid: 'p-1' } },
+      body: { name: 'Bahçe evi', beds: 3 },
+    }),
+  );
+  expect(await screen.findByRole('button', { name: 'Kurulumu bitir' })).toBeOnTheScreen();
+});
