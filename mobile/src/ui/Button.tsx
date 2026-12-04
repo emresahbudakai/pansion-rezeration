@@ -8,9 +8,11 @@ type Props = {
   variant?: 'primary' | 'secondary' | 'danger';
   loading?: boolean;
   disabled?: boolean;
+  /** For icon-like titles ('‹'); defaults to the title. */
+  accessibilityLabel?: string;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false }: Props) {
+export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
   const filled = variant !== 'secondary';
@@ -20,7 +22,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}

@@ -21,6 +21,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings/team" options={pushed(t('settings.team'))} />
       <Stack.Screen name="settings/member/[uid]" options={pushed(t('team.memberTitle'))} />
       <Stack.Screen name="settings/personal" options={pushed(t('settings.personal'))} />
+      <Stack.Screen name="stays/new" options={pushed(t('stays.newTitle'))} />
       <Stack.Screen name="stays/[sid]" options={pushed(t('stays.title'))} />
     </Stack>
   );

@@ -214,6 +214,9 @@
   },
   "stays": {
     "title": "Rezervasyon",
+    "newTitle": "Yeni rezervasyon",
+    "barLabel": "Oda {{room}}, {{guest}}, {{range}}, {{status}}",
+    "emptyCellLabel": "Oda {{room}}, {{date}}, boş. Yeni rezervasyon için dokunun.",
     "kind": {
       "option": "Opsiyonlu",
       "optionExpired": "Opsiyon süresi doldu",
@@ -241,6 +244,15 @@
     "leave": "Pansiyondan ayrıl",
     "leaveTitle": "Pansiyondan ayrılınsın mı?",
     "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak."
+  },
+  "occupancy": {
+    "viewTable": "Tablo",
+    "viewSearch": "Ara",
+    "views": "Görünüm",
+    "prevWeek": "Önceki hafta",
+    "nextWeek": "Sonraki hafta",
+    "today": "Bugün",
+    "room": "Oda"
   },
   "today": {
     "arrivals": "Bugün gelecekler",
