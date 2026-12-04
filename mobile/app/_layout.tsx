@@ -1,14 +1,86 @@
-import { Stack } from 'expo-router';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import '@/i18n';
+import { queryClient } from '@/api/queryClient';
+import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
+import { SessionProvider, useSession } from '@/session/SessionProvider';
+import { useTheme } from '@/theme/useTheme';
+import { Button } from '@/ui/Button';
+import { OfflineBanner } from '@/ui/OfflineBanner';
 
-// Geçici: sonraki task'larda oturum/sağlayıcılar buraya gelir.
-export default function RootLayout() {
+// Which top-level route group each start route lives in.
+const GROUP: Record<Exclude<StartRoute, 'loading'>, string> = {
+  '/update-required': 'update-required',
+  '/sign-in': 'sign-in',
+  '/onboarding': 'onboarding',
+  '/choose-pension': 'choose-pension',
+  '/occupancy': '(app)',
+};
+
+function Loading() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { startFailed, retryStart } = useSession();
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]}>
+      {startFailed ? (
+        <>
+          <Text style={{ color: colors.text }}>{t('errors.NETWORK')}</Text>
+          <Button title={t('common.retry')} onPress={retryStart} />
+        </>
+      ) : (
+        <>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+function Gate() {
+  const session = useSession();
+  const segments = useSegments() as string[];
+
+  const route: StartRoute =
+    session.status === 'loading'
+      ? 'loading'
+      : resolveStartRoute({
+          versionOk: session.versionOk,
+          signedIn: session.status === 'signedIn',
+          memberships: session.me?.memberships ?? null,
+          activePensionId: session.activePensionId,
+        });
+
+  // The pension chooser also stays reachable once a pension is active (switching pensions from settings).
+  const allowed = route === '/occupancy' ? [GROUP[route], 'choose-pension'] : route === 'loading' ? [] : [GROUP[route]];
+  const misplaced = route !== 'loading' && !allowed.includes(segments[0]);
+
   return (
     <>
-      <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
+      {misplaced ? <Redirect href={route} /> : null}
+      {route === 'loading' ? <Loading /> : null}
     </>
   );
 }
+
+export default function RootLayout() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <StatusBar style="auto" />
+        <OfflineBanner />
+        <Gate />
+      </SessionProvider>
+    </QueryClientProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 },
+});

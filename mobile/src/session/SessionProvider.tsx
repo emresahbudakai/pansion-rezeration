@@ -1,0 +1,186 @@
+import Constants from 'expo-constants';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { api, setSessionExpiredHandler } from '@/api/client';
+import { ApiError, unwrap } from '@/api/errors';
+import { queryClient } from '@/api/queryClient';
+import type { components } from '@/api/schema';
+import { googleIdToken, googleSignOut } from '@/auth/google';
+import { tokenStore, type Tokens } from '@/auth/tokenStore';
+
+import { activePension } from './activePension';
+import type { MembershipView } from './resolveStartRoute';
+import { isVersionSupported } from './version';
+
+type MeDto = components['schemas']['MeDto'];
+
+type Session = {
+  status: 'loading' | 'signedOut' | 'signedIn';
+  me: MeDto | null;
+  activePensionId: string | null;
+  activeMembership: MembershipView | null;
+  /** App version vs the server's minimum; 'unknown' when /api/config is unreachable (does not block). */
+  versionOk: boolean | 'unknown';
+  /** Startup could not reach the server with a stored session; `retryStart` tries again. */
+  startFailed: boolean;
+  retryStart(): void;
+  signInWithGoogle(): Promise<void>;
+  signInDev(email: string, name?: string): Promise<void>;
+  selectPension(id: string): Promise<void>;
+  signOut(): Promise<void>;
+  refreshMe(): Promise<void>;
+};
+
+const SessionContext = createContext<Session | null>(null);
+
+async function fetchVersionOk(): Promise<boolean | 'unknown'> {
+  const current = Constants.expoConfig?.version;
+  if (!current) return 'unknown';
+  try {
+    const config = unwrap(await api.GET('/api/config'));
+    return isVersionSupported(current, config.minSupportedVersion);
+  } catch {
+    return 'unknown';
+  }
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<Session['status']>('loading');
+  const [me, setMe] = useState<MeDto | null>(null);
+  const [activePensionId, setActivePensionId] = useState<string | null>(null);
+  const [versionOk, setVersionOk] = useState<boolean | 'unknown'>('unknown');
+  const [startFailed, setStartFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const generation = useRef(0);
+
+  const fetchMe = useCallback(async () => {
+    const dto = unwrap(await api.GET('/api/me'));
+    const memberships = dto.memberships;
+    const remembered = await activePension.get();
+    let active = memberships.some((m) => m.pensionId === remembered) ? remembered : null;
+    if (!active && memberships.length === 1) {
+      active = memberships[0].pensionId;
+      await activePension.set(active);
+    } else if (!active && remembered) {
+      await activePension.clear();
+    }
+    setMe(dto);
+    setActivePensionId(active);
+  }, []);
+
+  const loadMe = useCallback(async () => {
+    await fetchMe();
+    setStatus('signedIn');
+  }, [fetchMe]);
+
+  const markSignedOut = useCallback(() => {
+    generation.current++;
+    queryClient.clear();
+    setMe(null);
+    setActivePensionId(null);
+    setStatus('signedOut');
+  }, []);
+
+  useEffect(() => {
+    setSessionExpiredHandler(markSignedOut);
+  }, [markSignedOut]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setStartFailed(false);
+      const tokens = await tokenStore.load();
+      // Config and /me run in parallel and are applied together, so a too-old version never flashes the app.
+      const meResult = tokens
+        ? fetchMe().then(
+            () => 'ok' as const,
+            (e: unknown) =>
+              e instanceof ApiError && e.kind === 'http' && e.status === 401 ? ('expired' as const) : ('failed' as const),
+          )
+        : Promise.resolve('none' as const);
+      const [version, result] = await Promise.all([fetchVersionOk(), meResult]);
+      if (cancelled) return;
+      setVersionOk(version);
+      if (result === 'ok') setStatus('signedIn');
+      else if (result === 'failed') setStartFailed(true);
+      else setStatus('signedOut');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, fetchMe]);
+
+  const completeSignIn = useCallback(
+    async (tokens: Tokens) => {
+      await tokenStore.save(tokens);
+      await loadMe();
+    },
+    [loadMe],
+  );
+
+  const signInWithGoogle = useCallback(async () => {
+    const idToken = await googleIdToken();
+    if (idToken === null) return; // cancelled: not an error
+    const tokens = unwrap(await api.POST('/api/auth/google', { body: { idToken } }));
+    await completeSignIn(tokens);
+  }, [completeSignIn]);
+
+  const signInDev = useCallback(
+    async (email: string, name?: string) => {
+      if (!__DEV__) throw new Error('dev login is not available');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { devLogin } = require('@/auth/devLogin') as typeof import('@/auth/devLogin');
+      await completeSignIn(await devLogin(email, name));
+    },
+    [completeSignIn],
+  );
+
+  const selectPension = useCallback(async (id: string) => {
+    await activePension.set(id);
+    setActivePensionId(id);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    // Task 11 deletes the device registration here, before logout.
+    try {
+      await api.POST('/api/auth/logout');
+    } catch {
+      // Offline or already expired: sign out locally anyway.
+    }
+    await tokenStore.clear();
+    await activePension.clear();
+    markSignedOut();
+    await googleSignOut();
+  }, [markSignedOut]);
+
+  const value = useMemo<Session>(() => {
+    const activeMembership = me?.memberships.find((m) => m.pensionId === activePensionId) ?? null;
+    return {
+      status,
+      me,
+      activePensionId,
+      activeMembership,
+      versionOk,
+      startFailed,
+      retryStart: () => setAttempt((n) => n + 1),
+      signInWithGoogle,
+      signInDev,
+      selectPension,
+      signOut,
+      refreshMe: loadMe,
+    };
+  }, [status, me, activePensionId, versionOk, startFailed, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): Session {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error('useSession must be used inside SessionProvider');
+  return ctx;
+}
+
+export function useCan(): { edit: boolean; manage: boolean } {
+  const role = useSession().activeMembership?.role;
+  return { edit: role === 'OWNER' || role === 'EDITOR', manage: role === 'OWNER' };
+}

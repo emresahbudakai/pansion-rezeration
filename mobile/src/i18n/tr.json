@@ -7,7 +7,8 @@
     "retry": "Tekrar dene",
     "cancel": "Vazgeç",
     "save": "Kaydet",
-    "back": "Geri"
+    "back": "Geri",
+    "comingSoon": "Çok yakında"
   },
   "errors": {
     "UNKNOWN": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
@@ -62,13 +63,38 @@
     "TOO_MANY_ATTEMPTS": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
     "ACCOUNT_PENDING_DELETION": "Bu hesap silinmek üzere. Giriş yapılamaz."
   },
-  "roles": {},
-  "auth": {},
+  "roles": {
+    "OWNER": "Sahip",
+    "EDITOR": "Düzenleyici",
+    "VIEWER": "Görüntüleyici"
+  },
+  "auth": {
+    "googleButton": "Google ile giriş yap",
+    "googleUnavailable": "Google ile giriş Expo Go'da çalışmaz. Geliştirme sürümü (development build) kullanın.",
+    "devTitle": "Geliştirici girişi",
+    "email": "E-posta",
+    "devButton": "Test girişi"
+  },
+  "pension": {
+    "choose": "Pansiyon seçin"
+  },
   "onboarding": {},
   "setup": {},
-  "settings": {},
+  "settings": {
+    "signOut": "Çıkış yap"
+  },
   "team": {},
-  "tabs": {},
-  "offline": {},
-  "update": {}
+  "tabs": {
+    "occupancy": "Doluluk",
+    "today": "Bugün",
+    "guests": "Misafirler",
+    "settings": "Ayarlar"
+  },
+  "offline": {
+    "banner": "İnternet bağlantısı yok"
+  },
+  "update": {
+    "title": "Güncelleme gerekli",
+    "message": "Uygulamayı kullanmaya devam etmek için lütfen en son sürüme güncelleyin."
+  }
 }
