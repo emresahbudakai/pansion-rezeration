@@ -206,9 +206,10 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
         }),
       ),
     retry: false,
-    onSuccess: async () => {
+    onSuccess: () => {
       // The other guest's stays moved here: every stay and guest query is stale (invalidateStays covers both).
-      await invalidateStays(qc, pensionId);
+      // Not awaited: on a weak link the refetch must not hold the form open.
+      void invalidateStays(qc, pensionId);
       onDone();
     },
   });

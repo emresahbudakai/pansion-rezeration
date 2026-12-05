@@ -221,6 +221,29 @@ test('merge after clearing this guest note sends the clear', async () => {
   expect(await mergeWith('')).toEqual({ sourceGuestId: 'OTHER', name: 'Ali Veli', note: '' });
 });
 
+test('merge returns to view without waiting for refreshes', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
+  mockPatch.mockImplementation(async () =>
+    refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
+  );
+  mockPost.mockImplementation(async () => ok({ ...guest }));
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(alert).toHaveBeenCalled());
+
+  // From now on the guest refetch never answers (a weak link).
+  const answer = mockGet.getMockImplementation() as (path: string) => Promise<unknown>;
+  mockGet.mockImplementation((path: string) =>
+    path === '/api/pensions/{pid}/guests/{gid}' ? new Promise(() => {}) : answer(path),
+  );
+  press(alertButtons(alert), 'Evet');
+
+  expect(await screen.findByRole('button', { name: 'Düzenle' })).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Misafir adı')).toBeNull();
+});
+
 test('guest form fields stop at the backend limits', async () => {
   await render(wrap(<GuestDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));

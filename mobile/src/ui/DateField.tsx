@@ -11,6 +11,7 @@ type Props = {
   value: string; // 'YYYY-MM-DD'
   onChange: (day: string) => void;
   minimumDay?: string;
+  disabled?: boolean;
 };
 
 // The native picker speaks Date in device-local time. We only ever read back the local
@@ -25,7 +26,7 @@ function pickerDateToDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function DateField({ label, value, onChange, minimumDay }: Props) {
+export function DateField({ label, value, onChange, minimumDay, disabled = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -51,6 +52,8 @@ export function DateField({ label, value, onChange, minimumDay }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${formatDay(value)}`}
         accessibilityHint={t('stays.dateFieldHint')}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={show}
         style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Text style={[styles.value, { color: colors.text }]}>{formatDay(value)}</Text>

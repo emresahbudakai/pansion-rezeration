@@ -359,6 +359,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
                           label={t('stays.newCheckOut')}
                           value={stay.checkOut}
                           minimumDay={addDays(stay.checkOut, 1)}
+                          disabled={busy}
                           onChange={extendTo}
                         />
                       </>

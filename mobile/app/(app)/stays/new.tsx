@@ -203,6 +203,16 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     { pensionId },
   );
   const sending = useRef(false);
+  // The screen can be left while the phone lookup is in flight: nothing is sent then.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  // The phone lookup is being awaited before the booking goes out.
+  const [waiting, setWaiting] = useState(false);
   const [lookupError, setLookupError] = useState<unknown>(null);
   /**
    * `resolveGuest` (every send but the override resend, which repeats `sent`): the booking clears a known
@@ -216,14 +226,23 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     let final = body;
     if (resolveGuest) {
       let guest: Guest | null;
+      setWaiting(true);
       try {
         guest = await lookUp(body.phone);
       } catch (e) {
         // Without the answer the guest's note could be wiped: nothing is sent.
-        setLookupError(e);
+        sending.current = false;
+        if (mounted.current) {
+          setWaiting(false);
+          setLookupError(e);
+        }
+        return;
+      }
+      if (!mounted.current) {
         sending.current = false;
         return;
       }
+      setWaiting(false);
       if (guest?.note && body.note === undefined) {
         final = { ...body, note: guest.note };
         setNote(guest.note);
@@ -462,8 +481,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           ) : null}
           <Button
             title={t('common.save')}
-            disabled={!canSave || save.isPending}
-            loading={save.isPending && sent?.option === false}
+            disabled={!canSave || save.isPending || waiting}
+            loading={waiting || (save.isPending && sent?.option === false)}
             onPress={() => void send(buildBookingRequest(form(false)), true)}
           />
           {!pastArrival && optionOpen ? (
@@ -483,8 +502,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             <Button
               title={t('stays.saveOption')}
               variant="secondary"
-              disabled={!canSave || save.isPending || (optionOpen && !timeOk)}
-              loading={save.isPending && sent?.option === true}
+              disabled={!canSave || save.isPending || waiting || (optionOpen && !timeOk)}
+              loading={waiting || (save.isPending && sent?.option === true)}
               onPress={() => (optionOpen ? void send(buildBookingRequest(form(true)), true) : setOptionOpen(true))}
             />
           ) : null}

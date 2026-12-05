@@ -531,6 +531,45 @@ test('save before the lookup answers keeps the stored note', async () => {
   expect(screen.getByLabelText('Not')).toHaveDisplayValue('Konyalı');
 });
 
+test('save shows loading while the phone lookup is pending', async () => {
+  let answer: (v: unknown) => void = () => undefined;
+  lookupResult = () => new Promise((resolve) => (answer = resolve));
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Kaydet' })).toBeBusy());
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeBusy();
+  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeDisabled();
+  expect(bookingCalls()).toHaveLength(0);
+
+  await act(async () => {
+    answer(ok({ guest: null }));
+  });
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+});
+
+test('leaving the form while the lookup is pending sends nothing', async () => {
+  let answer: (v: unknown) => void = () => undefined;
+  lookupResult = () => new Promise((resolve) => (answer = resolve));
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  const view = await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(lookupCalls()).toHaveLength(1));
+
+  await view.unmount();
+  await act(async () => {
+    answer(ok({ guest: null }));
+  });
+  expect(bookingCalls()).toHaveLength(0);
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
 test('lookup network error is shown and no booking is sent', async () => {
   lookupResult = () => {
     throw networkError();

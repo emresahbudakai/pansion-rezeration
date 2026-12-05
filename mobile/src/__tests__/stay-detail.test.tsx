@@ -32,10 +32,10 @@ jest.mock('@/api/client', () => ({
 }));
 // The native picker is replaced by a button that "picks" mockPicked[label]; its text shows the lowest day allowed.
 jest.mock('@/ui/DateField', () => ({
-  DateField: ({ label, value, minimumDay, onChange }: { label: string; value: string; minimumDay?: string; onChange: (d: string) => void }) => {
+  DateField: ({ label, value, minimumDay, disabled, onChange }: { label: string; value: string; minimumDay?: string; disabled?: boolean; onChange: (d: string) => void }) => {
     const { Pressable, Text } = jest.requireActual('react-native');
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(mockPicked[label])}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled: !!disabled }} onPress={() => onChange(mockPicked[label])}>
         <Text>{`${label}=${value} min=${minimumDay ?? ''}`}</Text>
       </Pressable>
     );
@@ -397,4 +397,16 @@ test('new checkout picker under Uzat cannot shorten the stay', async () => {
   await fireEvent.press(screen.getByRole('button', { name: picker }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
   expect(mockPatch.mock.calls[0][1].body).toEqual({ checkOut: addDays(checkOut, 2), overrideOptions: false });
+});
+
+test('new checkout picker is disabled while a write is pending', async () => {
+  const picker = 'Yeni çıkış tarihi';
+  mockPatch.mockImplementation(() => new Promise(() => {}));
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Uzat' }));
+  expect(screen.getByRole('button', { name: picker })).toBeEnabled();
+
+  await fireEvent.press(screen.getByRole('button', { name: '+1 gece' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByRole('button', { name: picker })).toBeDisabled());
 });
