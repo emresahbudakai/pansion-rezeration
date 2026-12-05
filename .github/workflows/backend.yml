@@ -60,6 +60,11 @@ jobs:
               docker rm -f app-ok
               exit 0
             fi
+            if [ "$(docker inspect -f '{{.State.Running}}' app-ok)" != "true" ]; then
+              echo "konteyner beklenmedik şekilde durdu"
+              docker logs app-ok
+              exit 1
+            fi
             sleep 2
           done
           echo "health 120 saniyede 200 dönmedi (son kod: $code)"
@@ -71,7 +76,7 @@ jobs:
             -e SPRING_PROFILES_ACTIVE=prod \
             -e PGHOST=localhost -e PGPORT=5432 -e PGDATABASE=pansiyon \
             -e PGUSER=pansiyon -e PGPASSWORD=pansiyon \
-            -e JWT_SECRET= -e GOOGLE_CLIENT_IDS=ci-test \
+            -e JWT_SECRET=kisa -e GOOGLE_CLIENT_IDS=ci-test \
             pansiyon-backend
           rc=0
           timeout 120 docker wait app-bad > exit_code.txt || rc=$?
@@ -86,3 +91,13 @@ jobs:
             exit 1
           fi
           echo "konteyner $code koduyla çıktı (beklenen)"
+          docker logs app-bad > app_bad.log 2>&1
+          if ! grep -q 'JWT_SECRET' app_bad.log; then
+            echo "hata mesajı JWT_SECRET adını içermiyor"
+            exit 1
+          fi
+          if grep -q 'kisa' app_bad.log; then
+            echo "log kötü secret değerini içeriyor (sızıntı)"
+            exit 1
+          fi
+          echo "hata mesajı JWT_SECRET adını içeriyor, değeri içermiyor"
