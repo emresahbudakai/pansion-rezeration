@@ -214,7 +214,14 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <Text style={[styles.name, { color: colors.text }]}>{stay.guest.name}</Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={stay.guest.name}
+          accessibilityHint={t('stays.guestHint')}
+          onPress={() => router.push(`/guests/${stay.guest.id}`)}
+          style={styles.guestLink}>
+          <Text style={[styles.name, { color: colors.text }]}>{stay.guest.name}</Text>
+        </Pressable>
         {phone ? (
           <Pressable
             accessibilityRole="button"
@@ -391,6 +398,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: 16, gap: 12 },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
+  guestLink: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   name: { fontSize: 22, fontWeight: '700' },
   phone: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   phoneText: { fontSize: 18, textDecorationLine: 'underline' },

@@ -317,6 +317,13 @@ test('sibling room opens its stay', async () => {
   expect(mockPush).toHaveBeenCalledWith('/stays/S2');
 });
 
+test('guest name opens the guest', async () => {
+  mockEdit = false; // the guest screen is readable by viewers too
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('link', { name: 'Ali Veli' }));
+  expect(mockPush).toHaveBeenCalledWith('/guests/G1');
+});
+
 test('option expiry extends to the picked pension time', async () => {
   stay.status = 'OPTION';
   stay.optionExpiresAt = '2030-01-01T15:00:00Z';

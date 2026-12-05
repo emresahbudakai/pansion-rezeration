@@ -281,6 +281,7 @@
     "saveAnyway": "Yine de kaydet",
     "roomTitle": "Oda {{room}}",
     "phoneHint": "Aramak ya da WhatsApp'tan yazmak için dokunun",
+    "guestHint": "Misafirin bilgilerini ve kalışlarını görmek için dokunun",
     "call": "Ara",
     "whatsApp": "WhatsApp",
     "payment": "Ödeme: {{state}}",
@@ -356,6 +357,29 @@
     "rowSubtitle": "{{people}} · {{nights}}",
     "rowLabel": "Oda {{room}}, {{guest}}, {{people}}, {{nights}}",
     "buttonLabel": "{{action}}, oda {{room}}, {{guest}}"
+  },
+  "guests": {
+    "title": "Misafir",
+    "search": "Misafir ara",
+    "searchPlaceholder": "Ad ya da telefon",
+    "searchHint": "Ad ya da telefonla aramak için en az 2 karakter yazın.",
+    "noResults": "Bu aramaya uyan misafir yok.",
+    "resultLine": "{{phone}} · {{visits}}",
+    "upcoming": "Gelecek",
+    "past": "Geçmiş",
+    "cancelled": "İptal",
+    "noStays": "Kayıtlı kalış yok.",
+    "stayLine": "{{range}} · {{people}}",
+    "edit": "Düzenle",
+    "cancelEdit": "Vazgeç",
+    "reason": {
+      "CANCELLED": "İptal edildi",
+      "NO_SHOW": "Gelmedi",
+      "OPTION_RELEASED": "Opsiyon boşaltıldı",
+      "OPTION_OVERRIDDEN": "Opsiyon yerine başka rezervasyon alındı"
+    },
+    "mergeTitle": "Kayıtları birleştir",
+    "mergeQuestion": "Bu numara {{otherGuestName}} adlı misafirde kayıtlı, iki kaydı birleştirelim mi?"
   },
   "tabs": {
     "occupancy": "Doluluk",

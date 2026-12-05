@@ -24,6 +24,7 @@ export default function AppLayout() {
       <Stack.Screen name="stays/new" options={pushed(t('stays.newTitle'))} />
       <Stack.Screen name="stays/[sid]/index" options={pushed(t('stays.title'))} />
       <Stack.Screen name="stays/[sid]/edit" options={pushed(t('stays.editTitle'))} />
+      <Stack.Screen name="guests/[gid]" options={pushed(t('guests.title'))} />
     </Stack>
   );
 }
