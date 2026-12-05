@@ -2,20 +2,19 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Aşama 1 babanın telefonuna gider. Backend ve veritabanı Railway'de HTTPS ile çalışır, veritabanı her gün Backblaze B2'ye yedeklenir ve geri yükleme bir kez denenir. Babanın Android telefonuna EAS ile APK kurulur ve sonraki JavaScript düzeltmeleri EAS Update ile gönderilir. Kod tarafı canlı ortama hazırlanır: canlı yapılandırması, sağlık kontrolü, Docker imajı, yedek servisi, zayıf internete karşı mobil sertleştirme. Plan 4 ve Plan 5'ten kalan küçük işlerin Aşama 1'i etkileyenleri de bu planda kapatılır.
+**Goal:** Aşama 1 babanın telefonuna gider. Backend ve veritabanı Railway'de HTTPS ile çalışır, veritabanı Railway'in disk yedekleriyle her gün yedeklenir ve geri yükleme bir kez denenir. Babanın Android telefonuna EAS ile APK kurulur ve sonraki JavaScript düzeltmeleri EAS Update ile gönderilir. Kod tarafı canlı ortama hazırlanır: canlı yapılandırması, sağlık kontrolü, Docker imajı, zayıf internete karşı mobil sertleştirme. Plan 4 ve Plan 5'ten kalan küçük işlerin Aşama 1'i etkileyenleri de bu planda kapatılır.
 
 **Architecture:**
-- **Railway projesi** üç servisten oluşur:
+- **Railway projesi** iki servisten oluşur:
   1. `backend`: bu depodan, kök dizini `/backend`, `backend/Dockerfile` ile derlenir.
-  2. `Postgres`: Railway'in Postgres şablonu. Backend'e özel ağ (`*.railway.internal`) üzerinden bağlanır.
-  3. `backup`: bu depodan, kök dizini `/backup`, `backup/Dockerfile` ile derlenir. Railway cron'u ile günde bir kez çalışır, `pg_dump` alır, B2'ye yükler ve çıkar.
+  2. `Postgres`: Railway'in Postgres şablonu. Backend'e özel ağ (`*.railway.internal`) üzerinden bağlanır. Diski için Railway'in günlük ve haftalık yedekleri açılır (kullanıcının kararı, 2026-12-06: yedek sadece Railway'de, ayrı depolama yok).
 - Backend `prod` profiliyle açılır. Ayarlar eksik ya da tehlikeliyse hiç açılmaz.
 - Mobil `preview` profili babanın APK'sıdır: `channel: preview`, `environment: preview`. API adresi ve Google istemci kimliği EAS ortam değişkenlerinden gelir.
 - Kurulum adımları (hesaplar, panel ayarları, gizli değerler) koda değil `docs/canliya-cikis.md` rehberine yazılır. Gerçek canlıya çıkış, kod task'ları bittikten sonra kullanıcıyla birlikte bu rehberle yapılır.
 
 **Tech Stack:** Plan 4 ve 5'tekilere ek olarak:
 - Backend: `spring-boot-starter-actuator` (sadece health).
-- Altyapı: Docker (`eclipse-temurin:25`), Railway (Hobby), Backblaze B2 (S3 uyumlu), `postgres:18-alpine` ve `aws-cli` (yedek imajı).
+- Altyapı: Docker (`eclipse-temurin:25`), Railway (Hobby; Postgres ve disk yedekleri).
 - Mobil: `expo-updates`, `npx expo install` ile.
 
 **Spec:** `docs/superpowers/specs/2026-12-03-pansiyon-rezervasyon-design.md`, özellikle 3 (teslim sırası, Aşama 1), 5.1 (test girişi canlıda yok), 5.13, 6.5 (ortamlar, yedek, HTTPS) ve 6.6 (yedek saklama 30 gün, loglarda kişisel veri yok). Önceki planlar: Plan 4 ve Plan 5. Onların Global Constraints'i aynen geçerli.
@@ -30,16 +29,19 @@
   - Context7 zorunlu.
 - Backend'e dokunan her task sonunda `cd backend && ./mvnw verify` yeşil olmalı. API değiştiyse `backend/openapi.json` ve `mobile/src/api/schema.d.ts` (`npm run gen:api`) güncel hâlde commit'lenmiş olmalı.
 - Mobil her task sonunda `cd mobile && npm run typecheck && npm run lint && npm test` yeşil olmalı.
-- **Gizli değerler** (JWT anahtarı, veritabanı şifresi, B2 anahtarları, Expo erişim token'ı) depoya, `ILERLEME.md`'ye, loglara ve test çıktılarına asla yazılmaz. Depoda sadece değişken adları ve örnek yer tutucular (`<B2_KEY_ID>`) bulunur.
+- **Gizli değerler** (JWT anahtarı, veritabanı şifresi, Expo erişim token'ı) depoya, `ILERLEME.md`'ye, loglara ve test çıktılarına asla yazılmaz. Depoda sadece değişken adları ve örnek yer tutucular (`<JWT_SECRET>`) bulunur.
 - **Test girişi canlıda yok** (spec 5.1):
   - Backend'de `DevLoginController` yalnızca `dev` profilinde var. `prod` ile `dev` aynı anda açılamaz.
   - Mobilde test girişi `__DEV__` dalında. APK'da `__DEV__` false olduğu için görünmez.
 - **Maliyet:**
-  - Railway Hobby (ayda $5 kredi, aşan kullanım ücretli; kullanıcının kararı).
-  - Backblaze B2 ilk 10 GB ücretsiz.
+  - Railway Hobby (ayda $5 kredi, aşan kullanım ücretli; yedekler disk fiyatıyla, sadece değişen kısım; kullanıcının kararı).
   - EAS Build ve Update ücretsiz katman.
   - Özel alan adı yok: Railway'in `*.up.railway.app` HTTPS adresi kullanılır.
-- **Yedek saklama 30 gün** (spec 6.6). Günlük yedek. Babanın verisinin kaybolması tek başına başarısızlıktır (spec 6.5).
+- **Yedek:**
+  - Günlük yedek (6 gün saklanır) ve haftalık yedek (27 gün saklanır) birlikte açılır. Böylece son 6 gün günlük, 27 güne kadar haftalık geri dönülebilir ve hiçbir yedek 30 günden uzun kalmaz (spec 6.6).
+  - Aylık yedek (89 gün) açılmaz: silinen kişisel veri 30 günden uzun kalırdı.
+  - Babanın verisinin kaybolması tek başına başarısızlıktır (spec 6.5).
+  - Railway'de bir diski silmek o diskin bütün yedeklerini de siler. Postgres servisi ve diski asla silinmez; rehber bunu uyarır.
 - Telefon numaraları ve misafir adları loglara yazılmaz. Yedek ve sağlık kontrolü logları da buna dahil.
 
 ## Review Focus
@@ -48,28 +50,28 @@
    - Durumlar: `JWT_SECRET` yok, kısa ya da geliştirme anahtarıyla aynı; `GOOGLE_CLIENT_IDS` boş; `dev` profili de açık.
    - Beklenen: Backend hiç açılmamalı ve logda hangi ayarın eksik olduğu (değeri değil, adı) yazmalı. Sessizce açılıp herkesin giriş yapamadığı ya da test girişinin açık kaldığı bir sunucu olmamalı.
    - Test: Task 1 `ProdConfigCheckTest`.
-2. **Yedek "başarılı" görünüp boş ya da bozuk dosya yüklerse:**
-   - Durumlar: veritabanı şifresi yanlış, `pg_dump` yarıda kaldı, yükleme başarısız.
-   - Beklenen: Betik sıfırdan farklı çıkış koduyla bitmeli (Railway cron'da `CRASHED` görünür) ve B2'ye hiçbir dosya yüklenmemeli. Yüklenen her dosya `pg_restore --list` ile okunabilir olmalı.
-   - Test: Task 4 CI yedek testi (doğru şifreyle gidiş-dönüş, yanlış şifreyle hata).
+2. **Yedek alınıyor görünüp geri dönülemezse:**
+   - Beklenen: Geri yüklemeden sonra yedekten önceki kayıt geri gelmeli, yedekten sonraki kayıt gitmeli. Backend yeni diskle sorunsuz açılmalı (Flyway migration'ları "zaten uygulanmış" görmeli).
+   - Test: Birim testi yok. Canlıya çıkışta, baba kullanmaya başlamadan önce, bir kez gerçek geri yükleme yapılır (Canlıya çıkış adım 2). `scripts/smoke.sh` sonrasında "OK" vermeli.
+   - Backend imajının boş veritabanında migration'larla açılması Task 3'ün CI testinde sınanır.
 3. **Google'ın anahtar adresine (JWKS) ulaşılamazsa:**
    - Beklenen: Giriş `401 ID_TOKEN_INVALID` ("oturum geçersiz") yerine `503 IDENTITY_PROVIDER_UNAVAILABLE` dönmeli. Mobil "Google'a şu an ulaşılamıyor" demeli.
-   - Test: Task 2 `jwksOutageIs503`, Task 5 hata metni testi.
+   - Test: Task 2 `jwksOutageIs503`, Task 4 hata metni testi.
 4. **Köyde istek askıda kalırsa (yanıt hiç gelmez):**
    - Beklenen: İstek 20 saniyede zaman aşımına uğramalı ve bağlantı hatası olarak görünmeli. Düğme sonsuza kadar dönmemeli, form içeriği kaybolmamalı.
    - Yeni rezervasyonda kayıt öncesi telefon araması beklenirken Kaydet yükleniyor göstermeli ve ekrandan çıkılırsa kayıt sessizce gönderilmemeli.
-   - Test: Task 5 `timesOutHungRequest`, Task 6 testleri.
+   - Test: Task 4 `timesOutHungRequest`, Task 5 testleri.
 5. **Yerel (native) kodu değiştiren bir değişiklik EAS Update ile eski APK'ya gönderilirse:**
    - Beklenen: Uygulama çökmemeli. `runtimeVersion` politikası `appVersion` olduğundan güncelleme sadece aynı sürümlü APK'lara gider.
    - Rehber, native bağımlılık değişince `version` artırılıp yeni APK kurulacağını söyler.
-   - Test: Task 5 `app config pins runtime version to app version`.
+   - Test: Task 4 `app config pins runtime version to app version`.
 
 ## Bu planda Claude'un verdiği kararlar (kullanıcı itiraz edebilir)
 
 1. **Railway kurulumu panelden yapılır:**
    - Railway'in `railway.json`/`railway.toml` (config as code) desteği kullanımdan kalkıyor; 2027-01-01'e kadar çalışıyor.
-   - Servis ayarları (kök dizin, healthcheck yolu, cron zamanı, değişkenler) panelden girilir ve `docs/canliya-cikis.md`'de adım adım yazılıdır.
-   - Derleme her iki serviste de `Dockerfile` ile yapılır. Railway bir Dockerfile bulursa onu kullanır.
+   - Servis ayarları (kök dizin, healthcheck yolu, yedek zamanlaması, değişkenler) panelden girilir ve `docs/canliya-cikis.md`'de adım adım yazılıdır.
+   - Backend `Dockerfile` ile derlenir. Railway bir Dockerfile bulursa onu kullanır.
 2. **Sağlık kontrolü:**
    - `spring-boot-starter-actuator` eklenir. Sadece `/actuator/health` açılır; veritabanı bağlantısını da kontrol eder.
    - Ayrıntı gösterilmez (`show-details: never`), kimlik doğrulaması istemez.
@@ -91,20 +93,19 @@
 6. **Google JWKS'e ulaşılamazsa** (Plan 4'ten kalan):
    - `503 IDENTITY_PROVIDER_UNAVAILABLE` döner.
    - Mobil metin: "Google'a şu an ulaşılamıyor. Biraz sonra tekrar deneyin."
-7. **Yedek servisi:**
-   - `backup/` dizininde `postgres:18-alpine` tabanlı küçük bir imajdır, `aws-cli` içerir.
-   - `backup.sh` şunları yapar:
-     - `pg_dump -Fc` alır.
-     - Dosyanın boş olmadığını ve `pg_restore --list` ile okunduğunu doğrular.
-     - Dosyayı B2'nin S3 adresine `pansiyon/YYYY-MM-DD/pansiyon-<UTC zaman>.dump` adıyla yükler.
-     - Herhangi bir hatada sıfırdan farklı çıkar.
-   - Railway cron zamanı `0 0 * * *` (UTC 00:00 = İstanbul 03:00).
-   - 30 günlük saklama B2'deki ömür kuralıyla (lifecycle rule) sağlanır; rehberde anlatılır.
-   - Railway'in kendi disk yedeği planda varsa ikinci katman olarak ayrıca açılır.
-8. **Geri yükleme:**
-   - `restore.sh` verilen B2 dosyasını indirip boş bir veritabanına `pg_restore` eder.
-   - Canlıya çıkışta bir kez elle denenir: Railway'de geçici ikinci bir Postgres'e yüklenir ve kayıt sayıları karşılaştırılır.
-   - CI, iki betiği her değişiklikte Postgres ve MinIO ile gidiş-dönüş test eder.
+7. **Yedek** (kullanıcının kararı: sadece Railway):
+   - Postgres servisinin diski için Railway panelinde (Backups sekmesi) **günlük** ve **haftalık** yedek zamanlaması açılır.
+   - Yedek kodu, betik ya da ayrı depolama yoktur.
+   - Kalan risk: Railway hesabı ya da Postgres diski kaybolursa yedekler de gider. Bunu kullanıcı bilerek seçti.
+8. **Geri yükleme denemesi:**
+   - Canlıya çıkışta, baba kullanmaya başlamadan önce gerçek veritabanında bir kez yapılır:
+     1. Deneme pansiyonunda kayıt A girilir.
+     2. Elle yedek alınır.
+     3. Kayıt B girilir.
+     4. Yedek geri yüklenir (Railway yeni disk açar, eskisini bağlantısız saklar).
+     5. A var ve B yok olmalı. `scripts/smoke.sh` "OK" vermeli.
+   - Deneme, kullanıcının kendi hesabıyla açtığı "Deneme" adlı ayrı bir pansiyonda yapılır. Babanın pansiyonuna dokunulmaz.
+   - Eski disk birkaç gün sonra panelden silinebilir. Yeni diskin yedekleri sürer.
 9. **Mobil derleme ve güncelleme:**
    - Babanın APK'sı `preview` profilidir: `channel: preview`, `environment: preview`.
    - `runtimeVersion: { policy: "appVersion" }`.
@@ -129,16 +130,15 @@
 
 ## Kullanıcının yapacakları (hesap ve para işleri; Claude adım adım rehberlik eder)
 
-Bunlar kod task'larını beklemez; canlıya çıkış bölümünde sırayla yapılır. Ayrıntılar `docs/canliya-cikis.md`'dedir (Task 7).
+Bunlar kod task'larını beklemez; canlıya çıkış bölümünde sırayla yapılır. Ayrıntılar `docs/canliya-cikis.md`'dedir (Task 6).
 
 1. **Railway hesabı ve Hobby planı.** Kart gerekir. Para kararı kullanıcınındır; fiyat hesabı açarken birlikte kontrol edilir.
-2. **Backblaze B2 hesabı.** Bir özel bucket ve sadece o bucket'a yetkili bir uygulama anahtarı açılır.
-3. **Ücretsiz Expo hesabı.** Ardından `cd mobile && npx eas login && npx eas init`.
-4. **Google Cloud'da OAuth istemcileri:**
+2. **Ücretsiz Expo hesabı.** Ardından `cd mobile && npx eas login && npx eas init`.
+3. **Google Cloud'da OAuth istemcileri:**
    - Web istemcisi: backend bunu kitle (`aud`) olarak doğrular, mobil `webClientId` olarak kullanır.
    - Android istemcisi: paket `com.pansiyonapp.app`, SHA-1 EAS'taki imza anahtarından alınır (`npx eas credentials`).
    - iOS istemcisi Aşama 2'ye kalır.
-5. **Babanın telefonuna APK kurulumu:** EAS'ın verdiği bağlantıdan indirilir, "bilinmeyen kaynaklara izin" verilir.
+4. **Babanın telefonuna APK kurulumu:** EAS'ın verdiği bağlantıdan indirilir, "bilinmeyen kaynaklara izin" verilir.
 
 ---
 
@@ -268,48 +268,7 @@ Bunlar kod task'larını beklemez; canlıya çıkış bölümünde sırayla yap�
 
 ---
 
-### Task 4: Günlük yedek ve geri yükleme betikleri
-
-**Files:**
-- Create: `backup/Dockerfile`, `backup/backup.sh`, `backup/restore.sh`, `backup/README.md` (kısa, Türkçe: değişkenler ve elle çalıştırma), `.github/workflows/backup.yml`
-- Test: `backup.yml` içinde gidiş-dönüş testi
-
-**Interfaces:**
-- Produces:
-  - **İmaj:** `postgres:18-alpine` + `aws-cli` (`apk add --no-cache aws-cli`). Varsayılan komut `/backup.sh`.
-  - **Ortam değişkenleri:**
-    - `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` (Railway Postgres referansları).
-    - `S3_ENDPOINT`: B2 S3 adresi, ör. `https://s3.eu-central-003.backblazeb2.com`.
-    - `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` (B2 bölgesi).
-    - `BACKUP_PREFIX` (varsayılan `pansiyon`).
-  - **`backup.sh`:**
-    - `set -euo pipefail` ile çalışır.
-    - `pg_dump -Fc --no-owner --no-acl` → `/tmp/<dosya>.dump`.
-    - Dosya boşsa çık 1.
-    - `pg_restore --list` başarısızsa çık 1.
-    - Dosyayı `aws s3 cp --endpoint-url "$S3_ENDPOINT"` ile `s3://$S3_BUCKET/$BACKUP_PREFIX/YYYY-MM-DD/pansiyon-YYYYMMDDTHHMMSSZ.dump` adresine yükler.
-    - Yüklenen nesnenin boyutunu `aws s3api head-object` ile karşılaştırır.
-    - Logda sadece dosya adı ve bayt sayısı yazar. Veritabanı içeriği, şifre ya da anahtar yazmaz.
-  - **`restore.sh <s3-key>`:** dosyayı indirir, `pg_restore --clean --if-exists --no-owner --no-acl -d "$PGDATABASE"` ile yükler, `set -euo pipefail` ile çalışır. Hedef veritabanı aynı `PG*` değişkenleriyle verilir; rehberde geçici bir veritabanı gösterilir.
-  - **`backup.yml`:**
-    - Tetikleyici `backup/**` değişikliği.
-    - Servisler: `postgres:18-alpine` ve `minio/minio` (S3 taklidi).
-    - Adımlar:
-      1. İmaj derlenir.
-      2. Kaynak veritabanına küçük bir tablo ve 3 satır yazılır.
-      3. Yedek konteyneri MinIO'ya yedekler.
-      4. İkinci bir boş veritabanına `restore.sh` ile geri yüklenir.
-      5. Satır sayısı 3 olmalı.
-      6. Yanlış `PGPASSWORD` ile `backup.sh` sıfırdan farklı çıkmalı ve MinIO'da yeni nesne oluşmamalı.
-
-- [ ] **Step 1:** Betikleri ve Dockerfile'ı yaz. Yerelde `shellcheck` varsa çalıştır.
-- [ ] **Step 2:** Yerelde, Docker ile gidiş-dönüşü elle dene: compose Postgres + `docker run minio/minio server /data` → yedek → boş veritabanına geri yükleme → satır sayısı.
-- [ ] **Step 3:** `backup.yml`'ı yaz. Push sonrası GitHub'da yeşil olmalı. Ayrıca yanlış şifre adımı gerçekten başarısızlığı yakalamalı (adım `! docker run ...` ya da çıkış kodu kontrolüyle).
-- [ ] **Step 4: Commit** `feat(backup): daily pg_dump to S3-compatible storage, restore script, CI round trip`
-
----
-
-### Task 5: Mobil: canlı derleme ayarları, zaman aşımı, sürüm bilgisi
+### Task 4: Mobil: canlı derleme ayarları, zaman aşımı, sürüm bilgisi
 
 **Files:**
 - Modify:
@@ -353,7 +312,7 @@ test('identity provider outage message')            // errorMessage(ApiError 503
 
 ---
 
-### Task 6: Mobil: zayıf internette kalan Plan 5 küçükleri
+### Task 5: Mobil: zayıf internette kalan Plan 5 küçükleri
 
 **Files:**
 - Modify:
@@ -386,14 +345,14 @@ test('new checkout picker is disabled while a write is pending')
 
 ---
 
-### Task 7: Canlıya çıkış rehberi ve duman testi betiği
+### Task 6: Canlıya çıkış rehberi ve duman testi betiği
 
 **Files:**
 - Create: `docs/canliya-cikis.md` (Türkçe, adım adım), `scripts/smoke.sh`
 - Modify: `README.md` (rehbere bağlantı; "Canlı ortam" kısa bölümü), `.gitignore` (gerekirse)
 
 **Interfaces:**
-- Consumes: Task 1–5'in değişken adları, yolları ve komutları. Rehber bunları birebir kullanır.
+- Consumes: Task 1–4'ün değişken adları, yolları ve komutları. Rehber bunları birebir kullanır.
 - Produces:
   - **`scripts/smoke.sh <BASE_URL>`:** `set -euo pipefail`, `curl` ile:
     1. `GET /actuator/health` → 200 ve `"UP"`.
@@ -404,7 +363,7 @@ test('new checkout picker is disabled while a write is pending')
 
     Hepsi geçerse "OK" yazar ve 0 ile çıkar; biri başarısızsa hangi kontrol olduğunu yazar ve 1 ile çıkar.
   - **`docs/canliya-cikis.md` bölümleri** (her adımda: nerede tıklanır, hangi değer nereye yazılır, nasıl doğrulanır; gizli değerler yer tutucuyla):
-    1. Ön koşullar ve maliyet notu (Railway Hobby, B2 10 GB ücretsiz, EAS ücretsiz).
+    1. Ön koşullar ve maliyet notu (Railway Hobby, EAS ücretsiz).
     2. Railway:
        - Proje.
        - Postgres servisi.
@@ -413,61 +372,58 @@ test('new checkout picker is disabled while a write is pending')
        - Healthcheck yolu `/actuator/health`.
        - Herkese açık alan adı üretme.
        - `scripts/smoke.sh https://<alan>.up.railway.app`.
-    3. Backblaze B2:
-       - Özel bucket.
-       - Ömür kuralı: 30 gün sonra sil.
-       - Sadece bu bucket'a yetkili uygulama anahtarı.
-       - S3 adresi ve bölgesi nereden okunur.
-    4. Railway `backup` servisi:
-       - Kök dizin `/backup`, watch paths `backup/**`.
-       - Değişkenler.
-       - Cron `0 0 * * *`.
-       - "Şimdi çalıştır" ile ilk yedek, B2'de dosyanın görülmesi.
-       - Railway disk yedeği planda varsa günlük olarak açılması.
-    5. Geri yükleme denemesi (zorunlu, bir kez):
-       - Geçici ikinci Postgres.
-       - `restore.sh` ile son yedek.
-       - `select count(*) from stay` ve `from guest` sayılarının canlıyla karşılaştırılması.
-       - Geçici veritabanının silinmesi.
-    6. Expo ve EAS:
+    3. Yedek:
+       - Postgres servisi > Backups sekmesi: günlük ve haftalık zamanlama (aylık değil; neden: 30 gün kuralı).
+       - "Back up now" ile ilk yedeğin görülmesi.
+       - **Uyarı kutusu:** Postgres servisi ya da diski silinirse bütün yedekler de silinir; asla silme.
+    4. Geri yükleme denemesi (zorunlu, bir kez, baba kullanmadan önce; APK adımından sonra yapılır):
+       - "Deneme" pansiyonunda kayıt A.
+       - Back up now.
+       - Kayıt B.
+       - Backups > Restore → staged değişiklik → Deploy.
+       - Uygulamada A var, B yok.
+       - `scripts/smoke.sh` "OK".
+       - Eski diskin birkaç gün sonra silinebileceği.
+    5. Expo ve EAS:
        - `npx eas login`, `npx eas init`, `npx eas update:configure`.
        - `eas env:set` ile `EXPO_PUBLIC_API_URL` ve `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`--environment preview --visibility plaintext`).
-    7. Google Cloud:
+    6. Google Cloud:
        - OAuth onay ekranı.
        - Web istemcisi; kimliği hem `GOOGLE_CLIENT_IDS`'e hem `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`'ye yazılır.
        - Android istemcisi, SHA-1 `npx eas credentials -p android`'den.
        - Android istemci kimliği de `GOOGLE_CLIENT_IDS`'e virgülle eklenir.
-    8. APK:
+    7. APK:
        - `npx eas build -p android --profile preview`.
        - İndirme bağlantısı.
        - Babanın telefonuna kurulum (bilinmeyen kaynaklar).
        - İlk giriş, pansiyon kurulumu (README "Babanın pansiyonunu deneme" adımları).
-    9. Güncelleme gönderme:
+    8. Güncelleme gönderme:
        - `npx eas update --channel preview --environment preview --message "..."`.
        - Telefonda uygulama iki kez açılınca yeni sürüm, Ayarlar > Kişisel'de güncelleme kimliği.
        - Native değişiklikte `version` artırma ve yeni APK.
-    10. Sorun giderme:
-        - Healthcheck başarısız (loglarda `JWT_SECRET`/`GOOGLE_CLIENT_IDS` mesajı).
-        - Google girişi `DEVELOPER_ERROR` (SHA-1 ya da paket adı yanlış).
-        - Yedek cron'u `CRASHED`.
-        - Railway kredi uyarısı.
+    9. Sorun giderme:
+       - Healthcheck başarısız (loglarda `JWT_SECRET`/`GOOGLE_CLIENT_IDS` mesajı).
+       - Google girişi `DEVELOPER_ERROR` (SHA-1 ya da paket adı yanlış).
+       - Geri yüklemeden sonra eski diske nasıl dönülür.
+       - Railway kredi uyarısı.
 
 - [ ] **Step 1:** `scripts/smoke.sh`'ı yaz.
 - [ ] **Step 2:** Yerelde dene: Task 3'teki gibi imajı `prod` profiliyle çalıştır → `scripts/smoke.sh http://localhost:8080` → "OK". Backend'i `dev` profiliyle çalıştır → betik test girişi kontrolünde başarısız olmalı (betiğin gerçekten yakaladığını gösterir).
-- [ ] **Step 3:** Rehberi yaz. Her komut ve değişken adı koddakiyle aynı olmalı: Task 1–5 dosyalarından kopyala, uydurma.
+- [ ] **Step 3:** Rehberi yaz. Her komut ve değişken adı koddakiyle aynı olmalı: Task 1–4 dosyalarından kopyala, uydurma.
 - [ ] **Step 4: Commit** `docs: go-live guide and smoke test script`
 
 ---
 
 ## Canlıya çıkış (kod task'larından sonra, kullanıcıyla birlikte)
 
-Bu bölüm subagent task'ı değildir. Controller, Task 1–7 `main`e birleşip push edildikten sonra kullanıcıyla `docs/canliya-cikis.md`'yi adım adım yürütür. Her adımın sonunda doğrulama yapılır. Hesap açma, kart girme ve şifreler kullanıcıdadır; Claude bunları yapmaz, ekranda ne yapılacağını söyler.
+Bu bölüm subagent task'ı değildir. Controller, Task 1–6 `main`e birleşip push edildikten sonra kullanıcıyla `docs/canliya-cikis.md`'yi adım adım yürütür. Her adımın sonunda doğrulama yapılır. Hesap açma, kart girme ve şifreler kullanıcıdadır; Claude bunları yapmaz, ekranda ne yapılacağını söyler.
 
 1. Railway hesabı → Postgres → `backend` → değişkenler → alan adı → `scripts/smoke.sh` "OK".
-2. B2 hesabı → bucket + ömür kuralı + anahtar → `backup` servisi → ilk yedek B2'de görünür.
-3. Geri yükleme denemesi: sayılar eşleşir.
-4. Expo hesabı → `eas init` → `eas update:configure` → ortam değişkenleri. `app.json`/`eas.json` değişikliği commit ve push edilir.
-5. Google OAuth istemcileri → `GOOGLE_CLIENT_IDS` Railway'de güncellenir → backend yeniden açılır.
-6. APK derlenir → kullanıcının kendi telefonunda Google girişi ve pansiyon kurulumu denenir → babanın telefonuna kurulur.
-7. Küçük bir JS değişikliğiyle EAS Update denenir. Ayarlar > Kişisel'de güncelleme kimliği değişir.
-8. `ILERLEME.md`: canlı adresi (gizli değer değil), servis adları, yedek saati, ilk yedek ve geri yükleme tarihi, APK sürümü yazılır.
+2. Postgres yedekleri: günlük + haftalık açılır, ilk elle yedek görülür.
+3. Expo hesabı → `eas init` → `eas update:configure` → ortam değişkenleri. `app.json`/`eas.json` değişikliği commit ve push edilir.
+4. Google OAuth istemcileri → `GOOGLE_CLIENT_IDS` Railway'de güncellenir → backend yeniden açılır.
+5. APK derlenir → kullanıcının kendi telefonunda Google girişi ve "Deneme" pansiyonu kurulur.
+6. Geri yükleme denemesi (karar 8): A var, B yok, smoke "OK".
+7. Babanın telefonuna APK kurulur, babanın pansiyonu kurulur.
+8. Küçük bir JS değişikliğiyle EAS Update denenir. Ayarlar > Kişisel'de güncelleme kimliği değişir.
+9. `ILERLEME.md`: canlı adresi (gizli değer değil), servis adları, yedek zamanlaması, geri yükleme denemesinin tarihi, APK sürümü yazılır.

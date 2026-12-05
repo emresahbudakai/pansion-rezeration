@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 ## Şu anki aşama
 
-Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çıkış, 7 task + kullanıcıyla canlıya çıkış adımları) yazıldı, kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-06-plan-6-canliya-cikis.md`.
+Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çıkış, 6 task + kullanıcıyla canlıya çıkış adımları) yazıldı, kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-06-plan-6-canliya-cikis.md`.
 
 ## Yapılanlar
 
@@ -65,7 +65,7 @@ Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çık�
 
 ## Sonraki planlara kalanlar
 
-- Kullanıcının kararları (2026-12-06): canlı sunucu **Railway** (Hobby, ayda $5 kredi + aşan kullanım; tahmini ayda ~$7–10), yedekler Backblaze B2'ye; yenileme token toleransı **5 dakikaya** çıkacak (Plan 6).
+- Kullanıcının kararları (2026-12-06): canlı sunucu **Railway** (Hobby, ayda $5 kredi + aşan kullanım; tahmini ayda ~$7–10), yedek sadece Railway'in disk yedekleri (günlük + haftalık; ayrı depolama yok, Railway hesabı/diski kaybolursa yedek de gider, bilerek seçildi); yenileme token toleransı **5 dakikaya** çıkacak (Plan 6).
 - Plan 6 küçükler (Plan 5'ten):
   - Kayıt öncesi telefon araması beklenirken Kaydet'te yükleniyor göstergesi yok. API isteklerinde zaman aşımı da yok.
   - O sırada ekrandan çıkılırsa kayıt yine oluşur ama haber verilmez.
@@ -169,5 +169,5 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Uygulamayı telefonda dene: README'deki "Babanın pansiyonunu deneme" adımlarıyla Expo Go'da aç (kurulum → tablodan rezervasyon → detay → Bugün) ve yukarıdaki cihaz kontrollerini yap.
-2. Kullanıcı Plan 6'yı incelesin; onaydan sonra subagent-driven ile uygula (Task 1–7), ardından `docs/canliya-cikis.md` ile birlikte canlıya çık.
+2. Kullanıcı Plan 6'yı incelesin; onaydan sonra subagent-driven ile uygula (Task 1–6), ardından `docs/canliya-cikis.md` ile birlikte canlıya çık.
 3. Kullanıcının yapacakları (acil değil, Plan 6'ya, yani APK ve canlıya çıkışa kadar bekleyebilir): ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için; yapılana kadar push kaydı atlanır); Google Cloud'da Android (paket `com.pansiyonapp.app` + SHA-1), iOS ve Web OAuth istemcileri. iOS istemci ID'si gelince `mobile/app.json`'daki `iosUrlScheme` yer tutucusu (`REPLACE_WITH_IOS_CLIENT_ID`) değiştirilmeli. Yapılana kadar giriş Expo Go'da test girişiyle yapılır (README "Mobil").
