@@ -173,6 +173,8 @@ test('viewerSeesNoTodayButtons', async () => {
   await screen.findByText('Oda 101 · Ali Veli');
   expect(screen.queryByText('Geldi')).toBeNull();
   expect(screen.queryByText('Ödeme alındı')).toBeNull();
+  expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
+  expect(screen.queryByLabelText(/^Ödeme alındı,/)).toBeNull();
   // Still shows the unpaid marker and the rows.
   expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
   expect(screen.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
@@ -194,4 +196,53 @@ test('pull to refresh refetches today', async () => {
   });
   await waitFor(() => expect(todayGets()).toHaveLength(2));
   expect(within(scroll).getByText('Bugün gelecekler')).toBeOnTheScreen();
+});
+
+test('shows loading, then the initial load error with a working retry', async () => {
+  let fail = true;
+  mockGet.mockImplementation(async () => {
+    if (fail) throw new Error('boom');
+    return ok(JSON.parse(JSON.stringify(data)));
+  });
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  await render(wrap(<Today />));
+  expect(screen.getByText('Yükleniyor…')).toBeOnTheScreen();
+  expect(await screen.findByRole('alert')).toBeOnTheScreen();
+  expect(screen.queryByText('Oda 101 · Ali Veli')).toBeNull();
+  fail = false;
+  await fireEvent.press(screen.getByLabelText('Tekrar dene'));
+  expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a failed refetch shows the error and keeps the stale rows', async () => {
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  await render(wrap(<Today />));
+  await screen.findByText('Oda 101 · Ali Veli');
+  mockGet.mockImplementation(async () => {
+    throw new Error('boom');
+  });
+  const scroll = screen.getByTestId('today-scroll');
+  await act(async () => {
+    scroll.props.refreshControl.props.onRefresh();
+  });
+  expect(await screen.findByRole('alert')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+});
+
+test('the same section scrolls again after the param was cleared', async () => {
+  mockParams = { section: 'departures' };
+  data.departuresTomorrow = [item('S3', '201', 'Çıkan Kişi')];
+  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+  const view = await render(wrap(<Today />));
+  await screen.findByText('Yarın çıkacaklar');
+  const layout = { nativeEvent: { layout: { x: 0, y: 420, width: 300, height: 200 } } };
+  await fireEvent(screen.getByTestId('today-section-departures'), 'layout', layout);
+  await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+
+  mockParams = {};
+  await view.rerender(wrap(<Today />));
+  mockParams = { section: 'departures' };
+  await view.rerender(wrap(<Today />));
+  await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2));
 });

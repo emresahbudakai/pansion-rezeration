@@ -355,7 +355,6 @@
     "unpaid": "Ödeme alınmadı",
     "rowTitle": "Oda {{room}} · {{guest}}",
     "rowSubtitle": "{{people}} · {{nights}}",
-    "rowLabel": "Oda {{room}}, {{guest}}, {{people}}, {{nights}}",
     "buttonLabel": "{{action}}, oda {{room}}, {{guest}}"
   },
   "guests": {

@@ -57,6 +57,10 @@ export default function Today() {
   const scrolledTo = useRef<string | null>(null);
   const target = isSection(section) ? section : null;
   const targetY = target ? ys[target] : undefined;
+  // A cleared param (or another section) lets the same section scroll again on its next request.
+  useEffect(() => {
+    if (scrolledTo.current !== target) scrolledTo.current = null;
+  }, [target]);
   useEffect(() => {
     if (!target || targetY === undefined || scrolledTo.current === target) return;
     scrolledTo.current = target;
@@ -124,6 +128,7 @@ export default function Today() {
   } else {
     body = (
       <>
+        {today.isRefetchError ? <ErrorText message={errorMessage(today.error, t)} /> : null}
         {mutation.error ? <ErrorText message={errorMessage(mutation.error, t)} /> : null}
         {attention.length > 0 ? (
           <View style={styles.section}>
