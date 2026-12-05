@@ -184,25 +184,26 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
 function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Guest; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const router = useRouter();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
   const [note, setNote] = useState(guest.note ?? '');
 
+  // Ruling S: the other guest is merged INTO this one. The backend keeps the source's phone (the number typed
+  // here) and the name/note sent, so the result is exactly what the form says. A blank note clears it.
   const merge = useMutation({
-    mutationFn: async (targetId: string) =>
+    mutationFn: async (sourceId: string) =>
       unwrap(
         await api.POST('/api/pensions/{pid}/guests/{gid}/merge', {
-          params: { path: { pid: pensionId, gid: targetId } },
-          body: { sourceGuestId: guest.id },
+          params: { path: { pid: pensionId, gid: guest.id } },
+          body: { sourceGuestId: sourceId, name: name.trim(), note: note.trim() },
         }),
       ),
     retry: false,
-    onSuccess: async (_data, targetId) => {
-      // Stays moved to the other guest: every stay and guest query is stale (invalidateStays covers both).
+    onSuccess: async () => {
+      // The other guest's stays moved here: every stay and guest query is stale (invalidateStays covers both).
       await invalidateStays(qc, pensionId);
-      router.replace(`/guests/${targetId}`);
+      onDone();
     },
   });
 

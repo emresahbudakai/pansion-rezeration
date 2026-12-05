@@ -150,33 +150,44 @@ test('edit name saves and refreshes', async () => {
   expect(screen.queryByLabelText('Misafir adı')).toBeNull();
 });
 
-test('phone taken asks to merge and merges into the other guest', async () => {
+test('phone taken asks to merge and merges the other guest into this one', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
   );
   mockPost.mockImplementation(async (path: string) => {
     if (path === '/api/pensions/{pid}/guests/{gid}/merge') {
-      return ok({ id: 'OTHER', name: 'Ayşe Demir', phone: '+905321112233', note: null, visitCount: 4 });
+      // The backend keeps the source's phone and the sent name and note.
+      guest = { id: 'THIS', name: 'Ali Can', phone: '+905329998877', note: 'Bursalı', visitCount: 5 };
+      return ok({ ...guest });
     }
     throw new Error(`unexpected POST ${path}`);
   });
   await render(wrap(<GuestDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali Can ');
   await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
+  await fireEvent.changeText(screen.getByLabelText('Not'), 'Bursalı');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   await waitFor(() => expect(alert).toHaveBeenCalled());
-  expect(mockPatch.mock.calls[0][1].body).toEqual({ phone: '0532 999 88 77' });
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ name: 'Ali Can', phone: '0532 999 88 77', note: 'Bursalı' });
   expect(alert.mock.calls[0][1]).toBe('Bu numara Ayşe Demir adlı misafirde kayıtlı, iki kaydı birleştirelim mi?');
   const invalidate = jest.spyOn(client, 'invalidateQueries');
   press(alertButtons(alert), 'Evet');
 
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/guests/OTHER'));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
   expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/guests/{gid}/merge', {
-    params: { path: { pid: 'p-1', gid: 'OTHER' } },
-    body: { sourceGuestId: 'THIS' },
+    params: { path: { pid: 'p-1', gid: 'THIS' } },
+    body: { sourceGuestId: 'OTHER', name: 'Ali Can', note: 'Bursalı' },
   });
+  // Stays on this guest, back in view mode, showing the merged record.
+  expect(await screen.findByText('+905329998877')).toBeOnTheScreen();
+  expect(screen.getByText('Ali Can')).toBeOnTheScreen();
+  expect(screen.getByText('Bursalı')).toBeOnTheScreen();
+  expect(screen.getByText('5 kez geldi')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Misafir adı')).toBeNull();
+  expect(mockReplace).not.toHaveBeenCalled();
   const roots = invalidate.mock.calls.map((c) => (c[0] as { queryKey: unknown[] }).queryKey[0]);
   expect(roots).toEqual(expect.arrayContaining(['guest', 'guest-search', 'stay', 'occupancy']));
 });
