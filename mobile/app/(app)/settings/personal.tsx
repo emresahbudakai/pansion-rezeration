@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
+import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Switch, Text, View } from 'react-native';
@@ -99,6 +101,15 @@ export default function Personal() {
       ) : null}
       {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
       <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={onSignOut} />
+      <Text style={{ color: colors.textMuted }}>
+        {t('settings.version', {
+          version: Constants.expoConfig?.version ?? '',
+          update:
+            Updates.isEmbeddedLaunch || !Updates.updateId
+              ? t('settings.updateBuiltIn')
+              : Updates.updateId.slice(0, 7),
+        })}
+      </Text>
     </Screen>
   );
 }

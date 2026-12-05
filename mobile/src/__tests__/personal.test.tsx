@@ -30,6 +30,17 @@ jest.mock('@/session/activePension', () => ({
 let mockPushDenied = false;
 jest.mock('@/notifications/push', () => ({ usePushDenied: () => mockPushDenied }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }) }));
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.0.0' } } }));
+let mockUpdateId: string | null = null;
+let mockEmbedded = false;
+jest.mock('expo-updates', () => ({
+  get updateId() {
+    return mockUpdateId;
+  },
+  get isEmbeddedLaunch() {
+    return mockEmbedded;
+  },
+}));
 jest.mock('@/api/client', () => ({
   api: {
     PATCH: (...args: unknown[]) => mockPatch(...args),
@@ -46,6 +57,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockManage = false;
   mockPushDenied = false;
+  mockUpdateId = null;
+  mockEmbedded = false;
   mockPatch.mockResolvedValue({ response: { ok: true, status: 204 } });
   mockDelete.mockResolvedValue({ response: { ok: true, status: 204 } });
   mockClear.mockResolvedValue(undefined);
@@ -110,4 +123,17 @@ test('switch pension button appears with several memberships', async () => {
   await render(wrap(<Personal />));
   await fireEvent.press(screen.getByRole('button', { name: 'Çalışılan pansiyonu değiştir' }));
   expect(mockPush).toHaveBeenCalledWith('/choose-pension');
+});
+
+test('settings shows version and update id', async () => {
+  mockUpdateId = 'a1b2c3d4-e5f6-7890-abcd-ef0123456789';
+  await render(wrap(<Personal />));
+  expect(screen.getByText('Sürüm 1.0.0 · a1b2c3d')).toBeTruthy();
+});
+
+test('settings shows built-in when running the embedded bundle', async () => {
+  mockUpdateId = 'a1b2c3d4-e5f6-7890-abcd-ef0123456789';
+  mockEmbedded = true;
+  await render(wrap(<Personal />));
+  expect(screen.getByText('Sürüm 1.0.0 · yerleşik')).toBeTruthy();
 });

@@ -58,6 +58,7 @@
     "INVALID_PUSH_TOKEN": "Bildirim ayarı yapılamadı.",
     "PROVIDER_NOT_SUPPORTED": "Bu giriş yöntemi desteklenmiyor.",
     "ID_TOKEN_INVALID": "Giriş doğrulanamadı. Lütfen tekrar deneyin.",
+    "IDENTITY_PROVIDER_UNAVAILABLE": "Google'a şu an ulaşılamıyor. Biraz sonra tekrar deneyin.",
     "REFRESH_INVALID": "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.",
     "REFRESH_REUSED": "Güvenliğiniz için oturumunuz kapatıldı. Lütfen yeniden giriş yapın.",
     "TOO_MANY_ATTEMPTS": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
@@ -197,7 +198,9 @@
     "futureStaysTitle": "Bu odada ileri tarihli rezervasyonlar var, arşivlenemez:",
     "stayLine": "{{date}} · {{count}} kişi",
     "team": "Ekip",
-    "personal": "Kişisel"
+    "personal": "Kişisel",
+    "version": "Sürüm {{version}} · {{update}}",
+    "updateBuiltIn": "yerleşik"
   },
   "team": {
     "members": "Üyeler",

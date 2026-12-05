@@ -6,6 +6,20 @@ import type { paths } from './schema';
 
 export const baseUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
 
+/** A request with no response by then is aborted; authFetch turns the abort into networkError(). */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
+// AbortController + setTimeout instead of AbortSignal.timeout: not documented as available on Hermes.
+async function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let sessionExpiredHandler: () => void = () => {};
 
 /** The auth layer registers what happens when the refresh token is rejected (e.g. go to sign-in). */
@@ -14,7 +28,7 @@ export function setSessionExpiredHandler(handler: () => void): void {
 }
 
 export const authFetch = createAuthFetch({
-  baseFetch: (input, init) => fetch(input, init),
+  baseFetch: fetchWithTimeout,
   store: tokenStore,
   baseUrl,
   onSessionExpired: () => sessionExpiredHandler(),

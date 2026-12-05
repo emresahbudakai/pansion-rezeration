@@ -20,6 +20,7 @@ const BACKEND_CODES = [
   'FORBIDDEN',
   'GUEST_PRESENT_REQUIRED',
   'ID_TOKEN_INVALID',
+  'IDENTITY_PROVIDER_UNAVAILABLE',
   'INSUFFICIENT_ROLE',
   'INTERNAL_ERROR',
   'INVALID_DATES',
@@ -72,6 +73,12 @@ test('unknown code falls back to UNKNOWN', () => {
 
 test('network error maps to NETWORK', () => {
   expect(errorMessage(new ApiError({ kind: 'network', code: 'NETWORK' }), t)).toBe(tr.errors.NETWORK);
+});
+
+test('identity provider outage message', () => {
+  const code = 'IDENTITY_PROVIDER_UNAVAILABLE';
+  const error = new ApiError({ kind: 'http', status: 503, code, problem: { code } });
+  expect(errorMessage(error, t)).toBe("Google'a şu an ulaşılamıyor. Biraz sonra tekrar deneyin.");
 });
 
 test('ROOM_NAME_TAKEN lists names', () => {
