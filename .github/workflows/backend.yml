@@ -6,6 +6,9 @@ on:
   pull_request:
     paths: ['backend/**', '.github/workflows/backend.yml']
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -19,3 +22,67 @@ jobs:
       - run: cd backend && ./mvnw -B verify
       - name: openapi.json güncel mi
         run: git diff --exit-code backend/openapi.json
+
+  image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: pansiyon
+          POSTGRES_USER: pansiyon
+          POSTGRES_PASSWORD: pansiyon
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pansiyon"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: İmajı derle
+        run: docker build -t pansiyon-backend backend
+      - name: Geçerli ayarlarla açılış (health 200)
+        run: |
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          docker run -d --name app-ok --network host \
+            -e SPRING_PROFILES_ACTIVE=prod \
+            -e PGHOST=localhost -e PGPORT=5432 -e PGDATABASE=pansiyon \
+            -e PGUSER=pansiyon -e PGPASSWORD=pansiyon \
+            -e JWT_SECRET="$JWT_SECRET" -e GOOGLE_CLIENT_IDS=ci-test \
+            pansiyon-backend
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/health || true)"
+            if [ "$code" = "200" ]; then
+              echo "health 200"
+              docker rm -f app-ok
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "health 120 saniyede 200 dönmedi (son kod: $code)"
+          docker logs app-ok
+          exit 1
+      - name: Boş JWT_SECRET ile açılış reddedilmeli
+        run: |
+          docker run -d --name app-bad --network host \
+            -e SPRING_PROFILES_ACTIVE=prod \
+            -e PGHOST=localhost -e PGPORT=5432 -e PGDATABASE=pansiyon \
+            -e PGUSER=pansiyon -e PGPASSWORD=pansiyon \
+            -e JWT_SECRET= -e GOOGLE_CLIENT_IDS=ci-test \
+            pansiyon-backend
+          rc=0
+          timeout 120 docker wait app-bad > exit_code.txt || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "konteyner 120 saniyede çıkmadı"
+            docker logs app-bad
+            exit 1
+          fi
+          code="$(cat exit_code.txt)"
+          if [ "$code" = "0" ]; then
+            echo "konteyner 0 koduyla çıktı, sıfırdan farklı bekleniyordu"
+            exit 1
+          fi
+          echo "konteyner $code koduyla çıktı (beklenen)"
