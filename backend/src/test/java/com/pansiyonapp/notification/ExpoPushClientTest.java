@@ -116,6 +116,25 @@ class ExpoPushClientTest {
     }
 
     @Test
+    void receiptsAreRequestedInBatchesOf1000() {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 1500; i++) {
+            ids.add("t-" + i);
+        }
+        server.expect(requestTo(BASE + "/getReceipts"))
+                .andExpect(jsonPath("$.ids.length()").value(1000))
+                .andExpect(jsonPath("$.ids[0]").value("t-0"))
+                .andRespond(withSuccess("{\"data\":{}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/getReceipts"))
+                .andExpect(jsonPath("$.ids.length()").value(500))
+                .andExpect(jsonPath("$.ids[0]").value("t-1000"))
+                .andRespond(withSuccess("{\"data\":{}}", MediaType.APPLICATION_JSON));
+
+        assertEquals(Map.of(), client("").receiptErrors(ids));
+        server.verify();
+    }
+
+    @Test
     void receiptErrorsReturnsOnlyErrors() {
         server.expect(requestTo(BASE + "/getReceipts"))
                 .andExpect(method(HttpMethod.POST))

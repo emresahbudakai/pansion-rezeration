@@ -116,6 +116,12 @@ class InviteFlowTest extends TeamTestBase {
     }
 
     @Test
+    void overlongInviteCodeIs400() throws Exception {
+        accept(tokenFor(newUser()), "A".repeat(17)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
     void ownerInviteRoleRejected() throws Exception {
         Setup s = newPension();
         postJson(s.token(), url(s, "/invites"), "{\"role\":\"OWNER\"}").andExpect(status().isBadRequest())

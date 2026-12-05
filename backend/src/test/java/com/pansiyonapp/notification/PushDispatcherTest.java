@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,15 @@ class PushDispatcherTest extends IntegrationTest {
         dispatcher.dispatch(pensionId, "TEST", List.of(msg(tokenA, "x"), msg(tokenB, "x")));
         assertTrue(ticketExists("ticket-" + tokenB));
         assertFalse(ticketExists("ticket-" + tokenA));
+    }
+
+    @Test
+    void pushTicketCreatedAtUsesAppClock() {
+        Instant fixed = Instant.parse("2026-12-06T10:00:00Z");
+        clock.set(fixed);
+        dispatcher.dispatch(pensionId, "TEST", List.of(msg(tokenA, "x")));
+        assertEquals(Timestamp.from(fixed), jdbc.queryForObject(
+                "select created_at from push_ticket where id = ?", Timestamp.class, "ticket-" + tokenA));
     }
 
     @Test

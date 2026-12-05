@@ -2378,6 +2378,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
+            "maxLength" : 16,
             "minLength" : 1
           }
         },

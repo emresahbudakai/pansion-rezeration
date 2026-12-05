@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 final class TeamDtos {
 
@@ -14,7 +15,8 @@ final class TeamDtos {
     record RoleRequest(@NotNull Role role) {
     }
 
-    record AcceptRequest(@NotBlank String code) {
+    /** Codes are 6 characters; 16 leaves room for spaces the user typed around them. */
+    record AcceptRequest(@NotBlank @Size(min = 1, max = 16) String code) {
     }
 
     record InviteDto(String code, Role role, Instant expiresAt) {

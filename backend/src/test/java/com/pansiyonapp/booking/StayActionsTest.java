@@ -154,16 +154,33 @@ class StayActionsTest extends ApiTestBase {
     }
 
     @Test
-    void viewerCannotAct() throws Exception {
+    void stayActionsViewerIs403() throws Exception {
         Setup s = newPension();
         UUID room = rooms(s, "101:2").get("101");
         LocalDate d = today();
         UUID id = book(s, room, d, d.plusDays(2), "");
         String viewer = memberToken(s.pensionId(), "VIEWER");
-        postJson(viewer, stayUrl(s, id) + "/check-in", "{}").andExpect(status().isForbidden());
-        postJson(viewer, stayUrl(s, id) + "/payment", "{\"received\":true}").andExpect(status().isForbidden());
+        postJson(viewer, stayUrl(s, id) + "/check-in", "{}").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
+        postJson(viewer, stayUrl(s, id) + "/payment", "{\"received\":true}").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
         postJson(viewer, stayUrl(s, id) + "/confirm", "{}").andExpect(status().isForbidden());
         postJson(viewer, stayUrl(s, id) + "/option-expiry", "{\"optionExpiresAt\":\"2099-01-01T00:00:00Z\"}")
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void stayActionsOtherPensionIs404() throws Exception {
+        Setup s = newPension();
+        UUID room = rooms(s, "101:2").get("101");
+        LocalDate d = today();
+        UUID id = book(s, room, d, d.plusDays(2), "");
+        String outsider = tokenFor(newUser());
+        postJson(outsider, stayUrl(s, id) + "/check-in", "{}").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        postJson(outsider, stayUrl(s, id) + "/payment", "{\"received\":true}").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        assertEquals("CONFIRMED", jdbc.queryForObject("select status from stay where id = ?", String.class, id));
+        assertEquals(false, jdbc.queryForObject("select payment_received from stay where id = ?", Boolean.class, id));
     }
 }

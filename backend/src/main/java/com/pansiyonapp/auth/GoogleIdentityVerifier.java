@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 
+import com.nimbusds.jose.KeySourceException;
 import com.pansiyonapp.common.ApiException;
 
 @Component
@@ -45,6 +46,9 @@ public class GoogleIdentityVerifier implements ExternalIdentityVerifier {
         try {
             jwt = decoder.decode(idToken);
         } catch (JwtException e) {
+            if (jwksUnavailable(e)) {
+                throw new ApiException(503, "IDENTITY_PROVIDER_UNAVAILABLE");
+            }
             throw invalid();
         }
         String issuer = jwt.getClaimAsString("iss"); // bare "accounts.google.com" is not a URL, so not getIssuer()
@@ -55,6 +59,16 @@ public class GoogleIdentityVerifier implements ExternalIdentityVerifier {
         }
         return new VerifiedIdentity(Provider.GOOGLE, jwt.getSubject(),
                 jwt.getClaimAsString("email"), jwt.getClaimAsString("name"));
+    }
+
+    /** NimbusJwtDecoder wraps a failed JWKS fetch as JwtException caused by RemoteKeySourceException. */
+    private static boolean jwksUnavailable(JwtException e) {
+        for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+            if (t instanceof KeySourceException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ApiException invalid() {

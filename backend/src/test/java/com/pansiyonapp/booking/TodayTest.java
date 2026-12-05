@@ -116,4 +116,18 @@ class TodayTest extends ApiTestBase {
                 .andExpect(jsonPath("$.attention.overdueArrivals").isEmpty())
                 .andExpect(jsonPath("$.attention.expiredOptions").isEmpty());
     }
+
+    @Test
+    void todayOtherPensionIs404() throws Exception {
+        Setup s = newPension();
+        getJson(tokenFor(newUser()), url(s)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void todayViewerCanRead() throws Exception {
+        Setup s = newPension();
+        getJson(memberToken(s.pensionId(), "VIEWER"), url(s)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(today().toString()));
+    }
 }

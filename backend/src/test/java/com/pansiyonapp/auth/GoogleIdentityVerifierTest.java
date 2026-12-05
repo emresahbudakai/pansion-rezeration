@@ -12,11 +12,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.RemoteKeySourceException;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
@@ -89,6 +91,28 @@ class GoogleIdentityVerifierTest {
     @Test
     void garbageRejected() {
         assertInvalid("not-a-jwt");
+    }
+
+    @Test
+    void jwksOutageIs503() {
+        GoogleIdentityVerifier down = new GoogleIdentityVerifier(token -> {
+            throw new JwtException("x", new RemoteKeySourceException("JWKS unreachable", null));
+        }, List.of(CLIENT_ID));
+        assertThatThrownBy(() -> down.verify("any")).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.getStatus()).isEqualTo(503);
+            assertThat(e.getCode()).isEqualTo("IDENTITY_PROVIDER_UNAVAILABLE");
+        });
+    }
+
+    @Test
+    void badSignatureStays401() {
+        GoogleIdentityVerifier bad = new GoogleIdentityVerifier(token -> {
+            throw new JwtException("bad signature");
+        }, List.of(CLIENT_ID));
+        assertThatThrownBy(() -> bad.verify("any")).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.getStatus()).isEqualTo(401);
+            assertThat(e.getCode()).isEqualTo("ID_TOKEN_INVALID");
+        });
     }
 
     @Test

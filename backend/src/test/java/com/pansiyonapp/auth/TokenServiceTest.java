@@ -34,7 +34,7 @@ class TokenServiceTest extends IntegrationTest {
         String r2 = tokens.refresh(r1).refreshToken();
         assertThat(r2).isNotEqualTo(r1);
 
-        clock.advance(Duration.ofSeconds(61)); // past the grace window
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1)); // past the grace window
         assertCode(() -> tokens.refresh(r1), "REFRESH_REUSED");
         // reuse revoked the whole family, committed despite the exception
         assertCode(() -> tokens.refresh(r2), "REFRESH_REUSED");
@@ -46,13 +46,13 @@ class TokenServiceTest extends IntegrationTest {
     }
 
     @Test
-    void lostResponseWithinGraceReissues() {
+    void lostResponseWithinFiveMinutesReissues() {
         UUID user = newUser();
         String other = tokens.issue(user).refreshToken(); // a second session of the same user
         String a = tokens.issue(user).refreshToken();
         String b = tokens.refresh(a).refreshToken();
 
-        clock.advance(Duration.ofSeconds(30));
+        clock.advance(Duration.ofMinutes(4).plusSeconds(59));
         String c = tokens.refresh(a).refreshToken();
 
         assertThat(c).isNotIn(a, b);
@@ -65,12 +65,12 @@ class TokenServiceTest extends IntegrationTest {
     }
 
     @Test
-    void reuseAfterGraceRevokesAll() {
+    void reuseAfterFiveMinutesRevokesAll() {
         UUID user = newUser();
         String a = tokens.issue(user).refreshToken();
         tokens.refresh(a);
 
-        clock.advance(Duration.ofSeconds(61));
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
         assertCode(() -> tokens.refresh(a), "REFRESH_REUSED");
         assertThat(activeTokens(user)).isZero(); // B revoked too
     }

@@ -11,6 +11,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.pansiyonapp.booking.BookingDtos.Today;
 import com.pansiyonapp.booking.BookingDtos.TodayAttention;
@@ -53,6 +55,12 @@ public class TodayService {
         this.clock = clock;
     }
 
+    /**
+     * One read-only transaction: the four lists come from the same snapshot. PostgreSQL's default READ COMMITTED
+     * takes a new snapshot per statement, so REPEATABLE READ; a read-only transaction never hits a serialization
+     * failure there.
+     */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Today today(UUID pensionId) {
         LocalDate today = pensionTime.today(pensionId);
         Date t = Date.valueOf(today);

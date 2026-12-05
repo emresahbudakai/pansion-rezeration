@@ -21,7 +21,9 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class ExpoPushClient implements PushSender {
 
-    static final int BATCH_SIZE = 100;
+    /** Expo limits: 100 messages per send request, 1000 ids per receipts request. */
+    static final int SEND_BATCH = 100;
+    static final int RECEIPT_BATCH = 1000;
 
     private final RestClient client;
 
@@ -38,8 +40,8 @@ public class ExpoPushClient implements PushSender {
     @Override
     public List<PushResult> send(List<PushMessage> messages) {
         List<PushResult> results = new ArrayList<>(messages.size());
-        for (int from = 0; from < messages.size(); from += BATCH_SIZE) {
-            List<PushMessage> batch = messages.subList(from, Math.min(from + BATCH_SIZE, messages.size()));
+        for (int from = 0; from < messages.size(); from += SEND_BATCH) {
+            List<PushMessage> batch = messages.subList(from, Math.min(from + SEND_BATCH, messages.size()));
             JsonNode data = post("/send", batch.stream().map(ExpoPushClient::payload).toList());
             if (data == null || !data.isArray() || data.size() != batch.size()) {
                 throw new PushSendException("unexpected push response");
@@ -60,8 +62,8 @@ public class ExpoPushClient implements PushSender {
     @Override
     public Map<String, String> receiptErrors(List<String> ticketIds) {
         Map<String, String> errors = new LinkedHashMap<>();
-        for (int from = 0; from < ticketIds.size(); from += BATCH_SIZE) {
-            List<String> batch = ticketIds.subList(from, Math.min(from + BATCH_SIZE, ticketIds.size()));
+        for (int from = 0; from < ticketIds.size(); from += RECEIPT_BATCH) {
+            List<String> batch = ticketIds.subList(from, Math.min(from + RECEIPT_BATCH, ticketIds.size()));
             JsonNode data = post("/getReceipts", Map.of("ids", batch));
             if (data == null || !data.isObject()) {
                 throw new PushSendException("unexpected receipts response");

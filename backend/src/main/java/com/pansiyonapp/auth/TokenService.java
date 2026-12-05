@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -26,18 +27,20 @@ public class TokenService {
 
     static final Duration ACCESS_TTL = Duration.ofMinutes(15);
     static final Duration REFRESH_TTL = Duration.ofDays(60);
-    /** A revoked token presented again within this window is treated as a lost response, not theft. */
-    static final Duration REUSE_GRACE = Duration.ofSeconds(60);
 
     private final JwtEncoder encoder;
     private final RefreshTokenRepository repo;
     private final Clock clock;
+    /** A revoked token presented again within this window is treated as a lost response, not theft. */
+    private final Duration reuseGrace;
     private final SecureRandom random = new SecureRandom();
 
-    public TokenService(JwtEncoder encoder, RefreshTokenRepository repo, Clock clock) {
+    public TokenService(JwtEncoder encoder, RefreshTokenRepository repo, Clock clock,
+            @Value("${app.auth.refresh-reuse-grace:PT5M}") Duration reuseGrace) {
         this.encoder = encoder;
         this.repo = repo;
         this.clock = clock;
+        this.reuseGrace = reuseGrace;
     }
 
     @Transactional
@@ -94,7 +97,7 @@ public class TokenService {
      * so concurrent grace reissues and a refresh of the successor serialise.
      */
     private TokenPair reissueWithinGrace(RefreshToken stored, Instant now) {
-        boolean withinGrace = !now.isAfter(stored.getRevokedAt().plus(REUSE_GRACE));
+        boolean withinGrace = !now.isAfter(stored.getRevokedAt().plus(reuseGrace));
         RefreshToken successor = withinGrace && stored.getReplacedById() != null
                 ? repo.findByIdForUpdate(stored.getReplacedById()).orElse(null)
                 : null;

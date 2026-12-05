@@ -38,6 +38,9 @@ springdoc:
 app:
   jwt:
     secret: ${JWT_SECRET}
+  auth:
+    # reusing a rotated refresh token within this window reissues (lost response); later revokes all sessions
+    refresh-reuse-grace: PT5M
   google:
     # comma-separated: Android, iOS and web client IDs
     client-ids: ${GOOGLE_CLIENT_IDS:}
