@@ -14,6 +14,22 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+server:
+  # Railway sets PORT
+  port: ${PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # public endpoint: only {"status":"UP"}, no components or details
+      show-details: never
+      show-components: never
+      # no liveness/readiness groups (they would add "groups" to the body); Railway only calls /actuator/health
+      probes:
+        enabled: false
 springdoc:
   model-converters:
     java-nullable-property-customizer:
