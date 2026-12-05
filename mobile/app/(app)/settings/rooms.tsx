@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
+import { useCan } from '@/session/SessionProvider';
 import { reorderPatches } from '@/settings/reorder';
 import { useStructure } from '@/settings/useStructure';
 import { structureQueryKey } from '@/setup/structure';
@@ -19,6 +20,7 @@ export default function Rooms() {
   const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { manage } = useCan();
   const { pensionId, data, isError, error, refetch } = useStructure();
 
   const move = useMutation({
@@ -100,6 +102,7 @@ export default function Rooms() {
         variant="secondary"
         onPress={() => router.push({ pathname: '/setup', params: { mode: 'addGroup' } })}
       />
+      {manage ? <ListRow title={t('settings.archivedRooms')} onPress={() => router.push('/settings/archived-rooms')} /> : null}
     </Screen>
   );
 }

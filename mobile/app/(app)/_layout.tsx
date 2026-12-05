@@ -15,6 +15,7 @@ export default function AppLayout() {
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="settings/pension" options={pushed(t('settings.pension'))} />
       <Stack.Screen name="settings/rooms" options={pushed(t('settings.rooms'))} />
+      <Stack.Screen name="settings/archived-rooms" options={pushed(t('settings.archivedRooms'))} />
       <Stack.Screen name="settings/room/[rid]" options={pushed(t('settings.roomTitle'))} />
       <Stack.Screen name="settings/room/new" options={pushed(t('settings.addRoom'))} />
       <Stack.Screen name="settings/group/[gid]" options={pushed(t('settings.groupTitle'))} />

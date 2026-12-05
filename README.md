@@ -114,6 +114,25 @@ Kontroller: `npm run typecheck && npm run lint && npm test`
 
 Sürüm numaraları (`versionCode`, `buildNumber`) EAS tarafından uzaktan yönetilir (`eas.json` içinde `appVersionSource: remote`). Sunucu `minSupportedVersion` değerini yükseltirse eski uygulama "Güncelleme gerekli" ekranını gösterir.
 
+### Mobil ekranlar
+
+Alttaki dört sekme ve onlardan açılan ekranlar:
+
+- **Doluluk:** oda x gün tablosu ve arama (tarih aralığı ve kişi sayısına göre uygun odalar). Boş bir hücreye basınca yeni rezervasyon açılır.
+- **Yeni rezervasyon:** telefon, ad, tarihler, odalar ve kişi sayısı; opsiyon ve kapora.
+- **Rezervasyon detayı:** misafir, odalar, ödeme ve kapora durumu; geldi işaretleme, iptal.
+- **Düzenle ve uzat:** tarih, oda ve kişi sayısı değişikliği; konaklamayı uzatma.
+- **Bugün:** bugün gelecekler (Geldi, ödeme alındı) ve yarın çıkacaklar.
+- **Misafirler:** arama, geçmiş konaklamalar ve aynı kişinin iki kaydını birleştirme.
+- **Ayarlar / Odalar ve gruplar:** oda ve grup düzenleme; sahip için "Arşivlenmiş odalar" (arşivden geri açma).
+
+### Babanın pansiyonunu deneme
+
+1. **Kurulum:** Backend'i dev profilinde çalıştır, uygulamayı aç ve `baba@example.com` test girişiyle gir. Pansiyonu oluştur, oda gruplarını ekle (örneğin 101-121).
+2. **Tablodan rezervasyon:** Doluluk sekmesinde boş bir hücreye bas, telefon ve adı yaz, kaydet. Rezervasyon tabloda görünür.
+3. **Detay:** Tablodaki rezervasyona bas. Detayda "Geldi" ve ödeme durumunu dene; Düzenle ile bir gece uzat.
+4. **Bugün:** Bugüne rezervasyon girdiysen Bugün sekmesinde "Bugün gelecekler" altında görünür.
+
 Senin yapacakların (EAS derlemesi hesap gerektirir, otomatik çalıştırılmaz):
 
 1. Expo hesabı aç, `cd mobile && npx eas init` ile projeyi hesaba bağla.
