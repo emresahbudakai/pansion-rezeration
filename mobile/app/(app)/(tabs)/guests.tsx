@@ -8,6 +8,7 @@ import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { guestSearchKey } from '@/stays/keys';
+import { GUEST_SEARCH_MAX } from '@/stays/limits';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useTheme } from '@/theme/useTheme';
 import { ErrorText } from '@/ui/ErrorText';
@@ -58,9 +59,12 @@ export default function Guests() {
         placeholder={t('guests.searchPlaceholder')}
         autoCorrect={false}
         returnKeyType="search"
-        maxLength={100}
+        maxLength={GUEST_SEARCH_MAX}
       />
       {tooShort ? <Text style={{ color: colors.textMuted }}>{t('guests.searchHint')}</Text> : null}
+      {!tooShort && ready && !search.data && search.isFetching ? (
+        <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+      ) : null}
       {!tooShort && search.error ? <ErrorText message={errorMessage(search.error, t)} /> : null}
       {results && results.length === 0 ? <Text style={{ color: colors.text }}>{t('guests.noResults')}</Text> : null}
       {results && results.length > 0 ? (

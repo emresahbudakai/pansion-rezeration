@@ -88,6 +88,27 @@ test('results show name phone and visit count', async () => {
   expect(await screen.findByText('Bu aramaya uyan misafir yok.')).toBeOnTheScreen();
 });
 
+test('first search shows loading until the answer', async () => {
+  let answer: (v: unknown) => void = () => undefined;
+  mockPost.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  await render(wrap(<Guests />));
+  await fireEvent.changeText(screen.getByLabelText('Misafir ara'), 'Ali');
+  expect(screen.queryByText('Yükleniyor…')).toBeNull(); // still typing
+  await settle();
+
+  expect(screen.getByText('Yükleniyor…')).toBeOnTheScreen();
+  await act(async () => {
+    answer(ok(results));
+  });
+  expect(await screen.findByText('Ali Veli')).toBeOnTheScreen();
+  expect(screen.queryByText('Yükleniyor…')).toBeNull();
+});
+
+test('search box stops at the backend limit', async () => {
+  await render(wrap(<Guests />));
+  expect(screen.getByLabelText('Misafir ara').props.maxLength).toBe(50);
+});
+
 test('tapping a result opens the guest', async () => {
   await render(wrap(<Guests />));
   await fireEvent.changeText(screen.getByLabelText('Misafir ara'), 'Ali');

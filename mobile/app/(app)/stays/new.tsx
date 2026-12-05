@@ -22,6 +22,7 @@ import {
 } from '@/stays/bookingForm';
 import { conflictLines, optionHeldLines } from '@/stays/conflicts';
 import { addDays, dayIn, defaultOptionExpiry, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
@@ -32,6 +33,7 @@ import { TextField } from '@/ui/TextField';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
+type Guest = components['schemas']['GuestSummary'];
 type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,7 +46,6 @@ const LOOKUP_DELAY_MS = 400;
 
 const defaultGuests = (room: Room) => Math.min(DEFAULT_GUESTS, room.beds);
 
-/** Route params -> starting dates and room lines. Missing dates: arrival today, departure the day after. */
 /** A real calendar day: '2026-13-45' has the shape but rolls over, so it does not survive the round trip. */
 const isDay = (d: string | undefined): d is string => !!d && DAY_RE.test(d) && addDays(d, 0) === d;
 
@@ -143,39 +144,46 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
 
   // --- guest lookup by phone (decision 7) ---
   const typedPhone = useRef('');
-  const lookedUp = useRef('');
+  // The lookup of one phone, kept while in flight and after: saving awaits it (see send). A failed one is dropped.
+  const lookup = useRef<{ phone: string; promise: Promise<Guest | null> } | null>(null);
   const lookUp = useCallback(
-    async (raw: string) => {
+    (raw: string): Promise<Guest | null> => {
       const value = raw.trim();
-      if (value === '' || value === lookedUp.current) return;
-      lookedUp.current = value;
-      try {
+      if (value === '') return Promise.resolve(null);
+      if (lookup.current?.phone === value) return lookup.current.promise;
+      const promise = (async () => {
         const res = unwrap(
           await api.POST('/api/pensions/{pid}/guests/lookup', { params: { path: { pid: pensionId } }, body: { phone: value } }),
         );
-        if (typedPhone.current.trim() !== value) return; // the number changed meanwhile
-        const guest = res.guest;
+        const guest = res.guest ?? null;
+        if (typedPhone.current.trim() !== value) return guest; // the number changed meanwhile
         if (!guest) {
           setKnown(null);
-          return;
+          return null;
         }
         setKnown({ phone: value, visitCount: guest.visitCount });
         // Only empty fields are filled: what the owner typed wins.
         setName((n) => (n.trim() === '' ? guest.name : n));
         setNote((n) => (n.trim() === '' ? (guest.note ?? '') : n));
-      } catch {
-        // Only a convenience: the booking itself resolves the phone.
-        lookedUp.current = '';
-      }
+        return guest;
+      })();
+      const entry = { phone: value, promise };
+      lookup.current = entry;
+      promise.catch(() => {
+        if (lookup.current === entry) lookup.current = null;
+      });
+      return promise;
     },
     [pensionId],
   );
+  // While typing the lookup is only a convenience; a failure there is retried when saving.
+  const lookUpQuietly = useCallback((raw: string) => void lookUp(raw).catch(() => undefined), [lookUp]);
   useEffect(() => {
     typedPhone.current = phone;
     if (phone.replace(/\D/g, '').length < LOOKUP_DIGITS) return;
-    const timer = setTimeout(() => void lookUp(phone), LOOKUP_DELAY_MS);
+    const timer = setTimeout(() => lookUpQuietly(phone), LOOKUP_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [phone, lookUp]);
+  }, [phone, lookUpQuietly]);
 
   // --- availability hint for the picked rooms (never blocks saving) ---
   const availability = useQuery({
@@ -195,12 +203,34 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     { pensionId },
   );
   const sending = useRef(false);
-  function send(body: CreateBookingRequest) {
+  const [lookupError, setLookupError] = useState<unknown>(null);
+  /**
+   * `resolveGuest` (every send but the override resend, which repeats `sent`): the booking clears a known
+   * guest's stored note when it carries none, so the phone lookup is awaited first and its note kept.
+   */
+  async function send(body: CreateBookingRequest, resolveGuest: boolean) {
     // Locked until the answer: the same booking is never sent twice.
     if (sending.current) return;
     sending.current = true;
-    setSent(body);
-    save.mutate(body, {
+    setLookupError(null);
+    let final = body;
+    if (resolveGuest) {
+      let guest: Guest | null;
+      try {
+        guest = await lookUp(body.phone);
+      } catch (e) {
+        // Without the answer the guest's note could be wiped: nothing is sent.
+        setLookupError(e);
+        sending.current = false;
+        return;
+      }
+      if (guest?.note && body.note === undefined) {
+        final = { ...body, note: guest.note };
+        setNote(guest.note);
+      }
+    }
+    setSent(final);
+    save.mutate(final, {
       onSuccess: (res) => {
         const first = res.stays.find((s) => s.roomId === body.rooms[0]?.roomId) ?? res.stays[0];
         if (first) router.replace(`/stays/${first.id}`);
@@ -287,7 +317,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             label={t('stays.phone')}
             value={phone}
             onChangeText={setPhone}
-            onBlur={() => void lookUp(phone)}
+            onBlur={() => lookUpQuietly(phone)}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
@@ -296,8 +326,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           {known && known.phone === phone.trim() && known.visitCount > 0 ? (
             <Text style={{ color: colors.textMuted }}>{t('stays.visits', { count: known.visitCount })}</Text>
           ) : null}
-          <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={200} />
-          <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={500} />
+          <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
+          <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
           <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.rooms')}</Text>
           {lines.map((line) => {
@@ -417,12 +447,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
 
           {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
           {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
+          {lookupError ? <ErrorText message={errorMessage(lookupError, t)} /> : null}
           {overrideBody ? (
             <Button
               title={t('stays.saveAnyway')}
               variant="danger"
               disabled={save.isPending}
-              onPress={() => send(overrideBody)}
+              onPress={() => void send(overrideBody, false)}
             />
           ) : null}
 
@@ -433,7 +464,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             title={t('common.save')}
             disabled={!canSave || save.isPending}
             loading={save.isPending && sent?.option === false}
-            onPress={() => send(buildBookingRequest(form(false)))}
+            onPress={() => void send(buildBookingRequest(form(false)), true)}
           />
           {!pastArrival && optionOpen ? (
             <>
@@ -454,7 +485,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               variant="secondary"
               disabled={!canSave || save.isPending || (optionOpen && !timeOk)}
               loading={save.isPending && sent?.option === true}
-              onPress={() => (optionOpen ? send(buildBookingRequest(form(true))) : setOptionOpen(true))}
+              onPress={() => (optionOpen ? void send(buildBookingRequest(form(true)), true) : setOptionOpen(true))}
             />
           ) : null}
         </ScrollView>

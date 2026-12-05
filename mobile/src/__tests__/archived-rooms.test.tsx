@@ -83,6 +83,8 @@ test('unarchive refreshes list and structure', async () => {
   await waitFor(() => expect(screen.queryByText('101')).toBeNull());
   expect(screen.getByText('102')).toBeOnTheScreen();
   expect(spy).toHaveBeenCalledWith({ queryKey: structureQueryKey('p-1') });
+  // A cached room search offers the restored room again.
+  expect(spy).toHaveBeenCalledWith({ queryKey: ['availability', 'p-1'] });
 });
 
 test('name taken shows message', async () => {

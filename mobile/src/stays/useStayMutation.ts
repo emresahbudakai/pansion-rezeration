@@ -16,7 +16,10 @@ export function useStayMutation<TVars, TData>(
   return useMutation<TData, Error, TVars>({
     mutationFn: fn,
     retry: false,
-    onSuccess: () => invalidateStays(qc, opts.pensionId),
+    // Not returned: TanStack would await it, and navigation would wait for every mounted tab to refetch.
+    onSuccess: () => {
+      void invalidateStays(qc, opts.pensionId);
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'STAY_CHANGED' && opts.stayId) {
         void qc.invalidateQueries({ queryKey: stayKey(opts.pensionId, opts.stayId) });

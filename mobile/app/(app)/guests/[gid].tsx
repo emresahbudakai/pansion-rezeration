@@ -13,6 +13,7 @@ import { pensionQueryKey } from '@/settings/keys';
 import { formatRange, todayIn } from '@/stays/dates';
 import { buildGuestPatch, type UpdateGuestRequest } from '@/stays/editStay';
 import { guestKey, invalidateStays } from '@/stays/keys';
+import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
 import { callUrl, whatsAppUrl } from '@/stays/phone';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { stayKind } from '@/stays/visual';
@@ -190,13 +191,18 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
   const [note, setNote] = useState(guest.note ?? '');
 
   // Ruling S: the other guest is merged INTO this one. The backend keeps the source's phone (the number typed
-  // here) and the name/note sent, so the result is exactly what the form says. A blank note clears it.
+  // here) and the name/note sent, so the result is exactly what the form says. A blank note clears it, so it is
+  // sent only when this guest had a note to clear; otherwise it is left out and the other guest's note survives.
   const merge = useMutation({
     mutationFn: async (sourceId: string) =>
       unwrap(
         await api.POST('/api/pensions/{pid}/guests/{gid}/merge', {
           params: { path: { pid: pensionId, gid: guest.id } },
-          body: { sourceGuestId: sourceId, name: name.trim(), note: note.trim() },
+          body: {
+            sourceGuestId: sourceId,
+            name: name.trim(),
+            ...(note.trim() !== '' || guest.note ? { note: note.trim() } : {}),
+          },
         }),
       ),
     retry: false,
@@ -246,7 +252,7 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
 
   return (
     <View style={styles.form}>
-      <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={200} />
+      <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
       <TextField
         label={t('stays.phone')}
         value={phone}
@@ -256,7 +262,7 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
         autoComplete="tel"
         maxLength={30}
       />
-      <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={500} />
+      <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
       {missing.length > 0 ? <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
       <Button title={t('common.save')} disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />

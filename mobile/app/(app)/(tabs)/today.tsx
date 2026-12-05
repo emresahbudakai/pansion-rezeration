@@ -81,7 +81,8 @@ export default function Today() {
   const attention = data ? [...data.attention.overdueArrivals, ...data.attention.expiredOptions] : [];
   // Unpaid first (they are the ones to collect from); the order within each group is kept.
   const departures = data ? [...data.departuresTomorrow].sort((a, b) => Number(a.paymentReceived) - Number(b.paymentReceived)) : [];
-  const busy = mutation.isPending;
+  // After a write the rows stay locked until the refetch brings the changed ones.
+  const busy = mutation.isPending || today.isFetching;
 
   const row = (item: Item, button?: { title: string; onPress: () => void }, showUnpaid = false) => {
     const people = t('stays.guestsValue', { count: item.guestCount });

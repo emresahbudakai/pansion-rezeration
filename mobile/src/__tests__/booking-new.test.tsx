@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { networkError } from '@/api/errors';
 import '@/i18n';
 import { addDays, formatDayLocative, todayIn } from '@/stays/dates';
 
@@ -492,4 +493,64 @@ test('success opens the first stay', async () => {
   expect(mockReplace).toHaveBeenCalledTimes(1);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['occupancy', 'p-1'] });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['availability', 'p-1'] });
+});
+
+test('success opens the stay without waiting for the refreshes', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await waitFor(() => expect(mockGet.mock.calls.some((c) => c[0] === '/api/pensions/{pid}/availability')).toBe(true));
+  // From now on the availability refetch never answers (a weak link).
+  const answer = mockGet.getMockImplementation() as (path: string) => Promise<unknown>;
+  mockGet.mockImplementation((path: string) =>
+    path === '/api/pensions/{pid}/availability' ? new Promise(() => {}) : answer(path),
+  );
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/stays/S1'));
+});
+
+test('save before the lookup answers keeps the stored note', async () => {
+  let answer: (v: unknown) => void = () => undefined;
+  lookupResult = () => new Promise((resolve) => (answer = resolve));
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  // The booking waits for the lookup: sent with an empty note it would wipe the stored one.
+  expect(bookingCalls()).toHaveLength(0);
+
+  await act(async () => {
+    answer(ok({ guest: { id: 'G1', name: 'Fatma Yılmaz', phone: '+905321112233', note: 'Konyalı', visitCount: 2 } }));
+  });
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  expect(bookingCalls()[0][1].body.note).toBe('Konyalı');
+  expect(bookingCalls()[0][1].body.name).toBe('Ali Veli'); // what the owner typed wins
+  expect(lookupCalls()).toHaveLength(1);
+  expect(screen.getByLabelText('Not')).toHaveDisplayValue('Konyalı');
+});
+
+test('lookup network error is shown and no booking is sent', async () => {
+  lookupResult = () => {
+    throw networkError();
+  };
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Oda 101: 2 kişi');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  expect(await screen.findByText('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.')).toBeOnTheScreen();
+  expect(bookingCalls()).toHaveLength(0);
+  expect(mockReplace).not.toHaveBeenCalled();
+  // The form is kept and can be saved again.
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
+});
+
+test('guest fields stop at the backend limits', async () => {
+  await render(wrap(<NewStay />));
+  await screen.findByLabelText('Telefon');
+  expect(screen.getByLabelText('Misafir adı').props.maxLength).toBe(80);
+  expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
 });

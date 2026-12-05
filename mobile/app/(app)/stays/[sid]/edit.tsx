@@ -25,6 +25,7 @@ import {
   type UpdateStayRequest,
 } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
+import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
@@ -289,7 +290,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
             value={values.name}
             onChangeText={(v) => set('name', v)}
             autoCapitalize="words"
-            maxLength={200}
+            maxLength={GUEST_NAME_MAX}
           />
           <TextField
             label={t('stays.phone')}
@@ -300,7 +301,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
             autoComplete="tel"
             maxLength={30}
           />
-          <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={500} />
+          <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
           {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
           {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}

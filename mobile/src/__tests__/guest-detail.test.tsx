@@ -192,6 +192,42 @@ test('phone taken asks to merge and merges the other guest into this one', async
   expect(roots).toEqual(expect.arrayContaining(['guest', 'guest-search', 'stay', 'occupancy']));
 });
 
+/** Edits the phone (and the note when given), saves, and says yes to the merge; returns the merge body. */
+async function mergeWith(note?: string) {
+  const alert = jest.spyOn(Alert, 'alert');
+  mockPatch.mockImplementation(async () =>
+    refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
+  );
+  mockPost.mockImplementation(async () => ok({ ...guest }));
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
+  if (note !== undefined) await fireEvent.changeText(screen.getByLabelText('Not'), note);
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(alert).toHaveBeenCalled());
+  press(alertButtons(alert), 'Evet');
+  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+  return mockPost.mock.calls[0][1].body;
+}
+
+test('merge without any note keeps the other guest note', async () => {
+  guest.note = null;
+  // No note key: the backend keeps OTHER's note instead of clearing it.
+  expect(await mergeWith()).toEqual({ sourceGuestId: 'OTHER', name: 'Ali Veli' });
+});
+
+test('merge after clearing this guest note sends the clear', async () => {
+  // THIS had a note and the owner emptied it: a deliberate clear.
+  expect(await mergeWith('')).toEqual({ sourceGuestId: 'OTHER', name: 'Ali Veli', note: '' });
+});
+
+test('guest form fields stop at the backend limits', async () => {
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  expect(screen.getByLabelText('Misafir adı').props.maxLength).toBe(80);
+  expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
+});
+
 test('declining merge keeps the form', async () => {
   const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>

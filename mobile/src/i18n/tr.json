@@ -7,8 +7,7 @@
     "retry": "Tekrar dene",
     "cancel": "Vazgeç",
     "save": "Kaydet",
-    "back": "Geri",
-    "comingSoon": "Çok yakında"
+    "back": "Geri"
   },
   "errors": {
     "UNKNOWN": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",

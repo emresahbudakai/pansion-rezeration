@@ -176,6 +176,12 @@ test('guest name edit calls updateGuest only', async () => {
   });
 });
 
+test('guest fields stop at the backend limits', async () => {
+  await renderEdit();
+  expect(screen.getByLabelText('Misafir adı').props.maxLength).toBe(80);
+  expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
+});
+
 test('no change sends nothing and goes back', async () => {
   await renderEdit();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));

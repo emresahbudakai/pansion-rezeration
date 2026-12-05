@@ -48,6 +48,8 @@ export default function ArchivedRooms() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: archivedRoomsKey(pensionId) }),
         queryClient.invalidateQueries({ queryKey: structureQueryKey(pensionId) }),
+        // A cached room search must offer the restored room too.
+        queryClient.invalidateQueries({ queryKey: ['availability', pensionId] }),
       ]),
   });
 

@@ -33,8 +33,7 @@ type Pension = components['schemas']['PensionDto'];
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** One write of this screen; `restore` is told apart so its refusal is explained as a conflict. */
-type Op = { kind: 'write' | 'restore'; run: () => Promise<unknown> };
+type Op = { run: () => Promise<unknown> };
 
 export default function StayDetailScreen() {
   const { t } = useTranslation();
@@ -79,10 +78,10 @@ export default function StayDetailScreen() {
       </SafeAreaView>
     );
   }
-  return <Detail pensionId={pensionId} pension={pension.data} stay={stay.data} />;
+  return <Detail pensionId={pensionId} pension={pension.data} stay={stay.data} fetching={stay.isFetching} />;
 }
 
-function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pension; stay: Stay }) {
+function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pension: Pension; stay: Stay; fetching: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -101,7 +100,7 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
   const [extendOpen, setExtendOpen] = useState(false);
 
   const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void) =>
-    mutation.mutate({ kind: 'write', run }, { onSuccess: onDone });
+    mutation.mutate({ run }, { onSuccess: onDone });
 
   const checkIn = () => write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/check-in', { params: { path } })));
   const confirmOption = () =>
@@ -151,8 +150,9 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
     Alert.alert(t(`stays.cancelTitle.${reason}`), t('stays.cancelMessage'), buttons);
   };
   // Decision 4: the absolute new departure is sent, so a manual retry after STAY_CHANGED is safe.
+  // Only a later day: shortening belongs to the edit screen, never to a mis-tap here.
   const extendTo = (day: string) => {
-    if (day === stay.checkOut) return;
+    if (day <= stay.checkOut) return;
     write(
       async () =>
         unwrap(await api.PATCH('/api/pensions/{pid}/stays/{sid}', { params: { path }, body: { checkOut: day, overrideOptions: false } })),
@@ -161,7 +161,7 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
   };
   const restore = (stayIds: string[]) => {
     setUndo(null);
-    mutation.mutate({ kind: 'restore', run: async () => unwrap(await api.POST('/api/pensions/{pid}/stays/restore', { params: { path: { pid: pensionId } }, body: { stayIds } })) });
+    mutation.mutate({ run: async () => unwrap(await api.POST('/api/pensions/{pid}/stays/restore', { params: { path: { pid: pensionId } }, body: { stayIds } })) });
   };
 
   const openUrl = (url: string) => {
@@ -192,7 +192,8 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
   };
 
   const actions = stayActions(stay, { today, now, canEdit });
-  const busy = mutation.isPending;
+  // After a write the buttons wait for the re-read stay.
+  const busy = mutation.isPending || fetching;
   const kind = stayKind(stay, today, now);
 
   // The latest refusal. A refused undo explains who took the room; the stay stays cancelled.
@@ -357,7 +358,7 @@ function Detail({ pensionId, pension, stay }: { pensionId: string; pension: Pens
                         <DateField
                           label={t('stays.newCheckOut')}
                           value={stay.checkOut}
-                          minimumDay={addDays(stay.checkIn, 1)}
+                          minimumDay={addDays(stay.checkOut, 1)}
                           onChange={extendTo}
                         />
                       </>

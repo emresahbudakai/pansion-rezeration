@@ -10,7 +10,9 @@ import StayDetail from '../../app/(app)/stays/[sid]/index';
 const mockPush = jest.fn();
 const mockGet = jest.fn();
 const mockPost = jest.fn();
+const mockPatch = jest.fn();
 let mockEdit = true;
+let mockPicked: Record<string, string> = {};
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -25,6 +27,18 @@ jest.mock('@/api/client', () => ({
   api: {
     GET: (...args: unknown[]) => mockGet(...args),
     POST: (...args: unknown[]) => mockPost(...args),
+    PATCH: (...args: unknown[]) => mockPatch(...args),
+  },
+}));
+// The native picker is replaced by a button that "picks" mockPicked[label]; its text shows the lowest day allowed.
+jest.mock('@/ui/DateField', () => ({
+  DateField: ({ label, value, minimumDay, onChange }: { label: string; value: string; minimumDay?: string; onChange: (d: string) => void }) => {
+    const { Pressable, Text } = jest.requireActual('react-native');
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(mockPicked[label])}>
+        <Text>{`${label}=${value} min=${minimumDay ?? ''}`}</Text>
+      </Pressable>
+    );
   },
 }));
 
@@ -85,6 +99,7 @@ function press(buttons: AlertButton[], text: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockEdit = true;
+  mockPicked = {};
   stay = baseStay();
   postResults = {};
   mockGet.mockImplementation(async (path: string) => {
@@ -109,6 +124,7 @@ beforeEach(() => {
     if (result) return result();
     throw new Error(`unexpected POST ${path}`);
   });
+  mockPatch.mockImplementation(async () => ok({}));
 });
 
 afterEach(() => {
@@ -360,4 +376,25 @@ test('stale write shows the changed message and re-reads the stay', async () => 
 
   expect(await screen.findByText(/Bu kayıt az önce başka biri tarafından değiştirildi/)).toBeOnTheScreen();
   await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
+});
+
+test('new checkout picker under Uzat cannot shorten the stay', async () => {
+  const picker = 'Yeni çıkış tarihi';
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Uzat' }));
+  // The picker starts after the current departure.
+  expect(screen.getByText(`${picker}=${checkOut} min=${addDays(checkOut, 1)}`)).toBeOnTheScreen();
+
+  // An earlier day (or the same one) writes nothing: a mis-tap frees no nights.
+  mockPicked = { [picker]: addDays(checkOut, -1) };
+  await fireEvent.press(screen.getByRole('button', { name: picker }));
+  mockPicked = { [picker]: checkOut };
+  await fireEvent.press(screen.getByRole('button', { name: picker }));
+  expect(mockPatch).not.toHaveBeenCalled();
+
+  // A later day still extends.
+  mockPicked = { [picker]: addDays(checkOut, 2) };
+  await fireEvent.press(screen.getByRole('button', { name: picker }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ checkOut: addDays(checkOut, 2), overrideOptions: false });
 });
