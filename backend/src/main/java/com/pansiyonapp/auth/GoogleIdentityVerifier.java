@@ -1,5 +1,6 @@
 package com.pansiyonapp.auth;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
@@ -9,7 +10,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
 
 import com.nimbusds.jose.KeySourceException;
 import com.pansiyonapp.common.ApiException;
@@ -18,6 +21,7 @@ import com.pansiyonapp.common.ApiException;
 public class GoogleIdentityVerifier implements ExternalIdentityVerifier {
 
     static final String JWKS_URI = "https://www.googleapis.com/oauth2/v3/certs";
+    private static final Duration JWKS_TIMEOUT = Duration.ofSeconds(5);
     private static final Set<String> ISSUERS = Set.of("accounts.google.com", "https://accounts.google.com");
 
     private final JwtDecoder decoder;
@@ -26,7 +30,18 @@ public class GoogleIdentityVerifier implements ExternalIdentityVerifier {
     /** Production: the JWKS is fetched lazily on first use, nothing happens at startup. */
     @Autowired
     public GoogleIdentityVerifier(@Value("${app.google.client-ids:}") List<String> clientIds) {
-        this(NimbusJwtDecoder.withJwkSetUri(JWKS_URI).build(), clientIds);
+        this(jwksDecoder(JWKS_URI), clientIds);
+    }
+
+    /**
+     * 5 s connect/read timeouts: the mobile gives up at 20 s, so a slow JWKS must fail
+     * well before that and surface as 503, not as a client-side network error.
+     */
+    static JwtDecoder jwksDecoder(String jwkSetUri) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(JWKS_TIMEOUT);
+        factory.setReadTimeout(JWKS_TIMEOUT);
+        return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).restOperations(new RestTemplate(factory)).build();
     }
 
     /** The decoder checks signature and exp; issuer and audience are checked here. */
