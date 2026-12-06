@@ -10,8 +10,13 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Railway hesabı açıldı (GitHub ile), proje oluşturuldu.
 - `Postgres` servisi kuruldu: Online, `postgres-volume` diski var.
 - Depo GitHub'dan bağlandı ("Deploy Repo"). Servis şu an `pansion-rezeration` adıyla duruyor ve "Build failed". Bu beklenen bir durum: kök klasör ve değişkenler henüz ayarlanmadı.
-- Sıradaki: `pansion-rezeration` kartına tıkla > Settings: adı `backend`, Root Directory `/backend`, Watch Paths `backend/**`, Healthcheck Path `/actuator/health`. Sonra rehber Bölüm 2.4 (değişkenler), 2.5 (adres), 2.6 (`scripts/smoke.sh`).
-- Hobby planının seçildiği kullanıcıyla teyit edilmedi; sorulacak.
+- Backend servisinin adı `pansion-rezeration` olarak kaldı (kullanıcının kararı; rehberdeki `backend` = bu servis). Root Directory `/backend`, Watch Paths `backend/**`, Healthcheck `/actuator/health` ve 8 değişken girildi (`GOOGLE_CLIENT_IDS=henuz-yok`). Deploy başarılı, servis Online (2026-12-06).
+- Canlı adres: https://pansion-rezeration-production.up.railway.app — `scripts/smoke.sh` → `OK` (2026-12-06). Rehber Bölüm 2 bitti.
+- Bölüm 3 (yedek) ve Bölüm 4 (geri yükleme denemesi) ertelendi (kullanıcının kararı, 2026-12-06): deneme hesabında yedek oluşturulamıyor (panel "Upgrade to Pro" diyor). Baba uygulamayı gerçekten kullanmaya başlayınca ücretli plana geçilip yedekler açılacak; o zamana kadar veri kaybolursa geri dönüş yok. Hobby'de yedek açılabiliyor mu, Pro mu gerekiyor, geçerken kontrol edilecek (Pro daha pahalı, maliyet tahmini değişir).
+- Bölüm 5 bitti (2026-12-06): Expo hesabı `emresahbudakai` (kişisel hesap; ayrıca boş bir `emresahbudakais-team` var). EAS projesi `@emresahbudakai/pansiyon`, `app.json`'da `projectId`, `owner`, `updates.url`; `runtimeVersion` değişmedi; `eas.json`'a `development` kanalı eklendi. EAS `preview` ortamında `EXPO_PUBLIC_API_URL` = canlı adres. `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` Bölüm 6.2'den sonra eklenecek (APK ondan önce derlenmez).
+- Sıradaki: rehber Bölüm 6 (Google Cloud OAuth: onay ekranı, Web ve Android istemcileri), sonra `GOOGLE_CLIENT_IDS` (Railway) ve EAS'a web kimliği.
+- Hobby planı henüz seçilmedi: kullanıcı yeni hesabın ilk 30 günlük ücretsiz denemesini kullanıyor. Deneme bitmeden Hobby'ye geçilecek.
+- `openssl` PowerShell'de yok; JWT anahtarı PowerShell'de .NET `RandomNumberGenerator` ile üretilir (ya da Git Bash'teki `openssl`).
 
 ## Yapılanlar
 

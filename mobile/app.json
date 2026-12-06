@@ -47,6 +47,20 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f07ed4ff-d364-4444-a36a-6db4fe5e57f3"
+      }
+    },
+    "owner": "emresahbudakai",
+    "updates": {
+      "url": "https://u.expo.dev/f07ed4ff-d364-4444-a36a-6db4fe5e57f3"
     }
   }
 }
