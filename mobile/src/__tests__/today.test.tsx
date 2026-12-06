@@ -104,7 +104,7 @@ test('attention section only when there is something', async () => {
 });
 
 test('arrivals row check-in calls endpoint and refreshes', async () => {
-  data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2026-12-06T10:00:00Z' })];
+  data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
   await render(wrap(<Today />));
   const button = await screen.findByLabelText('Geldi, oda 101, Ali Veli');
   // An option row has no button.
@@ -112,7 +112,7 @@ test('arrivals row check-in calls endpoint and refreshes', async () => {
   expect(screen.getByLabelText('Opsiyonlu')).toBeOnTheScreen();
   expect(screen.getAllByText('2 kişi · 3 gece')).toHaveLength(2);
 
-  data.arrivals = [item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2026-12-06T10:00:00Z' })];
+  data.arrivals = [item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
   await fireEvent.press(button);
 
   await waitFor(() =>

@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-06
 
 ## Şu anki aşama
 
-Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çıkış, 6 task + kullanıcıyla canlıya çıkış adımları) yazıldı, kullanıcının incelemesini bekliyor: `docs/superpowers/plans/2026-12-06-plan-6-canliya-cikis.md`.
+Plan 6'nın kod kısmı (6 task) bitti ve `main`de. Sırada kullanıcıyla birlikte gerçek canlıya çıkış var: `docs/canliya-cikis.md` rehberi adım adım (Railway, yedek, Expo/EAS, Google, APK, geri yükleme denemesi).
 
 ## Yapılanlar
 
@@ -18,6 +18,11 @@ Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çık�
   - Backend: arşivlenmiş oda listesi (`GET /rooms/archived`, sadece sahip); `PHONE_TAKEN` hatasında diğer misafirin adı; yenileme token'ı için 60 sn tolerans (V5, `replaced_by_id`).
   - Mobil: doluluk tablosu ve otomatik boş oda araması; yeni rezervasyon formu (çakışma, opsiyon, kapora, telefonla misafir bulma); rezervasyon detayı (Geldi, ödeme, opsiyon, iptal + geri al, paylaş, ara/WhatsApp); düzenleme ve uzatma; Bugün sekmesi; Misafirler (arama, geçmiş, düzenleme, birleştirme); arşivlenmiş odalar ekranı.
   - README: "Babanın pansiyonunu deneme" adımları.
+- Plan 6 (canlıya çıkış, kod kısmı, 6 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-06): `docs/superpowers/plans/2026-12-06-plan-6-canliya-cikis.md`. Her task ve sonda tüm dal incelendi. Backend 403 test, mobil 328 jest testi geçiyor. İçerik:
+  - Backend: `prod` profili (veritabanı `PG*` değişkenlerinden, `PORT`, Swagger kapalı); açılışta ayar kontrolü (`JWT_SECRET` kısa/geliştirme anahtarı, `GOOGLE_CLIENT_IDS` boş, `dev` profili açık → hiç açılmaz, logda ayarın adı yazar); sadece `/actuator/health`; yenileme toleransı 5 dk (`app.auth.refresh-reuse-grace`); Google anahtar adresine ulaşılamazsa 503 `IDENTITY_PROVIDER_UNAVAILABLE` (5 sn zaman aşımı); davet koduna uzunluk sınırı; push bileti zamanı uygulama saatinden, makbuzlar 1000'lik; Bugün ekranı tek anlık görüntü.
+  - `backend/Dockerfile` ve CI'da imaj açılış testi (boş veritabanında migration'lar, kötü ayarla açılmama).
+  - Mobil: `expo-updates`, `runtimeVersion` = uygulama sürümü, EAS `preview` kanalı/ortamı; her istek 20 sn'de zaman aşımı; Ayarlar > Kişisel'de sürüm ve güncelleme kimliği; zayıf internet düzeltmeleri (telefon araması beklerken Kaydet yükleniyor, ekrandan çıkınca kayıt gönderilmez, birleştirme ve uzatma).
+  - `docs/canliya-cikis.md` (Türkçe canlıya çıkış rehberi), `scripts/smoke.sh <adres>` (canlı sunucu duman testi), `.gitattributes` (`.sh` dosyaları LF).
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5. Mobil: Expo SDK 58, React Native 0.88.1, TypeScript 6, Expo Router, TanStack Query, i18next.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
@@ -63,14 +68,27 @@ Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çık�
 - "Uzat → Yeni çıkış tarihi" sadece mevcut çıkıştan sonraki günleri gösterir (yanlışlıkla kısaltma olmaz).
 - Kaydet'ten sonra ekran, diğer ekranların yenilenmesini beklemeden geçer (yavaş internette çift kayıt girilmesin).
 
+## Plan 6'da Claude'un verdiği kararlar
+
+- Plandaki 12 karar plan dosyasında yazılı.
+- Ayar kontrolü diğer bütün bileşenlerden önce çalışır; böylece kısa `JWT_SECRET` ile log gerçekten "JWT_SECRET" adını yazar (CI bunu da sınar, değerin loga çıkmadığını da).
+- Google anahtar adresi için 5 sn bağlantı + 5 sn okuma zaman aşımı: Google yavaşsa mobil 20 sn dolmadan "Google'a şu an ulaşılamıyor" görünür, "İnternet yok" değil.
+- Bugün ekranı `REPEATABLE_READ` salt-okunur işlemde (PostgreSQL'de sadece salt-okunur, dört sorguya aynı anlık görüntüyü vermez).
+- Canlıya ilk kurulumda Google istemcileri henüz yokken `GOOGLE_CLIENT_IDS=henuz-yok` yazılır (boş değer açılışı engeller); Google adımında gerçek kimliklerle değiştirilir.
+- Eski disk, geri yüklemeden sonra yeni disk kendi haftalık yedeğini alana kadar (en az 7 gün) silinmez.
+
 ## Sonraki planlara kalanlar
 
 - Kullanıcının kararları (2026-12-06): canlı sunucu **Railway** (Hobby, ayda $5 kredi + aşan kullanım; tahmini ayda ~$7–10), yedek sadece Railway'in disk yedekleri (günlük + haftalık; ayrı depolama yok, Railway hesabı/diski kaybolursa yedek de gider, bilerek seçildi); yenileme token toleransı **5 dakikaya** çıkacak (Plan 6).
-- Plan 6 küçükler (Plan 5'ten):
-  - Kayıt öncesi telefon araması beklenirken Kaydet'te yükleniyor göstergesi yok. API isteklerinde zaman aşımı da yok.
-  - O sırada ekrandan çıkılırsa kayıt yine oluşur ama haber verilmez.
-  - Birleştirme sonrası ekran, diğer ekranların yenilenmesini bekliyor.
-  - "Yeni çıkış tarihi" seçici işlem sürerken devre dışı kalmıyor.
+- Plan 6'dan kalanlar:
+  - Backend imajı `-XX:MaxRAMPercentage=75` ile çalışıyor; Railway RAM'i kullanım kadar ücretlendirir. Fatura yüksek gelirse Railway'de `JAVA_TOOL_OPTIONS=-Xmx384m` eklenebilir (kullanıcının kararı).
+  - Yenileme isteği 20 sn'de iptal olursa ve sunucu token'ı zaten değiştirdiyse, telefon 5 dakikadan uzun bekletilirse bütün oturumlar kapanabilir (nadir; kabul edildi).
+  - Zaman aşımı istek başına: token yenileme + tekrar ile düğme 20 sn'den uzun dönebilir (sonsuza kadar değil).
+  - Misafir düzenlemede kaydet hâlâ diğer ekranların yenilenmesini bekliyor (birleştirme düzeltildi).
+  - Canlıya çıkışta kontrol: rehberdeki Railway/Google panel adları ve `railway volume` komutları canlı panelde doğrulanmadı; `eas update:configure` sonrası `app.json`/`eas.json` değişiklikleri gözden geçirilecek; ilk APK'da güncelleme ayarı (`updates.url`, kanal) çalışıyor mu bakılacak.
+  - Push sonrası GitHub Actions'ta `backend` iş akışının `image` işi ilk kez çalışacak; yeşil olduğu kontrol edilecek.
+  - Kişisel ayarlardaki bildirim anahtarı testi bir kez kararsız (flaky) davrandı; izlenecek.
+- Plan 5'ten kalan küçükler:
   - Saat girişi düz yazı; saat seçici daha iyi olur.
   - Uzat'ta opsiyon uyarısında "Yine de kaydet" yok (Düzenle'den yapılıyor).
   - Arşivlenmiş mevcut oda düzenlemede seçili görünmüyor.
@@ -81,8 +99,7 @@ Plan 5 (mobil rezervasyon ekranları) bitti ve `main`de. Plan 6 (canlıya çık�
   - Misafir ekranında süresi dolmuş opsiyon gösterilmiyor (`GuestStay`'de bitiş zamanı yok).
 - Plan 4'ten küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
 - Cihazda elle denenecekler (development build gerekince): bildirime dokununca soğuk açılışta doğru ekran, Android geri tuşu, başlıkların altında çift boşluk olup olmadığı, internet yok bandı, Google girişi. Plan 5'ten: Android'de klavye formdaki alanları kapatıyor mu, Hermes'te tarih ve para biçimi (Intl tr-TR), iOS tarih seçicide ay değiştirme, Bugün'de bildirimle bölüme kaydırma.
-- Plan 6: sunucu seçimi yeniden konuşulacak. Kullanıcı Oracle Cloud kurulumunu karışık buldu ve Railway'i sordu (kurulumu kolay ama ücretli, güncel fiyat Plan 6'da kontrol edilecek; para kararı kullanıcıda).
-- Plan 6: push_ticket.created_at veritabanı saatini kullanıyor (uygulama saati değil); makbuzlar 100'lük sorgulanıyor (Expo 1000'e izin veriyor); açılışta ayar kontrolü, JWKS ulaşılamazsa 503, CI izinleri, canlıda Swagger kapalı, davet koduna @Size, hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0); Bugün ekranındaki 4 sorgu tek işlemde değil; Bugün ekranı ve POST stay işlemleri için 404/görüntüleyen testleri eksik.
+- Backend küçükleri (Aşama 2'ye): hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0).
 - Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
 
 ## Plan serisi (Aşama 1)
@@ -169,5 +186,5 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Uygulamayı telefonda dene: README'deki "Babanın pansiyonunu deneme" adımlarıyla Expo Go'da aç (kurulum → tablodan rezervasyon → detay → Bugün) ve yukarıdaki cihaz kontrollerini yap.
-2. Kullanıcı Plan 6'yı incelesin; onaydan sonra subagent-driven ile uygula (Task 1–6), ardından `docs/canliya-cikis.md` ile birlikte canlıya çık.
-3. Kullanıcının yapacakları (acil değil, Plan 6'ya, yani APK ve canlıya çıkışa kadar bekleyebilir): ücretsiz Expo hesabı + `cd mobile && npx eas init` (push ve EAS derlemesi için; yapılana kadar push kaydı atlanır); Google Cloud'da Android (paket `com.pansiyonapp.app` + SHA-1), iOS ve Web OAuth istemcileri. iOS istemci ID'si gelince `mobile/app.json`'daki `iosUrlScheme` yer tutucusu (`REPLACE_WITH_IOS_CLIENT_ID`) değiştirilmeli. Yapılana kadar giriş Expo Go'da test girişiyle yapılır (README "Mobil").
+2. Push sonrası GitHub Actions'ta `backend` iş akışının (`verify` ve `image`) yeşil olduğunu kontrol et.
+3. Kullanıcıyla birlikte canlıya çıkış, `docs/canliya-cikis.md` sırasıyla: (1) Railway hesabı + Hobby (kart kullanıcıda), Postgres + backend servisi, `scripts/smoke.sh` "OK"; (2) günlük + haftalık yedek; (3) Expo hesabı, `eas init`, `eas update:configure`, EAS ortam değişkenleri (commit + push); (4) Google OAuth Web + Android istemcileri, `GOOGLE_CLIENT_IDS` güncelle; (5) kullanıcının telefonuna APK, "Deneme" pansiyonu; (6) geri yükleme denemesi; (7) babanın telefonuna APK; (8) EAS Update denemesi; (9) ILERLEME'ye adres, yedek zamanı, deneme tarihi, APK sürümü (gizli değer yok).
