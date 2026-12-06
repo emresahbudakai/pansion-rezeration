@@ -4,7 +4,14 @@ Son güncelleme: 2026-12-06
 
 ## Şu anki aşama
 
-Plan 6'nın kod kısmı (6 task) bitti ve `main`de. Sırada kullanıcıyla birlikte gerçek canlıya çıkış var: `docs/canliya-cikis.md` rehberi adım adım (Railway, yedek, Expo/EAS, Google, APK, geri yükleme denemesi).
+Plan 6'nın kod kısmı (6 task) bitti ve `main`de. Kullanıcıyla birlikte canlıya çıkış başladı (`docs/canliya-cikis.md`).
+
+Canlıya çıkışta nerede kaldık (2026-12-06):
+- Railway hesabı açıldı (GitHub ile), proje oluşturuldu.
+- `Postgres` servisi kuruldu: Online, `postgres-volume` diski var.
+- Depo GitHub'dan bağlandı ("Deploy Repo"). Servis şu an `pansion-rezeration` adıyla duruyor ve "Build failed". Bu beklenen bir durum: kök klasör ve değişkenler henüz ayarlanmadı.
+- Sıradaki: `pansion-rezeration` kartına tıkla > Settings: adı `backend`, Root Directory `/backend`, Watch Paths `backend/**`, Healthcheck Path `/actuator/health`. Sonra rehber Bölüm 2.4 (değişkenler), 2.5 (adres), 2.6 (`scripts/smoke.sh`).
+- Hobby planının seçildiği kullanıcıyla teyit edilmedi; sorulacak.
 
 ## Yapılanlar
 
@@ -187,4 +194,4 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 1. Uygulamayı telefonda dene: README'deki "Babanın pansiyonunu deneme" adımlarıyla Expo Go'da aç (kurulum → tablodan rezervasyon → detay → Bugün) ve yukarıdaki cihaz kontrollerini yap.
 2. Push sonrası GitHub Actions'ta `backend` iş akışının (`verify` ve `image`) yeşil olduğunu kontrol et.
-3. Kullanıcıyla birlikte canlıya çıkış, `docs/canliya-cikis.md` sırasıyla: (1) Railway hesabı + Hobby (kart kullanıcıda), Postgres + backend servisi, `scripts/smoke.sh` "OK"; (2) günlük + haftalık yedek; (3) Expo hesabı, `eas init`, `eas update:configure`, EAS ortam değişkenleri (commit + push); (4) Google OAuth Web + Android istemcileri, `GOOGLE_CLIENT_IDS` güncelle; (5) kullanıcının telefonuna APK, "Deneme" pansiyonu; (6) geri yükleme denemesi; (7) babanın telefonuna APK; (8) EAS Update denemesi; (9) ILERLEME'ye adres, yedek zamanı, deneme tarihi, APK sürümü (gizli değer yok).
+3. Kullanıcıyla birlikte canlıya çıkış, `docs/canliya-cikis.md` sırasıyla (ayrıntı yukarıda "Canlıya çıkışta nerede kaldık"): (1) Railway: backend servisinin ayarları ve değişkenleri, adres, `scripts/smoke.sh` "OK"; (2) günlük + haftalık yedek; (3) Expo hesabı, `eas init`, `eas update:configure`, EAS ortam değişkenleri (commit + push); (4) Google OAuth Web + Android istemcileri, `GOOGLE_CLIENT_IDS` güncelle; (5) kullanıcının telefonuna APK, "Deneme" pansiyonu; (6) geri yükleme denemesi; (7) babanın telefonuna APK; (8) EAS Update denemesi; (9) ILERLEME'ye adres, yedek zamanı, deneme tarihi, APK sürümü (gizli değer yok).
