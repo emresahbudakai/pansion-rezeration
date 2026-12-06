@@ -106,7 +106,7 @@ EXPO_PUBLIC_API_URL=http://<bilgisayar-ip>:8080
 
 - **Expo Go:** Mağazadan indirilen hazır bir uygulama. `npx expo start` çıktısındaki QR kodu okutursun, kendi derlemene gerek kalmaz. Google ile giriş burada çalışmaz; dev profilindeki test girişini (`baba@example.com`) kullan.
 - **Development build:** Kendi uygulamanın, geliştirme araçlarını içeren özel bir derlemesi. Google girişi gibi yerel (native) modüller için gerekir: `npx eas build -p android --profile development`
-- **APK:** Android'e doğrudan kurulan, mağazasız paket: `npx eas build -p android --profile preview`. Bu APK şimdilik sunucuya ulaşamaz: `eas.json` preview profilinde `EXPO_PUBLIC_API_URL` boş ve sürüm (release) Android şifresiz `http` adreslerini engeller. Canlı bir HTTPS API adresi olunca (Plan 6) kullanılabilir hale gelir; o zamana kadar Expo Go ya da development build kullan.
+- **APK:** Android'e doğrudan kurulan, mağazasız paket: `npx eas build -p android --profile preview`. API adresi EAS'ın `preview` ortamından gelir ve canlı HTTPS adresi olmalıdır (sürüm Android şifresiz `http` adreslerini engeller). Kurulum için [Canlıya çıkış rehberi](docs/canliya-cikis.md).
 
 Backend API'si (`backend/openapi.json`) değişince istemci tiplerini yeniden üret: `npm run gen:api`
 
@@ -161,10 +161,18 @@ Mobil taraf: giriş yapılınca ve izin verilince Expo push token'ı kaydedilir;
 
 **Expo Go push alamaz.** Emülatörde ve EAS `projectId` tanımlı değilken kayıt sessizce atlanır. Gerçek cihazda denemek için önce `eas init` ile `projectId` alınmalı, sonra development build (`eas build --profile development`) kurulmalıdır.
 
-## Canlı (prod) ortam değişkenleri
+## Canlı ortam
+
+Backend Railway'de `prod` profiliyle, mobil uygulama `preview` profilli APK olarak çalışır. Kurulum, yedek, geri yükleme denemesi ve güncelleme gönderme adım adım [docs/canliya-cikis.md](docs/canliya-cikis.md) içinde.
+
+Canlı backend'i doğrulamak için: `scripts/smoke.sh https://<alan>.up.railway.app` (son satır `OK` olmalı).
+
+### Canlı (prod) ortam değişkenleri
 
 | Değişken | Açıklama |
 |---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | Veritabanı bağlantısı (Railway'de `${{Postgres.PGHOST}}` gibi referanslar) |
 | `JWT_SECRET` | Token imzalama anahtarı, en az 32 bayt |
 | `GOOGLE_CLIENT_IDS` | Kabul edilen Google client ID'leri, virgülle ayrılmış |
 | `EXPO_ACCESS_TOKEN` | İsteğe bağlı. Expo push erişim anahtarı |
