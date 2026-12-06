@@ -120,7 +120,7 @@ Bunu APK kurulup senin telefonunda Google girişi çalıştıktan sonra (Bölüm
    - **A var, B yok.**
    - `scripts/smoke.sh https://<alan>.up.railway.app` son satırı `OK`. Değilse `backend` servisini bir kez yeniden deploy et (**Deployments** > son deploy > **Redeploy**) ve tekrar dene.
 8. Yeni diskin **Backups** sekmesinde Daily ve Weekly'nin açık olduğunu kontrol et; değilse yeniden aç.
-9. Eski (bağlantısız) disk birkaç gün sonra, her şeyin yolunda olduğundan eminsen silinebilir. Silmek sadece **o eski diskin** yedeklerini siler; yeni disk, geri yüklenen yedeğe kadar olan yedeklerin kopyasını taşır. Yeni diske ve `Postgres` servisine dokunma.
+9. Eski (bağlantısız) diski hemen silme. Yeni diskin **Backups** listesinde kendi aldığı en az bir **Weekly** yedek görünene kadar (en az 7 gün) beklet. Eski diski silmek **o diskin bütün yedeklerini** de siler. Yeni diskin eski yedeklerin kopyasını taşıyıp taşımadığını varsayma: silmeden önce yeni diskin **Backups** listesine bak, geri yüklemeden önceki tarihli yedekler orada mı kontrol et. Yoksa eski diskin yedekleri tek kopyadır; o zaman eski diski daha uzun tut. Yeni diske ve `Postgres` servisine dokunma.
 10. `ILERLEME.md`'ye denemenin tarihini yaz.
 
 ## 5. Expo ve EAS
@@ -241,7 +241,13 @@ Android istemcisi, APK'nın imza parmak izini (SHA-1) ister. İmza anahtarı (ke
 
 **runtimeVersion:** Bir güncellemenin hangi APK'larla uyumlu olduğunu belirleyen etiket. `mobile/app.json`'da `"runtimeVersion": { "policy": "appVersion" }` var; yani etiket `version` alanıdır (`1.0.0`). Güncelleme sadece aynı `version` ile derlenmiş APK'lara gider.
 
-1. Değişikliği `main`e birleştir, sonra `mobile/` içinde:
+1. Değişikliği `main`e birleştir, sonra `mobile/` içinde önce ortam değişkenlerini kontrol et:
+
+   ```bash
+   npx eas env:list --environment preview
+   ```
+
+   Listede hem `EXPO_PUBLIC_API_URL` hem `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` görünmeli. Biri eksikse güncellemeye yerel `mobile/.env.local` dosyasındaki değer (README'deki geliştirme kurulumundan kalan yerel ağ `http://` adresi) gömülebilir ve telefonlar sunucuya ulaşamaz. En güvenlisi: güncelleme gönderirken `.env.local`'ın adını geçici olarak değiştir (örneğin `.env.local.bak`), bitince geri al. Sonra:
 
    ```bash
    npx eas update --channel preview --environment preview --message "<kısa açıklama>"
@@ -262,6 +268,7 @@ Android istemcisi, APK'nın imza parmak izini (SHA-1) ister. İmza anahtarı (ke
 **Healthcheck başarısız, deploy "Failed":**
 
 - `backend` > **Deployments** > başarısız deploy > **View logs**. Backend eksik ya da tehlikeli ayarla bilerek açılmaz ve logda ayarın adını yazar (değerini asla yazmaz):
+  - `Could not resolve placeholder 'JWT_SECRET'` (ya da `'PGHOST'` gibi bir `PG*` adı) → değişken hiç tanımlı değil. Railway > `backend` > **Variables**'a ekle.
   - `JWT_SECRET must be at least 32 bytes` → anahtar kısa ya da yok. `openssl rand -base64 48` ile yenisini üret.
   - `JWT_SECRET must not be the development secret` → geliştirme anahtarı girilmiş. Yenisini üret.
   - `GOOGLE_CLIENT_IDS must not be empty` → değişken boş. En az web istemci kimliğini (ya da geçici `henuz-yok`) yaz.

@@ -70,7 +70,7 @@ jobs:
           echo "health 120 saniyede 200 dönmedi (son kod: $code)"
           docker logs app-ok
           exit 1
-      - name: Boş JWT_SECRET ile açılış reddedilmeli
+      - name: Kısa JWT_SECRET ile açılış reddedilmeli
         run: |
           docker run -d --name app-bad --network host \
             -e SPRING_PROFILES_ACTIVE=prod \
