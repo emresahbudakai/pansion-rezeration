@@ -14,7 +14,11 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Canlı adres: https://pansion-rezeration-production.up.railway.app — `scripts/smoke.sh` → `OK` (2026-12-06). Rehber Bölüm 2 bitti.
 - Bölüm 3 (yedek) ve Bölüm 4 (geri yükleme denemesi) ertelendi (kullanıcının kararı, 2026-12-06): deneme hesabında yedek oluşturulamıyor (panel "Upgrade to Pro" diyor). Baba uygulamayı gerçekten kullanmaya başlayınca ücretli plana geçilip yedekler açılacak; o zamana kadar veri kaybolursa geri dönüş yok. Hobby'de yedek açılabiliyor mu, Pro mu gerekiyor, geçerken kontrol edilecek (Pro daha pahalı, maliyet tahmini değişir).
 - Bölüm 5 bitti (2026-12-06): Expo hesabı `emresahbudakai` (kişisel hesap; ayrıca boş bir `emresahbudakais-team` var). EAS projesi `@emresahbudakai/pansiyon`, `app.json`'da `projectId`, `owner`, `updates.url`; `runtimeVersion` değişmedi; `eas.json`'a `development` kanalı eklendi. EAS `preview` ortamında `EXPO_PUBLIC_API_URL` = canlı adres. `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` Bölüm 6.2'den sonra eklenecek (APK ondan önce derlenmez).
-- Sıradaki: rehber Bölüm 6 (Google Cloud OAuth: onay ekranı, Web ve Android istemcileri), sonra `GOOGLE_CLIENT_IDS` (Railway) ve EAS'a web kimliği.
+- Bölüm 6.1–6.2 bitti (2026-12-06): Google Cloud projesi, onay ekranı (Testing, test kullanıcıları), Web istemcisi `Pansiyon web` (kimlik `903177098988-76p9...apps.googleusercontent.com`). Web kimliği EAS `preview` ortamına `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` olarak eklendi. Web istemcisinin secret'ı kullanılmıyor.
+- Railway `GOOGLE_CLIENT_IDS` = web kimliği, smoke `OK`. İlk APK derlemesi başladı (versionCode 1, EAS keystore oluşturdu, `preview` kanal/dalı oluştu): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/1c7be39b-c529-458f-8831-092cb426f7af
+- Android OAuth istemcisi oluşturuldu (kimlik `903177098988-9drs...apps.googleusercontent.com`, paket `com.pansiyonapp.app`, EAS keystore SHA-1).
+- Railway `GOOGLE_CLIENT_IDS=<web>,<android>`, smoke `OK`. İlk APK derlendi (1.0.0, versionCode 1, 2026-12-06).
+- Sıradaki: APK'yı kullanıcının telefonuna kur (derleme sayfasındaki QR/Install), Google girişi, "Deneme" pansiyonu; sonra babanın telefonu, EAS Update denemesi.
 - Hobby planı henüz seçilmedi: kullanıcı yeni hesabın ilk 30 günlük ücretsiz denemesini kullanıyor. Deneme bitmeden Hobby'ye geçilecek.
 - `openssl` PowerShell'de yok; JWT anahtarı PowerShell'de .NET `RandomNumberGenerator` ile üretilir (ya da Git Bash'teki `openssl`).
 
