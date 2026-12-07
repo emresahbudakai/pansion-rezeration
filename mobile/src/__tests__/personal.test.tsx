@@ -174,6 +174,15 @@ test('test push rate limit asks to wait', async () => {
   expect(await screen.findByText('Biraz bekleyip tekrar dene.')).toBeOnTheScreen();
 });
 
+test('test push with the push service down shows the unavailable text', async () => {
+  mockPost.mockResolvedValue({ error: { code: 'PUSH_UNAVAILABLE' }, response: { ok: false, status: 503 } });
+  await render(wrap(<Personal />));
+  await fireEvent.press(screen.getByRole('button', { name: 'Deneme bildirimi gönder' }));
+  expect(
+    await screen.findByText('Bildirim servisine şu an ulaşılamıyor. Biraz sonra tekrar deneyin.'),
+  ).toBeOnTheScreen();
+});
+
 test('test push with nothing sent and nothing failed shows the not-registered text', async () => {
   mockPost.mockResolvedValue({ data: { sent: 0, failed: 0 }, response: { ok: true, status: 200 } });
   await render(wrap(<Personal />));

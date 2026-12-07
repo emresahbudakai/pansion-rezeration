@@ -2217,7 +2217,7 @@
               "format" : "uuid"
             },
             "maxItems" : 30,
-            "minItems" : 0
+            "minItems" : 1
           }
         },
         "required" : [ "stayIds" ]

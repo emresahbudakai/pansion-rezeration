@@ -76,7 +76,11 @@
     "REFRESH_INVALID": "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.",
     "REFRESH_REUSED": "Güvenliğiniz için oturumunuz kapatıldı. Lütfen yeniden giriş yapın.",
     "TOO_MANY_ATTEMPTS": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
-    "ACCOUNT_PENDING_DELETION": "Bu hesap silinmek üzere. Giriş yapılamaz."
+    "ACCOUNT_PENDING_DELETION": "Bu hesap silinmek üzere. Giriş yapılamaz.",
+    "INVITE_NOT_FOUND": "Bu davet kodu artık geçerli değil.",
+    "PUSH_UNAVAILABLE": "Bildirim servisine şu an ulaşılamıyor. Biraz sonra tekrar deneyin.",
+    "NO_DEVICE": "Bu telefon bildirim için kayıtlı değil. Bildirim iznini açıp uygulamayı yeniden aç.",
+    "TOO_MANY_REQUESTS": "Biraz bekleyip tekrar dene."
   },
   "roles": {
     "OWNER": "Sahip",
@@ -334,9 +338,7 @@
     "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak.",
     "testPush": "Deneme bildirimi gönder",
     "testPushSent": "Gönderildi. Birkaç saniye içinde gelmeli.",
-    "testPushFailed": "Gönderilemedi: {{error}}",
-    "testPushNoDevice": "Bu telefon bildirim için kayıtlı değil. Bildirim iznini açıp uygulamayı yeniden aç.",
-    "testPushTooMany": "Biraz bekleyip tekrar dene."
+    "testPushFailed": "Gönderilemedi: {{error}}"
   },
   "occupancy": {
     "viewTable": "Tablo",

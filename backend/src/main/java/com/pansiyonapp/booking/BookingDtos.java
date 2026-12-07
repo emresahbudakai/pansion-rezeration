@@ -14,7 +14,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -157,7 +156,7 @@ public final class BookingDtos {
     }
 
     public record CheckInManyRequest(
-            @NotEmpty @Size(max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
+            @NotNull @Size(min = 1, max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
     }
 
     /** One row of a Today list; guest is the booking's contact guest. */

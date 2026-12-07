@@ -56,5 +56,6 @@ export function openNotificationHref(router: ImperativeRouter, navigation: Notif
   }
   const today = child(child(app, '(tabs)'), '(today)');
   if (today?.key && today.routes.length > 1) navigation.dispatch({ type: 'POP_TO_TOP', target: today.key });
-  router.navigate(href as Href);
+  // A fresh `n` per tap: the same section twice in a row still re-forces the segment after a manual switch.
+  router.navigate(`${href}&n=${Date.now()}` as Href);
 }

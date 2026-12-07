@@ -9,7 +9,7 @@ const mockPush = jest.fn();
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 let mockEdit = true;
-let mockParams: { section?: string } = {};
+let mockParams: { section?: string; n?: string } = {};
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -178,6 +178,22 @@ test('section=departures opens Çıkacaklar and a later param change switches ag
   await view.rerender(wrap(<Today />));
   expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: 'Gelecekler' }).props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('a repeated notification tap with the same section re-forces the segment after a manual switch', async () => {
+  mockParams = { section: 'departures', n: '1' };
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  data.departuresTomorrow = [item('S3', '201', 'Çıkan Kişi', { status: 'CHECKED_IN' })];
+  const view = await render(wrap(<Today />));
+  expect(await screen.findByText('Oda 201 · Çıkan Kişi')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Gelecekler' }));
+  expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+
+  mockParams = { section: 'departures', n: '2' };
+  await view.rerender(wrap(<Today />));
+  expect(await screen.findByText('Oda 201 · Çıkan Kişi')).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Çıkacaklar' }).props.accessibilityState).toMatchObject({ selected: true });
 });
 
 test('departures: unmarked CONFIRMED or OPTION shows the warning and Geldi, payment stays', async () => {

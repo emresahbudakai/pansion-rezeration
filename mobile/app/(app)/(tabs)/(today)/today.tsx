@@ -35,7 +35,7 @@ export default function Today() {
   const { edit: canEdit } = useCan();
   const { activePensionId } = useSession();
   const pensionId = activePensionId ?? '';
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section, n } = useLocalSearchParams<{ section?: string; n?: string }>();
 
   const today = useQuery({
     queryKey: todayKey(pensionId),
@@ -56,11 +56,12 @@ export default function Today() {
       unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/payment', { params: { path: path(item.stayId) }, body: { received: true } })),
     );
 
-  // The shown segment survives refetches; a (new) section param forces it, also on an already mounted tab.
+  // The shown segment survives refetches; a new notification tap forces it, also on an already mounted tab.
   const [segment, setSegment] = useState<Section>(isSection(section) ? section : 'arrivals');
-  const [seenSection, setSeenSection] = useState(section);
-  if (section !== seenSection) {
-    setSeenSection(section);
+  const tap = `${section}|${n}`; // n: a new value per notification tap
+  const [seenTap, setSeenTap] = useState(tap);
+  if (tap !== seenTap) {
+    setSeenTap(tap);
     if (isSection(section)) setSegment(section);
   }
   // Geldi on a row: the shown rooms of the same booking that can arrive; several open the picker.

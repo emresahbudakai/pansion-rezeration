@@ -55,14 +55,13 @@ export default function Personal() {
   const testPushResult = (): { text: string; failed: boolean } | null => {
     if (testPush.isError) {
       const e = testPush.error;
-      if (e instanceof ApiError && e.code === 'NO_DEVICE') return { text: t('personal.testPushNoDevice'), failed: true };
-      if (e instanceof ApiError && e.status === 429) return { text: t('personal.testPushTooMany'), failed: true };
+      if (e instanceof ApiError && e.status === 429) return { text: t('errors.TOO_MANY_REQUESTS'), failed: true };
       return { text: errorMessage(e, t), failed: true };
     }
     const r = testPush.data;
     if (!r) return null;
     if (r.failed > 0) return { text: t('personal.testPushFailed', { error: r.error ?? '' }), failed: true };
-    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : { text: t('personal.testPushNoDevice'), failed: true };
+    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : { text: t('errors.NO_DEVICE'), failed: true };
   };
   const result = testPushResult();
 
