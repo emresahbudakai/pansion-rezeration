@@ -21,15 +21,29 @@ import {
   type RoomLine,
 } from '@/stays/bookingForm';
 import { conflictLines, optionHeldLines } from '@/stays/conflicts';
-import { addDays, dayIn, defaultOptionExpiry, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
-import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
+import {
+  addDays,
+  dayIn,
+  defaultOptionExpiry,
+  nightsBetween,
+  optionEndsAfterArrival,
+  timeIn,
+  todayIn,
+  zonedDateTimeToIso,
+} from '@/stays/dates';
+import { GUEST_NAME_MAX, GUEST_NOTE_MAX, STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
+import { formatPhoneInput } from '@/stays/phone';
+import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { NightsPicker } from '@/ui/NightsPicker';
+import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
@@ -38,9 +52,7 @@ type Guest = components['schemas']['GuestSummary'];
 type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MIN_GUESTS = 1;
-const MAX_GUESTS = 30;
 const DEFAULT_GUESTS = 2;
 const LOOKUP_DIGITS = 10;
 const LOOKUP_DELAY_MS = 400;
@@ -70,7 +82,7 @@ function initialValues(params: Params, rooms: Room[], today: string) {
       left -= add;
     });
     // Overflow lands on the first room (over-beds warning), but never past the stepper's limit.
-    if (left > 0 && counts.length > 0) counts[0] = Math.min(MAX_GUESTS, counts[0] + left);
+    if (left > 0 && counts.length > 0) counts[0] = Math.min(maxGuests(picked[0].beds), counts[0] + left);
     lines = picked.map((room, i) => ({ roomId: room.id, guestCount: counts[i] }));
   } else {
     lines = picked.map((room) => ({ roomId: room.id, guestCount: defaultGuests(room) }));
@@ -122,7 +134,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const { colors } = useTheme();
   const router = useRouter();
   const tz = pension.timezone;
-  // Mount-time values: "today" and the default option expiry are in the pension's zone.
+  // Mount-time value: "today" is in the pension's zone.
   const [today] = useState(() => todayIn(tz));
   const [initial] = useState(() => initialValues(params, rooms, today));
 
@@ -138,9 +150,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [depositReceived, setDepositReceived] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
   const [optionOpen, setOptionOpen] = useState(false);
-  const [optionDefault] = useState(() => defaultOptionExpiry(tz));
-  const [optionDay, setOptionDay] = useState(() => dayIn(optionDefault, tz));
-  const [optionTime, setOptionTime] = useState(() => timeIn(optionDefault, tz));
+  // The default end follows the arrival until the owner picks a day or time.
+  const [optionTouched, setOptionTouched] = useState(false);
+  const [initialExpiry] = useState(() => defaultOptionExpiry(tz, initial.checkIn));
+  const [optionDay, setOptionDay] = useState(() => dayIn(initialExpiry, tz));
+  const [optionTime, setOptionTime] = useState(() => timeIn(initialExpiry, tz));
+  const [pickingCheckOut, setPickingCheckOut] = useState(false);
+  const phoneCheck = usePhoneCheck(phone, pension.countryCode);
   const [sent, setSent] = useState<CreateBookingRequest | null>(null);
 
   // --- guest lookup by phone (decision 7) ---
@@ -267,14 +283,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const pastArrival = isPastArrival(checkIn, today);
   const askPresent = needsGuestPresent(checkIn, checkOut, today);
   const depositOk = !pension.depositTracking || !depositReceived || depositAmount.trim() === '' || liraToMinor(depositAmount) !== null;
-  const timeOk = TIME_RE.test(optionTime);
 
   const missing: string[] = [];
   if (phone.trim() === '') missing.push(t('stays.phone'));
   if (name.trim() === '') missing.push(t('stays.guestName'));
   if (lines.length === 0) missing.push(t('stays.missingRoom'));
   if (askPresent && guestPresent === null) missing.push(t('stays.missingGuestPresent'));
-  const canSave = missing.length === 0 && depositOk;
+  const canSave = missing.length === 0 && depositOk && phoneCheck.problem === null;
 
   const form = (option: boolean): BookingForm => ({
     today,
@@ -285,7 +300,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     checkOut,
     rooms: lines,
     option,
-    optionExpiresAt: option && timeOk ? zonedDateTimeToIso(optionDay, optionTime, tz) : undefined,
+    optionExpiresAt: option ? zonedDateTimeToIso(optionDay, optionTime, tz) : undefined,
     guestPresent,
     depositTracking: pension.depositTracking,
     depositReceived,
@@ -295,10 +310,23 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const changeCheckIn = (day: string) => {
     setCheckIn(day);
     if (nightsBetween(day, checkOut) < 1) setCheckOut(addDays(day, 1));
+    if (!optionTouched) {
+      const expiry = defaultOptionExpiry(tz, day);
+      setOptionDay(dayIn(expiry, tz));
+      setOptionTime(timeIn(expiry, tz));
+    }
   };
   const changeCheckOut = (day: string) => setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
+  const changeOptionDay = (day: string) => {
+    setOptionTouched(true);
+    setOptionDay(day);
+  };
+  const changeOptionTime = (time: string) => {
+    setOptionTouched(true);
+    setOptionTime(time);
+  };
   const setGuests = (roomId: string, n: number) =>
-    setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, guestCount: Math.min(MAX_GUESTS, Math.max(MIN_GUESTS, n)) } : l)));
+    setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, guestCount: n } : l)));
   const removeLine = (roomId: string) => setLines((ls) => ls.filter((l) => l.roomId !== roomId));
   const addLine = (room: Room) => {
     setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room) }]));
@@ -336,8 +364,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           <TextField
             label={t('stays.phone')}
             value={phone}
-            onChangeText={setPhone}
-            onBlur={() => lookUpQuietly(phone)}
+            onChangeText={(text) => setPhone(formatPhoneInput(text, pension.countryCode))}
+            onFocus={phoneCheck.onFocus}
+            onBlur={() => {
+              phoneCheck.onBlur();
+              lookUpQuietly(phone);
+            }}
+            error={phoneCheck.error}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
@@ -359,24 +392,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
                   {t('stays.roomLine', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
                 </Text>
                 <View style={styles.stepper}>
-                  <Button
-                    title="−"
-                    variant="secondary"
-                    accessibilityLabel={t('stays.roomGuestsLess', { room: roomLabel(room.name) })}
-                    disabled={line.guestCount <= MIN_GUESTS}
-                    onPress={() => setGuests(line.roomId, line.guestCount - 1)}
-                  />
-                  <Text
-                    accessibilityLabel={t('stays.roomGuestsValue', { room: roomLabel(room.name), count: line.guestCount })}
-                    style={[styles.count, { color: colors.text }]}>
-                    {t('stays.guestsValue', { count: line.guestCount })}
-                  </Text>
-                  <Button
-                    title="+"
-                    variant="secondary"
-                    accessibilityLabel={t('stays.roomGuestsMore', { room: roomLabel(room.name) })}
-                    disabled={line.guestCount >= MAX_GUESTS}
-                    onPress={() => setGuests(line.roomId, line.guestCount + 1)}
+                  <Stepper
+                    value={line.guestCount}
+                    min={MIN_GUESTS}
+                    max={maxGuests(room.beds)}
+                    onChange={(n) => setGuests(line.roomId, n)}
+                    label={t('stays.roomGuests', { room: roomLabel(room.name) })}
+                    format={(n) => t('stays.guestsValue', { count: n })}
                   />
                   <Button
                     title={t('stays.removeRoom')}
@@ -412,8 +434,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           ) : null}
 
           <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
-          <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
-          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nights })}</Text>
+          <NightsPicker checkIn={checkIn} nights={nights} onChange={(n) => setCheckOut(addDays(checkIn, n))} max={STAY_NIGHTS_MAX} />
+          <Pressable accessibilityRole="button" onPress={() => setPickingCheckOut((p) => !p)} style={styles.link}>
+            <Text style={[styles.linkText, { color: colors.primary }]}>{t('stays.pickCheckOut')}</Text>
+          </Pressable>
+          {pickingCheckOut ? (
+            <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
+          ) : null}
           {busy.length > 0 ? (
             <Text style={{ color: colors.status.attention.color }}>{t('stays.roomBusy', { rooms: busy.join(', ') })}</Text>
           ) : null}
@@ -488,22 +515,18 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           />
           {!pastArrival && optionOpen ? (
             <>
-              <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
-              <TextField
-                label={t('stays.optionUntilTime')}
-                value={optionTime}
-                onChangeText={setOptionTime}
-                keyboardType="numbers-and-punctuation"
-                maxLength={5}
-                error={timeOk ? undefined : t('stays.optionTimeInvalid')}
-              />
+              <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={changeOptionDay} />
+              <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={changeOptionTime} />
+              {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), checkIn, tz) ? (
+                <Text style={{ color: colors.status.attention.color }}>{t('stays.optionAfterArrival')}</Text>
+              ) : null}
             </>
           ) : null}
           {!pastArrival ? (
             <Button
               title={t('stays.saveOption')}
               variant="secondary"
-              disabled={!canSave || save.isPending || waiting || (optionOpen && !timeOk)}
+              disabled={!canSave || save.isPending || waiting}
               loading={waiting || (save.isPending && sent?.option === true)}
               onPress={() => (optionOpen ? void send(buildBookingRequest(form(true)), true) : setOptionOpen(true))}
             />
@@ -522,7 +545,8 @@ const styles = StyleSheet.create({
   line: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 8 },
   lineTitle: { fontSize: 16, fontWeight: '600' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  count: { fontSize: 16, minWidth: 56, textAlign: 'center' },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontSize: 16, textDecorationLine: 'underline' },
   addList: { gap: 8 },
   question: { gap: 8 },
   row: { flexDirection: 'row', gap: 12 },

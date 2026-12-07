@@ -14,7 +14,8 @@ import { formatRange, todayIn } from '@/stays/dates';
 import { buildGuestPatch, type UpdateGuestRequest } from '@/stays/editStay';
 import { guestKey, invalidateStays } from '@/stays/keys';
 import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
-import { callUrl, whatsAppUrl } from '@/stays/phone';
+import { callUrl, formatPhoneInput, whatsAppUrl } from '@/stays/phone';
+import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { stayKind } from '@/stays/visual';
 import { useTheme } from '@/theme/useTheme';
@@ -86,6 +87,7 @@ export default function GuestScreen() {
   return (
     <Detail
       pensionId={pensionId}
+      countryCode={pension.data.countryCode}
       guest={detail.data.guest}
       stays={detail.data.stays}
       today={todayIn(pension.data.timezone)}
@@ -93,7 +95,9 @@ export default function GuestScreen() {
   );
 }
 
-function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: Guest; stays: GuestStay[]; today: string }) {
+type DetailProps = { pensionId: string; countryCode: string; guest: Guest; stays: GuestStay[]; today: string };
+
+function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -121,7 +125,7 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           {editing ? (
-            <EditForm pensionId={pensionId} guest={guest} onDone={() => setEditing(false)} />
+            <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
           ) : (
             <>
               <Text style={[styles.name, { color: colors.text }]}>{guest.name}</Text>
@@ -183,13 +187,14 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
   );
 }
 
-function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Guest; onDone: () => void }) {
+function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string; countryCode: string; guest: Guest; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
   const [note, setNote] = useState(guest.note ?? '');
+  const phoneCheck = usePhoneCheck(phone, countryCode);
 
   // Ruling S: the other guest is merged INTO this one. The backend keeps the source's phone (the number typed
   // here) and the name/note sent, so the result is exactly what the form says. A blank note clears it, so it is
@@ -258,7 +263,10 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
       <TextField
         label={t('stays.phone')}
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={(text) => setPhone(formatPhoneInput(text, countryCode))}
+        onFocus={phoneCheck.onFocus}
+        onBlur={phoneCheck.onBlur}
+        error={phoneCheck.error}
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
         autoComplete="tel"
@@ -267,7 +275,7 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
       <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
       {missing.length > 0 ? <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
-      <Button title={t('common.save')} disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
+      <Button title={t('common.save')} disabled={missing.length > 0 || phoneCheck.problem !== null || busy} loading={busy} onPress={submit} />
       <Button title={t('guests.cancelEdit')} variant="secondary" disabled={busy} onPress={onDone} />
     </View>
   );

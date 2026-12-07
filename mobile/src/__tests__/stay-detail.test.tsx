@@ -343,6 +343,9 @@ test('guest name opens the guest', async () => {
 test('option expiry extends to the picked pension time', async () => {
   stay.status = 'OPTION';
   stay.optionExpiresAt = '2030-01-01T15:00:00Z';
+  // A later arrival: the default end is tomorrow 18:00, whatever the time of day now.
+  stay.checkIn = addDays(today, 3);
+  stay.checkOut = addDays(today, 4);
   postResults['/api/pensions/{pid}/stays/{sid}/option-expiry'] = () => ok({});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Süreyi uzat' }));

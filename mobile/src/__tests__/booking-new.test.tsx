@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
-import { addDays, formatDayLocative, todayIn } from '@/stays/dates';
+import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
 import NewStay from '../../app/(app)/stays/new';
 
@@ -39,8 +39,26 @@ jest.mock('@/ui/DateField', () => ({
   },
 }));
 
+jest.mock('@/ui/TimeField', () => ({
+  TimeField: ({ label, value, onChange }: { label: string; value: string; onChange: (t: string) => void }) => {
+    const { Pressable, Text } = jest.requireActual('react-native');
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(mockPicked[label])}>
+        <Text>{`${label}=${value}`}</Text>
+      </Pressable>
+    );
+  },
+}));
+
 const TZ = 'Europe/Istanbul';
 const today = () => todayIn(TZ);
+const guests = (room: string) => screen.getByLabelText(`Oda ${room} kişi sayısı`);
+const expectGuests = (room: string, n: number) => expect(guests(room)).toHaveAccessibilityValue({ text: `${n} kişi` });
+async function findGuests(room: string, n: number) {
+  await screen.findByLabelText(`Oda ${room} kişi sayısı`);
+  expectGuests(room, n);
+}
+const more = (room: string) => within(guests(room)).getByRole('button', { name: 'Artır' });
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } });
 const conflict = (body: unknown) => ({ error: body, response: { ok: false, status: 409 } });
 const structure = {
@@ -180,10 +198,9 @@ test('prefilled from table cell', async () => {
   await render(wrap(<NewStay />));
 
   expect(await screen.findByText(`Geliş=${day}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış=${addDays(day, 1)}`)).toBeOnTheScreen();
-  expect(screen.getByText('1 gece')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Oda 201: 2 kişi')).toBeOnTheScreen();
-  expect(screen.queryByLabelText(/^Oda 101:/)).toBeNull();
+  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(day, 1))}`)).toBeOnTheScreen();
+  expectGuests('201', 2);
+  expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
 
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -197,7 +214,7 @@ test('prefilled from table cell', async () => {
 test('missing dates default to today and tomorrow', async () => {
   await render(wrap(<NewStay />));
   expect(await screen.findByText(`Geliş=${today()}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış=${addDays(today(), 1)}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(today(), 1))}`)).toBeOnTheScreen();
   // No room yet: nothing can be saved.
   await fillContact();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
@@ -210,11 +227,11 @@ test('prefilled from search with several rooms', async () => {
   await render(wrap(<NewStay />));
 
   expect(await screen.findByText(`Geliş=${checkIn}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış=${checkOut}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış: ${formatDayLong(checkOut)}`)).toBeOnTheScreen();
   expect(screen.getByText('3 gece')).toBeOnTheScreen();
   // 5 guests spread over the picked rooms, filling beds in order.
-  expect(screen.getByLabelText('Oda 101: 3 kişi')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Oda 201: 2 kişi')).toBeOnTheScreen();
+  expectGuests('101', 3);
+  expectGuests('201', 2);
 
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -228,28 +245,28 @@ test('prefilled from search with several rooms', async () => {
 test('add room offers only rooms not picked, remove takes it out', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
   expect(screen.queryByRole('button', { name: 'Oda 101 (3 kişilik)' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 (2 kişilik)' }));
-  expect(screen.getByLabelText('Oda 102: 2 kişi')).toBeOnTheScreen();
+  expectGuests('102', 2);
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
   expect(screen.queryByRole('button', { name: 'Oda 102 (2 kişilik)' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
-  expect(screen.queryByLabelText('Oda 101: 2 kişi')).toBeNull();
+  expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
 });
 
 test('over beds shows warning but still saves', async () => {
   mockParams = { roomId: 'r-2', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 102: 2 kişi');
+  await findGuests('102', 2);
   expect(screen.queryByText(/yataklı, 3 kişi/)).toBeNull();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 kişi artır' }));
+  await fireEvent.press(more('102'));
   expect(screen.getByText('Oda 102 (2 kişilik), 3 kişi girildi.')).toBeOnTheScreen();
 
   await fillContact();
@@ -293,7 +310,7 @@ test('conflict keeps the form and shows blocker and free rooms', async () => {
       }),
   ];
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact('0532 111 22 33', 'Ali Veli');
   await fireEvent.changeText(screen.getByLabelText('Not'), 'Konyalı');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -304,7 +321,7 @@ test('conflict keeps the form and shows blocker and free rooms', async () => {
   expect(screen.getByLabelText('Telefon')).toHaveDisplayValue('0532 111 22 33');
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
   expect(screen.getByLabelText('Not')).toHaveDisplayValue('Konyalı');
-  expect(screen.getByLabelText('Oda 101: 2 kişi')).toBeOnTheScreen();
+  expectGuests('101', 2);
   expect(screen.getByText(`Geliş=${checkIn}`)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -321,7 +338,7 @@ test('option held asks and resends with override', async () => {
     () => ok(created),
   ];
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
@@ -349,7 +366,7 @@ test('editing after option held drops the stale override and sends the edited fo
     () => ok(created),
   ];
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
@@ -379,12 +396,12 @@ test('editing after a conflict hides the stale conflict notice', async () => {
       }),
   ];
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByText('Boş odalar: Oda 102.')).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kişi artır' }));
+  await fireEvent.press(more('101'));
   expect(screen.queryByText('Boş odalar: Oda 102.')).toBeNull();
   expect(screen.queryByText(/Fatma Y\. için dolu/)).toBeNull();
 });
@@ -393,28 +410,29 @@ test('impossible dates in params fall back to defaults', async () => {
   mockParams = { roomId: 'r-1', checkIn: '2026-13-45', checkOut: '2026-02-30' };
   await render(wrap(<NewStay />));
   expect(await screen.findByText(`Geliş=${today()}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış=${addDays(today(), 1)}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(today(), 1))}`)).toBeOnTheScreen();
 });
 
-test('a huge searched head count is capped per room', async () => {
+test('a huge searched head count is capped at beds + 2', async () => {
   mockParams = { checkIn: addDays(today(), 1), checkOut: addDays(today(), 2), rooms: 'r-1,r-2', guests: '500' };
   await render(wrap(<NewStay />));
-  expect(await screen.findByLabelText('Oda 101: 30 kişi')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Oda 102: 2 kişi')).toBeOnTheScreen();
+  // The first room takes the overflow, but never more than its beds + 2.
+  await findGuests('101', 5);
+  expectGuests('102', 2);
 });
 
-test('option save sends expiry tomorrow 18:00 pension time', async () => {
-  // 22:30 UTC is already the next day in Istanbul (UTC+3): today there is 6 Dec, tomorrow 7 Dec.
-  jest.useFakeTimers({ now: new Date('2026-12-05T22:30:00Z') });
+test('an arrival today gets an option until today 18:00, not tomorrow', async () => {
+  // 07:00 UTC is 10:00 in Istanbul (UTC+3).
+  jest.useFakeTimers({ now: new Date('2026-12-07T07:00:00Z') });
   mockParams = { roomId: 'r-1' };
   await render(wrap(<NewStay />));
-  expect(await screen.findByText('Geliş=2026-12-06')).toBeOnTheScreen();
+  expect(await screen.findByText('Geliş=2026-12-07')).toBeOnTheScreen();
   await fillContact();
 
   // The first press shows the expiry, the second one saves.
   await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
   expect(screen.getByText('Opsiyon bitiş günü=2026-12-07')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Opsiyon bitiş saati')).toHaveDisplayValue('18:00');
+  expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
   expect(bookingCalls()).toHaveLength(0);
   await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
 
@@ -422,7 +440,114 @@ test('option save sends expiry tomorrow 18:00 pension time', async () => {
   const body = bookingCalls()[0][1].body;
   expect(body.option).toBe(true);
   expect(body.optionExpiresAt).toBe('2026-12-07T15:00:00.000Z');
-  expect(body.checkIn).toBe('2026-12-06');
+  expect(body.checkIn).toBe('2026-12-07');
+});
+
+test('the option default follows the arrival until the owner sets it', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-07T07:00:00Z') }); // 7 Dec 10:00 local
+  mockParams = { roomId: 'r-1', checkIn: '2026-12-10' };
+  await render(wrap(<NewStay />));
+  await screen.findByText('Geliş=2026-12-10');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();
+  expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
+
+  // Arrival tomorrow: noon of the arrival day is earlier.
+  mockPicked = { Geliş: '2026-12-08' };
+  await fireEvent.press(screen.getByRole('button', { name: 'Geliş' }));
+  expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();
+  expect(screen.getByText('Opsiyon bitiş saati=12:00')).toBeOnTheScreen();
+
+  // Once the owner picks a time, the arrival no longer moves it.
+  mockPicked = { 'Opsiyon bitiş saati': '20:00', Geliş: '2026-12-12' };
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyon bitiş saati' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Geliş' }));
+  expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();
+  expect(screen.getByText('Opsiyon bitiş saati=20:00')).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  expect(bookingCalls()[0][1].body.optionExpiresAt).toBe(zonedDateTimeToIso('2026-12-08', '20:00', TZ));
+});
+
+test('an option ending after the arrival day warns but still saves', async () => {
+  const checkIn = addDays(today(), 2);
+  mockParams = { roomId: 'r-1', checkIn };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  expect(screen.queryByText('Opsiyon, misafirin geliş gününden sonra bitiyor.')).toBeNull();
+
+  mockPicked = { 'Opsiyon bitiş günü': addDays(checkIn, 1) };
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyon bitiş günü' }));
+  expect(screen.getByText('Opsiyon, misafirin geliş gününden sonra bitiyor.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+});
+
+test('the 5 nights chip sets checkout five days after arrival', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { roomId: 'r-1', checkIn };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: '5' }));
+  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(checkIn, 5))}`)).toBeOnTheScreen();
+
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  expect(bookingCalls()[0][1].body.checkOut).toBe(addDays(checkIn, 5));
+});
+
+test('picking a checkout date sets the nights', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { roomId: 'r-1', checkIn };
+  mockPicked = { Çıkış: addDays(checkIn, 4) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  expect(screen.getByText('4 gece')).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(checkIn, 4))}`)).toBeOnTheScreen();
+});
+
+test('guests per room stop at beds + 2', async () => {
+  mockParams = { roomId: 'r-2', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('102', 2);
+  await fireEvent.press(more('102'));
+  await fireEvent.press(more('102'));
+  expectGuests('102', 4);
+  expect(more('102')).toBeDisabled();
+});
+
+test('a wrong phone is flagged while typing, before saving', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact('1234567890');
+  expect(screen.getByText('Bu numara geçerli görünmüyor.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '05321112233');
+  expect(screen.getByLabelText('Telefon')).toHaveDisplayValue('0532 111 22 33');
+  expect(screen.queryByText('Bu numara geçerli görünmüyor.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
+});
+
+test('a short phone is flagged when the field is left', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact('0532 111 22');
+  const tooShort = 'Numara eksik. Alan koduyla yazın, örneğin 0532 123 45 67.';
+  // Still typing: no error yet, but nothing can be saved.
+  expect(screen.queryByText(tooShort)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  await fireEvent(screen.getByLabelText('Telefon'), 'blur');
+  expect(screen.getByText(tooShort)).toBeOnTheScreen();
 });
 
 test('past arrival asks whether the guest is present', async () => {
@@ -444,6 +569,7 @@ test('past arrival asks whether the guest is present', async () => {
 
   // A stay that is already over asks nothing.
   mockPicked = { Çıkış: today() };
+  await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
   expect(screen.queryByText('Misafir şu an pansiyonda mı?')).toBeNull();
 });
@@ -464,7 +590,7 @@ test('deposit is sent in kuruş only when tracking is on', async () => {
 test('deposit fields are hidden when tracking is off', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   expect(screen.queryByRole('checkbox', { name: 'Kapora alındı mı?' })).toBeNull();
 });
 
@@ -472,7 +598,7 @@ test('save locks the buttons while sending', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   bookingResults = [() => new Promise(() => {})];
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   const save = screen.getByRole('button', { name: 'Kaydet' });
   await fireEvent.press(save);
@@ -485,7 +611,7 @@ test('save locks the buttons while sending', async () => {
 test('success opens the first stay', async () => {
   mockParams = { checkIn: addDays(today(), 1), checkOut: addDays(today(), 2), rooms: 'r-1,r-3', guests: '3' };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   const invalidate = jest.spyOn(client, 'invalidateQueries');
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -498,7 +624,7 @@ test('success opens the first stay', async () => {
 test('success opens the stay without waiting for the refreshes', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await waitFor(() => expect(mockGet.mock.calls.some((c) => c[0] === '/api/pensions/{pid}/availability')).toBe(true));
   // From now on the availability refetch never answers (a weak link).
   const answer = mockGet.getMockImplementation() as (path: string) => Promise<unknown>;
@@ -515,7 +641,7 @@ test('save before the lookup answers keeps the stored note', async () => {
   lookupResult = () => new Promise((resolve) => (answer = resolve));
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   // The booking waits for the lookup: sent with an empty note it would wipe the stored one.
@@ -536,7 +662,7 @@ test('save shows loading while the phone lookup is pending', async () => {
   lookupResult = () => new Promise((resolve) => (answer = resolve));
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
@@ -557,7 +683,7 @@ test('leaving the form while the lookup is pending sends nothing', async () => {
   lookupResult = () => new Promise((resolve) => (answer = resolve));
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   const view = await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(lookupCalls()).toHaveLength(1));
@@ -576,7 +702,7 @@ test('lookup network error is shown and no booking is sent', async () => {
   };
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
-  await screen.findByLabelText('Oda 101: 2 kişi');
+  await findGuests('101', 2);
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 

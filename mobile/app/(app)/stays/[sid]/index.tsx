@@ -114,7 +114,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       setOptionOpen(false);
       return;
     }
-    const expiry = defaultOptionExpiry(tz, now);
+    const expiry = defaultOptionExpiry(tz, stay.checkIn, now);
     setOptionDay(dayIn(expiry, tz));
     setOptionTime(timeIn(expiry, tz));
     setOptionOpen(true);

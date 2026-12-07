@@ -25,13 +25,17 @@ import {
   type UpdateStayRequest,
 } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
-import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
+import { GUEST_NAME_MAX, GUEST_NOTE_MAX, STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
+import { formatPhoneInput } from '@/stays/phone';
+import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { NightsPicker } from '@/ui/NightsPicker';
+import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
@@ -39,6 +43,7 @@ type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
 
 const MIN_GUESTS = 1;
+/** Head count limit when the stay's room is not among the active ones (archived). */
 const MAX_GUESTS = 30;
 
 export default function EditStay() {
@@ -119,6 +124,8 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     { pensionId },
   );
   const sending = useRef(false);
+  const [pickingCheckOut, setPickingCheckOut] = useState(false);
+  const phoneCheck = usePhoneCheck(values.phone, pension.countryCode);
 
   /** Stay first, then guest. A refused stay stops there; a refused guest after a saved stay says so. */
   function send(stayBody: UpdateStayRequest | null) {
@@ -169,7 +176,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   const missing: string[] = [];
   if (values.name.trim() === '') missing.push(t('stays.guestName'));
   if (values.phone.trim() === '' && stay.guest.phone) missing.push(t('stays.phone'));
-  const canSave = missing.length === 0 && depositOk;
+  const canSave = missing.length === 0 && depositOk && phoneCheck.problem === null;
   const busy = saveStay.isPending || saveGuest.isPending;
 
   const changeCheckIn = (day: string) =>
@@ -229,27 +236,28 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           {values.roomId !== stay.roomId ? <Text style={{ color: colors.textMuted }}>{t('stays.roomMoveHint')}</Text> : null}
 
           <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
-          <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
-          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nightsBetween(values.checkIn, values.checkOut) })}</Text>
+          <NightsPicker
+            checkIn={values.checkIn}
+            nights={nightsBetween(values.checkIn, values.checkOut)}
+            onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
+            max={STAY_NIGHTS_MAX}
+          />
+          <Pressable accessibilityRole="button" onPress={() => setPickingCheckOut((p) => !p)} style={styles.link}>
+            <Text style={[styles.linkText, { color: colors.primary }]}>{t('stays.pickCheckOut')}</Text>
+          </Pressable>
+          {pickingCheckOut ? (
+            <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+          ) : null}
 
           <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
-          <View style={styles.stepper}>
-            <Button
-              title="−"
-              variant="secondary"
-              accessibilityLabel={t('stays.guestsLess')}
-              disabled={values.guestCount <= MIN_GUESTS}
-              onPress={() => set('guestCount', Math.max(MIN_GUESTS, values.guestCount - 1))}
-            />
-            <Text style={[styles.count, { color: colors.text }]}>{t('stays.guestsValue', { count: values.guestCount })}</Text>
-            <Button
-              title="+"
-              variant="secondary"
-              accessibilityLabel={t('stays.guestsMore')}
-              disabled={values.guestCount >= MAX_GUESTS}
-              onPress={() => set('guestCount', Math.min(MAX_GUESTS, values.guestCount + 1))}
-            />
-          </View>
+          <Stepper
+            value={values.guestCount}
+            min={MIN_GUESTS}
+            max={room ? maxGuests(room.beds) : MAX_GUESTS}
+            onChange={(n) => set('guestCount', n)}
+            label={t('stays.guests')}
+            format={(n) => t('stays.guestsValue', { count: n })}
+          />
           {room && values.guestCount > room.beds ? (
             <Text style={{ color: colors.status.attention.color }}>
               {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
@@ -296,7 +304,10 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           <TextField
             label={t('stays.phone')}
             value={values.phone}
-            onChangeText={(v) => set('phone', v)}
+            onChangeText={(v) => set('phone', formatPhoneInput(v, pension.countryCode))}
+            onFocus={phoneCheck.onFocus}
+            onBlur={phoneCheck.onBlur}
+            error={phoneCheck.error}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
@@ -328,8 +339,8 @@ const styles = StyleSheet.create({
   section: { fontSize: 14 },
   rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   roomChip: { minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  count: { fontSize: 16, minWidth: 56, textAlign: 'center' },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { fontSize: 16, textDecorationLine: 'underline' },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
 });
