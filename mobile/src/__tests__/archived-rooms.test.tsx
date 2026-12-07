@@ -92,7 +92,7 @@ test('name taken shows message', async () => {
   await setup(<ArchivedRooms />);
   await screen.findByText('Oda 101');
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 geri aç' }));
-  expect(await screen.findByText('Bu oda adları zaten kullanılıyor: 101')).toBeOnTheScreen();
+  expect(await screen.findByText('Bu oda adları zaten kullanılıyor: Oda 101')).toBeOnTheScreen();
   expect(screen.getByText('Oda 101')).toBeOnTheScreen();
 });
 

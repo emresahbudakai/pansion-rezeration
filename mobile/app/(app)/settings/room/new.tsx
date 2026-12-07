@@ -7,12 +7,14 @@ import { Text } from 'react-native';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useStructure } from '@/settings/useStructure';
-import { BedChooser } from '@/setup/BedChooser';
+import { DEFAULT_BEDS, MAX_BEDS } from '@/setup/setupMachine';
 import { structureQueryKey } from '@/setup/structure';
+import { bedsLabel } from '@/stays/roomLabel';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 
 export default function NewRoom() {
@@ -24,7 +26,7 @@ export default function NewRoom() {
   const { pensionId } = structure;
 
   const [name, setName] = useState('');
-  const [beds, setBeds] = useState<number | null>(null);
+  const [beds, setBeds] = useState(DEFAULT_BEDS);
   // null = the default group (the backend decides).
   const [groupId, setGroupId] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export default function NewRoom() {
       unwrap(
         await api.POST('/api/pensions/{pid}/rooms', {
           params: { path: { pid: pensionId } },
-          body: { name: name.trim(), beds: beds ?? 1, ...(groupId ? { groupId } : {}) },
+          body: { name: name.trim(), beds, ...(groupId ? { groupId } : {}) },
         }),
       ),
     onSuccess: async () => {
@@ -47,7 +49,7 @@ export default function NewRoom() {
     <Screen scroll>
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
       <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
-      <BedChooser selected={beds} onOpenMany={() => setBeds(null)} onChoose={setBeds} />
+      <Stepper value={beds} min={1} max={MAX_BEDS} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />
       {groups.length > 1 ? (
         <>
           <Text style={{ color: colors.textMuted }}>{t('settings.roomGroup')}</Text>
@@ -64,7 +66,7 @@ export default function NewRoom() {
       {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
       <Button
         title={t('common.save')}
-        disabled={name.trim() === '' || beds === null}
+        disabled={name.trim() === ''}
         loading={save.isPending}
         onPress={() => save.mutate()}
       />

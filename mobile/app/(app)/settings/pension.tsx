@@ -8,7 +8,6 @@ import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { useSession } from '@/session/SessionProvider';
-import { COUNTRIES, defaultTimezone } from '@/setup/countries';
 import { pensionQueryKey } from '@/settings/keys';
 import { toHHmm } from '@/settings/timeField';
 import { useTheme } from '@/theme/useTheme';
@@ -55,8 +54,6 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
   const queryClient = useQueryClient();
 
   const [name, setName] = useState(pension.name);
-  const [countryCode, setCountryCode] = useState(pension.countryCode);
-  const [timezone, setTimezone] = useState(pension.timezone);
   const [locationUrl, setLocationUrl] = useState(pension.locationUrl ?? '');
   const [morning, setMorning] = useState(pension.morningTime);
   const [evening, setEvening] = useState(pension.eveningTime);
@@ -68,8 +65,6 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
 
   const body: UpdatePensionRequest = {};
   if (nameOk && name.trim() !== pension.name) body.name = name.trim();
-  if (countryCode !== pension.countryCode) body.countryCode = countryCode;
-  if (timezone !== pension.timezone) body.timezone = timezone;
   if (locationUrl.trim() !== (pension.locationUrl ?? '')) body.locationUrl = locationUrl.trim();
   if (morningOk && morningOk !== pension.morningTime) body.morningTime = morningOk;
   if (eveningOk && eveningOk !== pension.eveningTime) body.eveningTime = eveningOk;
@@ -92,13 +87,6 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
     },
   });
 
-  const country = COUNTRIES.find((c) => c.code === countryCode);
-  const chooseCountry = (code: string) => {
-    setCountryCode(code);
-    if (code === pension.countryCode) setTimezone(pension.timezone);
-    else setTimezone(defaultTimezone(code, Intl.DateTimeFormat().resolvedOptions().timeZone));
-  };
-
   return (
     <Screen scroll>
       <TextField
@@ -108,30 +96,6 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
         maxLength={100}
         error={nameOk ? undefined : t('settings.nameRequired')}
       />
-      <Text style={{ color: colors.textMuted }}>{t('settings.country')}</Text>
-      <View style={{ gap: 8 }}>
-        {COUNTRIES.map((c) => (
-          <Button
-            key={c.code}
-            title={t(c.nameKey)}
-            variant={c.code === countryCode ? 'primary' : 'secondary'}
-            onPress={() => chooseCountry(c.code)}
-          />
-        ))}
-      </View>
-      {country && country.timezones.length > 1 ? (
-        <>
-          <Text style={{ color: colors.textMuted }}>{t('settings.timezone')}</Text>
-          {country.timezones.map((tz) => (
-            <Button
-              key={tz}
-              title={tz}
-              variant={tz === timezone ? 'primary' : 'secondary'}
-              onPress={() => setTimezone(tz)}
-            />
-          ))}
-        </>
-      ) : null}
       <TextField
         label={t('settings.locationUrl')}
         placeholder={t('settings.locationUrlHint')}

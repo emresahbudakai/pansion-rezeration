@@ -78,6 +78,14 @@ test('a failing session refresh after a saved patch still goes back without an e
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
+test('country and timezone are not shown', async () => {
+  await render(wrap(<Pension />));
+  await screen.findByLabelText('Konum linki');
+  expect(screen.queryByText('Ülke')).toBeNull();
+  expect(screen.queryByText('Saat dilimi')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Türkiye' })).toBeNull();
+});
+
 test('clearing location link sends empty string', async () => {
   await render(wrap(<Pension />));
   const link = await screen.findByLabelText('Konum linki');

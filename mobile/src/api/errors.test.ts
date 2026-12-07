@@ -83,7 +83,7 @@ test('identity provider outage message', () => {
 
 test('ROOM_NAME_TAKEN lists names', () => {
   const message = errorMessage(httpError('ROOM_NAME_TAKEN', { names: ['105', '106'] }), t);
-  expect(message).toContain('105, 106');
+  expect(message).toContain('Oda 105, Oda 106');
 });
 
 test('every backend error code has a message', () => {
