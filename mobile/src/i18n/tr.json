@@ -344,6 +344,9 @@
   "today": {
     "arrivals": "Bugün gelecekler",
     "departures": "Yarın çıkacaklar",
+    "segmentArrivals": "Gelecekler",
+    "segmentDepartures": "Çıkacaklar",
+    "notCheckedIn": "⚠ Geldi olarak işaretlenmemiş",
     "attention": "Dikkat",
     "noArrivals": "Bugün gelecek misafir yok",
     "noDepartures": "Yarın çıkacak misafir yok",

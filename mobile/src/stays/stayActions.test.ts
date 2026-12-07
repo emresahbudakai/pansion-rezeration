@@ -26,6 +26,11 @@ test('option offers confirm, extend option, release', () => {
   expect(stayActions({ ...option, optionExpiresAt: '2026-12-05T09:00:00Z' }, ctx)).toContain('releaseOption');
 });
 
+test('option that has begun also offers check-in', () => {
+  const started = { status: 'OPTION' as const, checkIn: today, optionExpiresAt: '2026-12-06T15:00:00Z' };
+  expect(stayActions(started, ctx)[0]).toBe('checkIn');
+});
+
 test('overdue offers no-show', () => {
   expect(stayActions({ status: 'CONFIRMED', checkIn: '2026-12-04' }, ctx)).toEqual([
     'checkIn',

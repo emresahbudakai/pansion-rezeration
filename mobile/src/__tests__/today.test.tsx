@@ -1,10 +1,16 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react-native";
 
-import '@/i18n';
+import "@/i18n";
 
-import Today from '../../app/(app)/(tabs)/today';
+import Today from "../../app/(app)/(tabs)/today";
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();
@@ -12,16 +18,17 @@ const mockPost = jest.fn();
 let mockEdit = true;
 let mockParams: { section?: string } = {};
 
-jest.mock('@/session/SessionProvider', () => ({
-  useSession: () => ({ activePensionId: 'p-1' }),
+jest.mock("@/session/SessionProvider", () => ({
+  useSession: () => ({ activePensionId: "p-1" }),
   useCan: () => ({ edit: mockEdit, manage: mockEdit }),
 }));
-jest.mock('expo-router', () => ({
+jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
 }));
-jest.mock('@/api/client', () => ({
+jest.mock("@/api/client", () => ({
   api: {
     GET: (...args: unknown[]) => mockGet(...args),
     POST: (...args: unknown[]) => mockPost(...args),
@@ -30,7 +37,12 @@ jest.mock('@/api/client', () => ({
 
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } });
 
-const item = (stayId: string, room: string, guest: string, extra: Record<string, unknown> = {}) => ({
+const item = (
+  stayId: string,
+  room: string,
+  guest: string,
+  extra: Record<string, unknown> = {},
+) => ({
   stayId,
   bookingId: `B-${stayId}`,
   roomId: `r-${room}`,
@@ -38,10 +50,10 @@ const item = (stayId: string, room: string, guest: string, extra: Record<string,
   guestName: guest,
   guestPhone: null,
   guestCount: 2,
-  checkIn: '2026-12-05',
-  checkOut: '2026-12-08',
+  checkIn: "2026-12-05",
+  checkOut: "2026-12-08",
   nights: 3,
-  status: 'CONFIRMED',
+  status: "CONFIRMED",
   paymentReceived: true,
   optionExpiresAt: null,
   ...extra,
@@ -57,24 +69,34 @@ let data: TodayData;
 let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
+  client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false },
+    },
+  });
   return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
 }
 
-const todayGets = () => mockGet.mock.calls.filter((c) => c[0] === '/api/pensions/{pid}/today');
+const openDepartures = () =>
+  fireEvent.press(screen.getByRole("tab", { name: "Çıkacaklar" }));
+const CHECK_IN = "/api/pensions/{pid}/stays/check-in";
+const todayGets = () =>
+  mockGet.mock.calls.filter((c) => c[0] === "/api/pensions/{pid}/today");
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockEdit = true;
   mockParams = {};
   data = {
-    date: '2026-12-05',
+    date: "2026-12-05",
     arrivals: [],
     departuresTomorrow: [],
     attention: { overdueArrivals: [], expiredOptions: [] },
   };
   mockGet.mockImplementation(async (path: string) => {
-    if (path === '/api/pensions/{pid}/today') return ok(JSON.parse(JSON.stringify(data)));
+    if (path === "/api/pensions/{pid}/today")
+      return ok(JSON.parse(JSON.stringify(data)));
     throw new Error(`unexpected GET ${path}`);
   });
   mockPost.mockImplementation(async () => ok({}));
@@ -85,164 +107,267 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('attention section only when there is something', async () => {
+test("attention section only when there is something", async () => {
   const first = await render(wrap(<Today />));
-  expect(await screen.findByText('Bugün gelecek misafir yok')).toBeOnTheScreen();
-  expect(screen.getByText('Yarın çıkacak misafir yok')).toBeOnTheScreen();
-  expect(screen.queryByText('Dikkat')).toBeNull();
+  expect(
+    await screen.findByText("Bugün gelecek misafir yok"),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText("Dikkat")).toBeNull();
+  await openDepartures();
+  expect(screen.getByText("Yarın çıkacak misafir yok")).toBeOnTheScreen();
   await first.unmount();
 
-  data.attention.overdueArrivals = [item('S9', '104', 'Gecikmiş Kişi', { checkIn: '2026-12-03' })];
-  data.attention.expiredOptions = [item('S8', '105', 'Süresi Dolan', { status: 'OPTION', optionExpiresAt: '2026-12-04T10:00:00Z' })];
+  data.attention.overdueArrivals = [
+    item("S9", "104", "Gecikmiş Kişi", { checkIn: "2026-12-03" }),
+  ];
+  data.attention.expiredOptions = [
+    item("S8", "105", "Süresi Dolan", {
+      status: "OPTION",
+      optionExpiresAt: "2026-12-04T10:00:00Z",
+    }),
+  ];
   const second = await render(wrap(<Today />));
-  expect(await second.findByText('Dikkat')).toBeOnTheScreen();
-  expect(second.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
-  expect(second.getByText('Oda 105 · Süresi Dolan')).toBeOnTheScreen();
+  expect(await second.findByText("Dikkat")).toBeOnTheScreen();
+  expect(second.getByText("Oda 104 · Gecikmiş Kişi")).toBeOnTheScreen();
+  expect(second.getByText("Oda 105 · Süresi Dolan")).toBeOnTheScreen();
   // The overdue row has a check-in button, the expired option only opens the detail.
-  expect(second.getByLabelText('Geldi, Oda 104, Gecikmiş Kişi')).toBeOnTheScreen();
-  expect(second.queryByLabelText('Geldi, Oda 105, Süresi Dolan')).toBeNull();
+  expect(
+    second.getByLabelText("Geldi, Oda 104, Gecikmiş Kişi"),
+  ).toBeOnTheScreen();
+  expect(second.queryByLabelText("Geldi, Oda 105, Süresi Dolan")).toBeNull();
 });
 
-test('arrivals row check-in calls endpoint and refreshes', async () => {
-  data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
+test("arrivals row check-in calls endpoint and refreshes", async () => {
+  data.arrivals = [
+    item("S1", "101", "Ali Veli"),
+    item("S2", "102", "Ayşe Fatma", {
+      status: "OPTION",
+      optionExpiresAt: "2099-12-06T10:00:00Z",
+    }),
+  ];
   await render(wrap(<Today />));
-  const button = await screen.findByLabelText('Geldi, Oda 101, Ali Veli');
+  const button = await screen.findByLabelText("Geldi, Oda 101, Ali Veli");
   // An option row has no button.
-  expect(screen.queryByLabelText('Geldi, Oda 102, Ayşe Fatma')).toBeNull();
-  expect(screen.getByLabelText('Opsiyonlu')).toBeOnTheScreen();
-  expect(screen.getAllByText('2 kişi · 3 gece')).toHaveLength(2);
+  expect(screen.queryByLabelText("Geldi, Oda 102, Ayşe Fatma")).toBeNull();
+  expect(screen.getByLabelText("Opsiyonlu")).toBeOnTheScreen();
+  expect(screen.getAllByText("2 kişi · 3 gece")).toHaveLength(2);
 
-  data.arrivals = [item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
+  data.arrivals = [
+    item("S2", "102", "Ayşe Fatma", {
+      status: "OPTION",
+      optionExpiresAt: "2099-12-06T10:00:00Z",
+    }),
+  ];
   await fireEvent.press(button);
 
   await waitFor(() =>
-    expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/stays/{sid}/check-in', {
-      params: { path: { pid: 'p-1', sid: 'S1' } },
+    expect(mockPost).toHaveBeenCalledWith(CHECK_IN, {
+      params: { path: { pid: "p-1" } },
+      body: { stayIds: ["S1"] },
     }),
   );
   await waitFor(() => expect(todayGets()).toHaveLength(2));
-  await waitFor(() => expect(screen.queryByText('Oda 101 · Ali Veli')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByText("Oda 101 · Ali Veli")).toBeNull(),
+  );
 });
 
-test('unpaid departures first with payment button', async () => {
+test("unpaid departures first with payment button", async () => {
   data.departuresTomorrow = [
-    item('S3', '201', 'Ödenmiş Kişi', { paymentReceived: true }),
-    item('S4', '202', 'Ödemeyen Kişi', { paymentReceived: false }),
+    item("S3", "201", "Ödenmiş Kişi", { paymentReceived: true }),
+    item("S4", "202", "Ödemeyen Kişi", { paymentReceived: false }),
   ];
   await render(wrap(<Today />));
-  await screen.findByText('Oda 202 · Ödemeyen Kişi');
+  await openDepartures();
+  await screen.findByText("Oda 202 · Ödemeyen Kişi");
 
-  const titles = screen.getAllByText(/^Oda 20\d · /).map((n) => n.props.children);
-  expect(titles).toEqual(['Oda 202 · Ödemeyen Kişi', 'Oda 201 · Ödenmiş Kişi']);
+  const titles = screen
+    .getAllByText(/^Oda 20\d · /)
+    .map((n) => n.props.children);
+  expect(titles).toEqual(["Oda 202 · Ödemeyen Kişi", "Oda 201 · Ödenmiş Kişi"]);
   // The red ₺ is not the only signal: it carries a text label.
-  expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
-  expect(screen.getAllByLabelText('Ödeme alınmadı')).toHaveLength(1);
-  expect(screen.queryByLabelText('Ödeme alındı, Oda 201, Ödenmiş Kişi')).toBeNull();
+  expect(screen.getByLabelText("Ödeme alınmadı")).toBeOnTheScreen();
+  expect(screen.getAllByLabelText("Ödeme alınmadı")).toHaveLength(1);
+  expect(
+    screen.queryByLabelText("Ödeme alındı, Oda 201, Ödenmiş Kişi"),
+  ).toBeNull();
 
-  await fireEvent.press(screen.getByLabelText('Ödeme alındı, Oda 202, Ödemeyen Kişi'));
+  await fireEvent.press(
+    screen.getByLabelText("Ödeme alındı, Oda 202, Ödemeyen Kişi"),
+  );
   await waitFor(() =>
-    expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/stays/{sid}/payment', {
-      params: { path: { pid: 'p-1', sid: 'S4' } },
-      body: { received: true },
+    expect(mockPost).toHaveBeenCalledWith(
+      "/api/pensions/{pid}/stays/{sid}/payment",
+      {
+        params: { path: { pid: "p-1", sid: "S4" } },
+        body: { received: true },
+      },
+    ),
+  );
+});
+
+test("defaults to Gelecekler and switches to Çıkacaklar", async () => {
+  data.arrivals = [item("S1", "101", "Ali Veli")];
+  data.departuresTomorrow = [
+    item("S3", "201", "Çıkan Kişi", { status: "CHECKED_IN" }),
+  ];
+  await render(wrap(<Today />));
+  expect(await screen.findByText("Oda 101 · Ali Veli")).toBeOnTheScreen();
+  expect(
+    screen.getByRole("tab", { name: "Gelecekler" }).props.accessibilityState,
+  ).toMatchObject({ selected: true });
+  expect(screen.queryByText("Oda 201 · Çıkan Kişi")).toBeNull();
+
+  await openDepartures();
+  expect(
+    screen.getByRole("tab", { name: "Çıkacaklar" }).props.accessibilityState,
+  ).toMatchObject({ selected: true });
+  expect(screen.getByText("Oda 201 · Çıkan Kişi")).toBeOnTheScreen();
+  expect(screen.queryByText("Oda 101 · Ali Veli")).toBeNull();
+});
+
+test("section=departures opens Çıkacaklar and a later param change switches again", async () => {
+  mockParams = { section: "departures" };
+  data.arrivals = [item("S1", "101", "Ali Veli")];
+  data.departuresTomorrow = [
+    item("S3", "201", "Çıkan Kişi", { status: "CHECKED_IN" }),
+  ];
+  const view = await render(wrap(<Today />));
+  expect(await screen.findByText("Oda 201 · Çıkan Kişi")).toBeOnTheScreen();
+  expect(
+    screen.getByRole("tab", { name: "Çıkacaklar" }).props.accessibilityState,
+  ).toMatchObject({ selected: true });
+
+  mockParams = { section: "arrivals" };
+  await view.rerender(wrap(<Today />));
+  expect(await screen.findByText("Oda 101 · Ali Veli")).toBeOnTheScreen();
+  expect(
+    screen.getByRole("tab", { name: "Gelecekler" }).props.accessibilityState,
+  ).toMatchObject({ selected: true });
+});
+
+test("departures: unmarked CONFIRMED or OPTION shows the warning and Geldi, payment stays", async () => {
+  data.departuresTomorrow = [
+    item("S3", "201", "Gelmemiş Kişi", { paymentReceived: false }),
+    item("S5", "203", "Opsiyonlu Kişi", {
+      status: "OPTION",
+      optionExpiresAt: "2099-12-06T10:00:00Z",
+    }),
+    item("S6", "204", "Gelmiş Kişi", { status: "CHECKED_IN" }),
+  ];
+  await render(wrap(<Today />));
+  await openDepartures();
+  await screen.findByText("Oda 201 · Gelmemiş Kişi");
+  expect(screen.getAllByText("⚠ Geldi olarak işaretlenmemiş")).toHaveLength(2);
+  expect(
+    screen.getByLabelText("Geldi, Oda 203, Opsiyonlu Kişi"),
+  ).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Geldi, Oda 204, Gelmiş Kişi")).toBeNull();
+  expect(
+    screen.getByLabelText("Ödeme alındı, Oda 201, Gelmemiş Kişi"),
+  ).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByLabelText("Geldi, Oda 201, Gelmemiş Kişi"));
+  await waitFor(() =>
+    expect(mockPost).toHaveBeenCalledWith(CHECK_IN, {
+      params: { path: { pid: "p-1" } },
+      body: { stayIds: ["S3"] },
     }),
   );
 });
 
-test('section param scrolls to departures', async () => {
-  mockParams = { section: 'departures' };
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
-  data.departuresTomorrow = [item('S3', '201', 'Çıkan Kişi')];
-  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+test("two rooms of one booking arriving today: Geldi opens the sheet and posts the picked rooms", async () => {
+  data.arrivals = [
+    item("S1", "101", "Ali Veli", { bookingId: "B-1", checkIn: "2026-12-05" }),
+    item("S2", "102", "Ali Veli", { bookingId: "B-1", checkIn: "2026-12-05" }),
+    item("S7", "103", "Başka Kişi", { bookingId: "B-2" }),
+  ];
   await render(wrap(<Today />));
-  const header = await screen.findByText('Yarın çıkacaklar');
-  expect(scrollTo).not.toHaveBeenCalled();
-
-  // The section wrapper reports its position once laid out.
-  const section = screen.getByTestId('today-section-departures');
-  await fireEvent(section, 'layout', { nativeEvent: { layout: { x: 0, y: 420, width: 300, height: 200 } } });
-  await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ y: 420, animated: true }));
-  expect(header).toBeOnTheScreen();
+  await fireEvent.press(
+    await screen.findByLabelText("Geldi, Oda 101, Ali Veli"),
+  );
+  expect(mockPost).not.toHaveBeenCalled();
+  expect(await screen.findByText("Hangi odalar geldi?")).toBeOnTheScreen();
+  // The tapped room is ticked; untick the other one.
+  await fireEvent.press(screen.getByRole("checkbox", { name: "Oda 102" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Tamam" }));
+  await waitFor(() =>
+    expect(mockPost).toHaveBeenCalledWith(CHECK_IN, {
+      params: { path: { pid: "p-1" } },
+      body: { stayIds: ["S1"] },
+    }),
+  );
 });
 
-test('viewerSeesNoTodayButtons', async () => {
+test("viewerSeesNoTodayButtons", async () => {
   mockEdit = false;
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
-  data.departuresTomorrow = [item('S4', '202', 'Ödemeyen Kişi', { paymentReceived: false })];
-  data.attention.overdueArrivals = [item('S9', '104', 'Gecikmiş Kişi', { checkIn: '2026-12-03' })];
+  data.arrivals = [item("S1", "101", "Ali Veli")];
+  data.departuresTomorrow = [
+    item("S4", "202", "Ödemeyen Kişi", { paymentReceived: false }),
+  ];
+  data.attention.overdueArrivals = [
+    item("S9", "104", "Gecikmiş Kişi", { checkIn: "2026-12-03" }),
+  ];
   await render(wrap(<Today />));
-  await screen.findByText('Oda 101 · Ali Veli');
-  expect(screen.queryByText('Geldi')).toBeNull();
-  expect(screen.queryByText('Ödeme alındı')).toBeNull();
+  await screen.findByText("Oda 101 · Ali Veli");
+  expect(screen.getByText("Oda 104 · Gecikmiş Kişi")).toBeOnTheScreen();
+  await openDepartures();
+  expect(screen.queryByText("Geldi")).toBeNull();
+  expect(screen.queryByText("Ödeme alındı")).toBeNull();
   expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
   expect(screen.queryByLabelText(/^Ödeme alındı,/)).toBeNull();
   // Still shows the unpaid marker and the rows.
-  expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
-  expect(screen.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
+  expect(screen.getByLabelText("Ödeme alınmadı")).toBeOnTheScreen();
+  // The warning is information, so a viewer sees it too (just no button).
+  expect(screen.getByText("⚠ Geldi olarak işaretlenmemiş")).toBeOnTheScreen();
 });
 
-test('row tap opens the stay', async () => {
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
+test("row tap opens the stay", async () => {
+  data.arrivals = [item("S1", "101", "Ali Veli")];
   await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByText('Oda 101 · Ali Veli'));
-  expect(mockPush).toHaveBeenCalledWith('/stays/S1');
+  await fireEvent.press(await screen.findByText("Oda 101 · Ali Veli"));
+  expect(mockPush).toHaveBeenCalledWith("/stays/S1");
 });
 
-test('pull to refresh refetches today', async () => {
+test("pull to refresh refetches today", async () => {
   await render(wrap(<Today />));
-  await screen.findByText('Bugün gelecek misafir yok');
-  const scroll = screen.getByTestId('today-scroll');
+  await screen.findByText("Bugün gelecek misafir yok");
+  const scroll = screen.getByTestId("today-scroll");
   await act(async () => {
     scroll.props.refreshControl.props.onRefresh();
   });
   await waitFor(() => expect(todayGets()).toHaveLength(2));
-  expect(within(scroll).getByText('Bugün gelecekler')).toBeOnTheScreen();
+  expect(within(scroll).getByText("Bugün gelecekler")).toBeOnTheScreen();
 });
 
-test('shows loading, then the initial load error with a working retry', async () => {
+test("shows loading, then the initial load error with a working retry", async () => {
   let fail = true;
   mockGet.mockImplementation(async () => {
-    if (fail) throw new Error('boom');
+    if (fail) throw new Error("boom");
     return ok(JSON.parse(JSON.stringify(data)));
   });
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  data.arrivals = [item("S1", "101", "Ali Veli")];
   await render(wrap(<Today />));
-  expect(screen.getByText('Yükleniyor…')).toBeOnTheScreen();
-  expect(await screen.findByRole('alert')).toBeOnTheScreen();
-  expect(screen.queryByText('Oda 101 · Ali Veli')).toBeNull();
+  expect(screen.getByText("Yükleniyor…")).toBeOnTheScreen();
+  expect(await screen.findByRole("alert")).toBeOnTheScreen();
+  expect(screen.queryByText("Oda 101 · Ali Veli")).toBeNull();
   fail = false;
-  await fireEvent.press(screen.getByLabelText('Tekrar dene'));
-  expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
-  expect(screen.queryByRole('alert')).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Tekrar dene"));
+  expect(await screen.findByText("Oda 101 · Ali Veli")).toBeOnTheScreen();
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
-test('a failed refetch shows the error and keeps the stale rows', async () => {
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
+test("a failed refetch shows the error and keeps the stale rows", async () => {
+  data.arrivals = [item("S1", "101", "Ali Veli")];
   await render(wrap(<Today />));
-  await screen.findByText('Oda 101 · Ali Veli');
+  await screen.findByText("Oda 101 · Ali Veli");
   mockGet.mockImplementation(async () => {
-    throw new Error('boom');
+    throw new Error("boom");
   });
-  const scroll = screen.getByTestId('today-scroll');
+  const scroll = screen.getByTestId("today-scroll");
   await act(async () => {
     scroll.props.refreshControl.props.onRefresh();
   });
-  expect(await screen.findByRole('alert')).toBeOnTheScreen();
-  expect(screen.getByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
-});
-
-test('the same section scrolls again after the param was cleared', async () => {
-  mockParams = { section: 'departures' };
-  data.departuresTomorrow = [item('S3', '201', 'Çıkan Kişi')];
-  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
-  const view = await render(wrap(<Today />));
-  await screen.findByText('Yarın çıkacaklar');
-  const layout = { nativeEvent: { layout: { x: 0, y: 420, width: 300, height: 200 } } };
-  await fireEvent(screen.getByTestId('today-section-departures'), 'layout', layout);
-  await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
-
-  mockParams = {};
-  await view.rerender(wrap(<Today />));
-  mockParams = { section: 'departures' };
-  await view.rerender(wrap(<Today />));
-  await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole("alert")).toBeOnTheScreen();
+  expect(screen.getByText("Oda 101 · Ali Veli")).toBeOnTheScreen();
 });
