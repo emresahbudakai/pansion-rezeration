@@ -4,7 +4,14 @@ Son güncelleme: 2026-12-07
 
 ## Şu anki aşama
 
-Plan 7'nin kod kısmı (Task 1–12) bitti ve `main`de (2026-12-07). Sırada Task 13 (Firebase/FCM + yeni APK) kullanıcıyla, sonra Plan 8 (görsel tasarım).
+Plan 7'nin kod kısmı (Task 1–12) bitti ve `main`de (2026-12-07). Task 13 (Firebase/FCM + yeni APK) neredeyse bitti, sonra Plan 8 (görsel tasarım).
+
+Task 13'te nerede kaldık (2026-12-07):
+- Firebase projesi mevcut Google Cloud projesine eklendi (`pansion-rezervation`, numara 903177098988), Android uygulaması `com.pansiyonapp.app` (SHA-1 yok). `mobile/google-services.json` commit'lendi, `app.json` > `android.googleServicesFile`, kök `.gitignore` `*-firebase-adminsdk-*.json`, rehbere Bölüm 5.1 eklendi (commit 198d2ec).
+- FCM V1 servis hesabı anahtarını kullanıcı expo.dev > Credentials'a yükledi.
+- Yeni APK derlemesi başlatıldı (`--no-wait`): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/5ef5a411-92f2-42c8-ab9d-64a6bdd47754
+- Kalan: derleme bitince kullanıcı APK'yı kurar (eskisinin üstüne), Ayarlar > Kişisel > "Deneme bildirimi gönder" ile bildirim gelir mi bakılır; gelirse Task 13 biter. Kullanıcıya anahtar dosyasını İndirilenler'den silmesi hatırlatılır.
+- Kullanıcı Plan 7 sonunda "katsız kurulum seçeneği istenir mi" sorusunu yanıtlamadı; tekrar sorma, Plan 8'de gerekirse.
 
 Canlıya çıkışta nerede kaldık (2026-12-06):
 - Railway hesabı açıldı (GitHub ile), proje oluşturuldu.
@@ -218,7 +225,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Task 13 (kullanıcıyla): Firebase projesi + Android uygulaması `com.pansiyonapp.app`; `google-services.json` depoya, `app.json`'da `android.googleServicesFile`; FCM V1 servis hesabı anahtarı `eas credentials -p android` ile EAS'a (anahtar dosyası depoya girmez, `.gitignore`); `docs/canliya-cikis.md`'ye bölüm 5.1; yeni APK (`eas build -p android --profile preview`); "Deneme bildirimi gönder" ile doğrula.
+1. Task 13'ü bitir: başlatılan APK derlemesinin sonucuna bak (`npx eas build:list -p android --limit 1`), kullanıcı kursun, "Deneme bildirimi gönder" ile bildirim geldiğini doğrula (ayrıntı yukarıda "Task 13'te nerede kaldık").
 2. Plan 8 (görsel tasarım): önce taslaklar (renkler, yazı, 5 günlük tablo + sabit sol sütun, tam şerit kat başlığı, kutuda misafir adının ilk harfleri, durum renkleri + açıklama, sekme simgeleri), kullanıcı onayı, sonra uygulama.
 3. Babanın telefonuna APK, EAS Update denemesi.
 4. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
