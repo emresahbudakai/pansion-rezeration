@@ -139,4 +139,55 @@ class InviteFlowTest extends TeamTestBase {
         postJson(editor.token(), url(s, "/invites"), "{\"role\":\"VIEWER\"}").andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
     }
+
+    @Test
+    void listInvitesReturnsOnlyActiveCodesOfThisPension() throws Exception {
+        Setup s = newPension();
+        Setup other = newPension();
+        String active = createInvite(s, "EDITOR");
+        String used = createInvite(s, "VIEWER");
+        accept(tokenFor(newUser()), used).andExpect(status().isOk());
+        String expired = createInvite(s, "VIEWER");
+        jdbc.update("update invite_code set expires_at = ? where code = ?",
+                java.sql.Timestamp.from(clock.instant().minusSeconds(60)), expired);
+        createInvite(other, "EDITOR");
+
+        getJson(s.token(), url(s, "/invites")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].code").value(active))
+                .andExpect(jsonPath("$[0].role").value("EDITOR"))
+                .andExpect(jsonPath("$[0].expiresAt").exists());
+    }
+
+    @Test
+    void listInvitesRequiresOwner() throws Exception {
+        Setup s = newPension();
+        Member editor = newMember(s.pensionId(), "EDITOR");
+        getJson(editor.token(), url(s, "/invites")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void revokeInviteDeletesCodeAndItCanNoLongerBeAccepted() throws Exception {
+        Setup s = newPension();
+        String code = createInvite(s, "EDITOR");
+        deleteReq(s.token(), url(s, "/invites/" + code)).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select count(*) from invite_code where code = ?", Integer.class, code))
+                .isZero();
+        assertThat(jdbc.queryForObject(
+                "select count(*) from audit_log where pension_id = ? and action = 'INVITE_REVOKED'",
+                Integer.class, s.pensionId())).isEqualTo(1);
+        accept(tokenFor(newUser()), code).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVITE_INVALID"));
+    }
+
+    @Test
+    void revokeInviteOfOtherPensionIs404AndKeepsCode() throws Exception {
+        Setup s = newPension();
+        Setup other = newPension();
+        String code = createInvite(other, "EDITOR");
+        deleteReq(s.token(), url(s, "/invites/" + code)).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INVITE_NOT_FOUND"));
+        assertThat(jdbc.queryForObject("select count(*) from invite_code where code = ?", Integer.class, code))
+                .isEqualTo(1);
+    }
 }

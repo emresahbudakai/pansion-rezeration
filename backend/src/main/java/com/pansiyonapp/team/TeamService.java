@@ -74,6 +74,25 @@ public class TeamService {
         return new InviteDto(invite.getCode(), invite.getRole(), invite.getExpiresAt());
     }
 
+    @Transactional(readOnly = true)
+    public List<InviteDto> listInvites(UUID pensionId) {
+        access.require(pensionId, Role.OWNER);
+        return codes.findByPensionIdAndUsedAtIsNullAndExpiresAtAfterOrderByExpiresAtAsc(pensionId, clock.instant())
+                .stream()
+                .map(i -> new InviteDto(i.getCode(), i.getRole(), i.getExpiresAt()))
+                .toList();
+    }
+
+    @Transactional
+    public void revokeInvite(UUID pensionId, String code) {
+        Membership caller = access.require(pensionId, Role.OWNER);
+        InviteCode invite = codes
+                .findByPensionIdAndCodeAndUsedAtIsNullAndExpiresAtAfter(pensionId, code, clock.instant())
+                .orElseThrow(() -> new ApiException(404, "INVITE_NOT_FOUND"));
+        codes.delete(invite);
+        audit.record(pensionId, caller.getUserId(), "invite_code", invite.getId(), "INVITE_REVOKED", null);
+    }
+
     /** Failed attempts must commit even though the request ends with an exception, hence noRollbackFor. */
     @Transactional(noRollbackFor = ApiException.class)
     public JoinedDto accept(String rawCode) {
