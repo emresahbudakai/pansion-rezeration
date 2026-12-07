@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pansiyonapp.booking.BookingDtos.CancelRequest;
 import com.pansiyonapp.booking.BookingDtos.CancelResponse;
+import com.pansiyonapp.booking.BookingDtos.CheckInManyRequest;
 import com.pansiyonapp.booking.BookingDtos.OptionExpiryRequest;
 import com.pansiyonapp.booking.BookingDtos.RestoreRequest;
 import com.pansiyonapp.booking.BookingDtos.PaymentRequest;
@@ -53,6 +54,12 @@ public class StayController {
     @PostMapping("/{sid}/check-in")
     StayDto checkIn(@PathVariable UUID pid, @PathVariable UUID sid) {
         return service.checkIn(pid, sid);
+    }
+
+    @Operation(operationId = "checkInStays")
+    @PostMapping("/check-in")
+    List<StayDto> checkInMany(@PathVariable UUID pid, @Valid @RequestBody CheckInManyRequest request) {
+        return service.checkInMany(pid, request.stayIds());
     }
 
     @Operation(operationId = "setStayPayment")

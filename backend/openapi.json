@@ -386,6 +386,56 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/check-in" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "checkInStays",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInManyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StayDto"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms" : {
       "post" : {
         "tags" : [ "Rooms" ],
@@ -2125,6 +2175,21 @@
             },
             "maxItems" : 30,
             "minItems" : 1
+          }
+        },
+        "required" : [ "stayIds" ]
+      },
+      "CheckInManyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
           }
         },
         "required" : [ "stayIds" ]
