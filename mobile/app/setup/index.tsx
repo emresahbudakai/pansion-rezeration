@@ -212,7 +212,9 @@ export default function Setup() {
           />
           {tileNames.length > 0 ? (
             <Text style={{ color: colors.text, fontSize: 16 }}>
-              {t('setup.rangePreview', { first: tileNames[0], last: tileNames[tileNames.length - 1] })}
+              {tileNames.length === 1
+                ? tileNames[0]
+                : t('setup.rangePreview', { first: tileNames[0], last: tileNames[tileNames.length - 1] })}
             </Text>
           ) : null}
           {inlineError ? <ErrorText message={inlineError} /> : errorText}

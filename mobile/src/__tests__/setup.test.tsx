@@ -68,6 +68,7 @@ async function reachBeds() {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Devam' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));
   expect(screen.getByText('Odalar kaç kişilik?')).toBeOnTheScreen();
+  expect(screen.getByText(/Hepsi 2 kişilik olarak başlar./)).toBeOnTheScreen();
 }
 
 beforeEach(() => {
@@ -93,6 +94,11 @@ test('one floor end to end: preset, first number, room count, one different room
   await fireEvent.changeText(screen.getByLabelText('İlk oda numarası'), '201');
   expect(screen.getByText('201 – 210')).toBeOnTheScreen();
   await fireEvent.press(within(screen.getByLabelText('Oda sayısı')).getByRole('button', { name: 'Artır' }));
+  expect(screen.getByText('201 – 211')).toBeOnTheScreen();
+  for (let i = 0; i < 10; i++) await fireEvent.press(within(screen.getByLabelText('Oda sayısı')).getByRole('button', { name: 'Azalt' }));
+  expect(screen.getByText('201')).toBeOnTheScreen();
+  expect(screen.queryByText('201 – 201')).toBeNull();
+  for (let i = 0; i < 10; i++) await fireEvent.press(within(screen.getByLabelText('Oda sayısı')).getByRole('button', { name: 'Artır' }));
   expect(screen.getByText('201 – 211')).toBeOnTheScreen();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Devam' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));

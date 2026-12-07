@@ -12,14 +12,15 @@ export const GROUP_PRESETS: string[] = [
 
 const LOCALE = 'tr-TR';
 const FLOOR = /^(\d+)\s*\.?\s*kat$/;
-const GROUND = /^zemin( kat)?$/;
+// ASCII "I" lowercases to "ı" in tr-TR, so "ZEMIN" must match too.
+const GROUND = /^zem[iı]n( kat)?$/;
 
 /** "2.KAT" → "2. Kat", "zemin" → "Zemin Kat", "bahçe evi" → "Bahçe Evi" (Turkish casing). */
 export function normalizeGroupName(raw: string): string {
   const name = raw.trim().replace(/\s+/g, ' ');
   const lower = name.toLocaleLowerCase(LOCALE);
   const floor = FLOOR.exec(lower);
-  if (floor) return `${floor[1]}. Kat`;
+  if (floor) return `${String(Number(floor[1]))}. Kat`;
   if (GROUND.test(lower)) return 'Zemin Kat';
   return name
     .split(' ')

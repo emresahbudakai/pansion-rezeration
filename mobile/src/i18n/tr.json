@@ -114,7 +114,7 @@
     "rangeClash": "Bu odalar zaten var: {{names}}",
     "next": "Devam",
     "bedsQuestion": "Odalar kaç kişilik?",
-    "bedsHelp": "Hepsi {{beds}} başlar. Farklı olanları değiştirin.",
+    "bedsHelp": "Hepsi {{beds}} olarak başlar. Farklı olanları değiştirin.",
     "bedsFor": "{{room}} yatak sayısı",
     "saveGroup": "Kaydet",
     "saved": "Kaydedildi.",

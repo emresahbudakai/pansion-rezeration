@@ -1,12 +1,14 @@
 import { availablePresets, GROUP_PRESETS, groupNameTaken, normalizeGroupName } from './groupNames';
 
-test.each(['2.KAT', '2. kat', ' 2 kat ', '2kat', '2 . Kat'])('"%s" becomes "2. Kat"', (raw) => {
+test.each(['2.KAT', '2. kat', ' 2 kat ', '2kat', '2 . Kat', '02 kat', '02.KAT'])('"%s" becomes "2. Kat"', (raw) => {
   expect(normalizeGroupName(raw)).toBe('2. Kat');
 });
 
 test('zemin variants become "Zemin Kat"', () => {
   expect(normalizeGroupName('zemin')).toBe('Zemin Kat');
   expect(normalizeGroupName('ZEMİN  KAT')).toBe('Zemin Kat');
+  expect(normalizeGroupName('ZEMIN')).toBe('Zemin Kat');
+  expect(normalizeGroupName('ZEMIN KAT')).toBe('Zemin Kat');
 });
 
 test('other names are title cased with Turkish rules and single spaces', () => {
