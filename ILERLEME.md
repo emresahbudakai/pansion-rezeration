@@ -11,6 +11,7 @@ Task 13'te nerede kaldık (2026-12-07):
 - FCM V1 servis hesabı anahtarını kullanıcı expo.dev > Credentials'a yükledi.
 - Yeni APK derlemesi başlatıldı (`--no-wait`): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/5ef5a411-92f2-42c8-ab9d-64a6bdd47754
 - Kalan: derleme bitince kullanıcı APK'yı kurar (eskisinin üstüne), Ayarlar > Kişisel > "Deneme bildirimi gönder" ile bildirim gelir mi bakılır; gelirse Task 13 biter. Kullanıcıya anahtar dosyasını İndirilenler'den silmesi hatırlatılır.
+- Yeni APK kuruldu (2026-12-07). "Deneme bildirimi gönder" → "Aradığınız kayıt bulunamadı" (404), Gelecekler > Geldi → "Bu işlem desteklenmiyor" (405). Sebep: canlı sunucu hâlâ Plan 7 öncesi kodla çalışıyor (`POST /api/me/devices/test` ve `POST .../stays/check-in` eski kodda yok). Kullanıcı Railway'de backend'in son dağıtımını kontrol edip `main`in son commit'ini dağıtacak, sonra iki işlem tekrar denenecek. Alt menüde simge yok (kodda `tabBarIcon` hiç yok) → Plan 8'de.
 - Kullanıcı Plan 7 sonunda "katsız kurulum seçeneği istenir mi" sorusunu yanıtlamadı; tekrar sorma, Plan 8'de gerekirse.
 
 Canlıya çıkışta nerede kaldık (2026-12-06):
