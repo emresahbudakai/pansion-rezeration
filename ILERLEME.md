@@ -1,10 +1,10 @@
 # İlerleme
 
-Son güncelleme: 2026-12-06
+Son güncelleme: 2026-12-07
 
 ## Şu anki aşama
 
-Plan 6'nın kod kısmı (6 task) bitti ve `main`de. Kullanıcıyla birlikte canlıya çıkış başladı (`docs/canliya-cikis.md`).
+Plan 7'nin kod kısmı (Task 1–12) bitti ve `main`de (2026-12-07). Sırada Task 13 (Firebase/FCM + yeni APK) kullanıcıyla, sonra Plan 8 (görsel tasarım).
 
 Canlıya çıkışta nerede kaldık (2026-12-06):
 - Railway hesabı açıldı (GitHub ile), proje oluşturuldu.
@@ -21,7 +21,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - APK kullanıcının eski Android telefonuna kuruldu, Google girişi ve "Deneme" pansiyonu çalıştı (2026-12-07). Kullanıcı 22 maddelik geri bildirim verdi (UI baştan tasarım, kurulum akışı, oda adlandırma, saat seçici, davet kodları, opsiyon varsayılanı, çok odalı giriş vb.); Claude'un madde madde yanıtını kullanıcı onayladı (2026-12-07). Kararlar: oda adı her yerde "Oda 3"; Bugün tek sekme + üstte "Gelecekler | Çıkacaklar"; ülke seçimi kalkar (varsayılan Europe/Istanbul); kurulum = kat seç (hazır adlar, "Diğer" normalize) + numara aralığı + oda kartlarında −/+ yatak (varsayılan 2); tabloda 5 gün, sabit sol sütun, kat başlığı tam şerit, kutuda misafir adının ilk harfleri; telefon yazarken doğrulama; native saat seçici; "Deneme bildirimi gönder" + saat ileri alınınca o günün kullanılmamış hakkı sıfırlanır; aktif davet kodları listesi (paylaş/iptal); opsiyon varsayılanı = min(yarın 18:00, geliş günü 12:00), geçmişse bugün 18:00 / 2 saat sonra; detayda görünür kapora satırı; gelmeden ödeme alınabilir, çıkacaklarda işaretlenmemiş ⚠ + Geldi; çok odalıda Geldi → odalar tikli pencere, backend tek işlem; sekmeler hep görünür, formlar tam ekran modal; gece çipleri 1/2/3/5/7 + −/+ (ayar yok); durumlara ayrı belirgin renkler. Tasarım en son: Claude önce kendi taslağını yapar, beğenilmezse kullanıcı örnek atar. Sıra: (1) iş kuralları + backend + FCM, (2) akışlar, (3) tasarım.
 - Eksik bulundu: Android push için FCM (Firebase) kimlik bilgisi EAS'ta yok, `google-services.json` yok → APK'da bildirim gelmez. Firebase projesi + `googleServicesFile` + EAS'a FCM V1 servis hesabı anahtarı + yeni APK gerekiyor.
 - Plan 7 (geri bildirim: iş kuralları ve akışlar, 13 task) yazıldı: `docs/superpowers/plans/2026-12-07-plan-7-geri-bildirim-akislar.md`. Plan 8 = görsel tasarım (önce taslak, kullanıcı onayı).
-- Sıradaki: Plan 7'yi subagent-driven uygula (Task 1–12), Task 13 (FCM + yeni APK) kullanıcıyla; sonra Plan 8; sonra babanın telefonu, EAS Update denemesi.
+- Plan 7 Task 1–12 uygulandı ve `main`e birleştirildi (2026-12-07). Task 13 (FCM + yeni APK) kullanıcıyla yapılacak.
 - Hobby planı henüz seçilmedi: kullanıcı yeni hesabın ilk 30 günlük ücretsiz denemesini kullanıyor. Deneme bitmeden Hobby'ye geçilecek.
 - `openssl` PowerShell'de yok; JWT anahtarı PowerShell'de .NET `RandomNumberGenerator` ile üretilir (ya da Git Bash'teki `openssl`).
 
@@ -42,6 +42,9 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - `backend/Dockerfile` ve CI'da imaj açılış testi (boş veritabanında migration'lar, kötü ayarla açılmama).
   - Mobil: `expo-updates`, `runtimeVersion` = uygulama sürümü, EAS `preview` kanalı/ortamı; her istek 20 sn'de zaman aşımı; Ayarlar > Kişisel'de sürüm ve güncelleme kimliği; zayıf internet düzeltmeleri (telefon araması beklerken Kaydet yükleniyor, ekrandan çıkınca kayıt gönderilmez, birleştirme ve uzatma).
   - `docs/canliya-cikis.md` (Türkçe canlıya çıkış rehberi), `scripts/smoke.sh <adres>` (canlı sunucu duman testi), `.gitattributes` (`.sh` dosyaları LF).
+- Plan 7 (geri bildirim: iş kuralları ve akışlar, Task 1–12) uygulandı ve `main`e birleştirildi (2026-12-07): `docs/superpowers/plans/2026-12-07-plan-7-geri-bildirim-akislar.md`. Her task ve sonda tüm dal incelendi. Backend 425 test, mobil 407 jest testi geçiyor. İçerik:
+  - Backend: aktif davet kodları listesi ve iptali; çok odalı toplu "Geldi" (tek işlem, hepsi ya da hiçbiri); "Deneme bildirimi gönder" (`POST /me/devices/test`, 30 sn sınır); bildirim saati ileri alınınca o günün kullanılmamış hakkı sıfırlanır; bildirimlerde oda adı "Oda 102".
+  - Mobil: oda adı her yerde `roomLabel` ("Oda 3", "2 kişilik"); −/+ sayı seçici, gece çipleri (1/2/3/5/7), native saat seçici; yeni kurulum (kat seç / hazır adlar, numara aralığı, oda kartlarında −/+ yatak), ülke seçimi kalktı (TR / Europe/Istanbul); telefon yazarken doğrulama; opsiyon varsayılanı = min(yarın 18:00, geliş günü 12:00), en az 2 saat; kişisel ayarlarda deneme bildirimi; ekipte aktif davetler (paylaş/iptal); detayda kapora satırı; çok odalı Geldi penceresi; Bugün tek sekme + "Gelecekler | Çıkacaklar"; sekme çubuğu detaylarda da görünür, formlar tam ekran modal.
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5. Mobil: Expo SDK 58, React Native 0.88.1, TypeScript 6, Expo Router, TanStack Query, i18next.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
@@ -96,7 +99,19 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Canlıya ilk kurulumda Google istemcileri henüz yokken `GOOGLE_CLIENT_IDS=henuz-yok` yazılır (boş değer açılışı engeller); Google adımında gerçek kimliklerle değiştirilir.
 - Eski disk, geri yüklemeden sonra yeni disk kendi haftalık yedeğini alana kadar (en az 7 gün) silinmez.
 
+## Plan 7'de Claude'un verdiği kararlar
+
+- Telefon doğrulamasının ülkesi pansiyonun ülkesi (artık hep TR); yabancı numaralar yanlışlıkla hatalı görünebilir.
+- Bildirimdeki ücret metni: "Yarın çıkacak {odalar} için ödeme alınmadı."
+- Kurulumda numara aralığı için kat/grup adı zorunlu (hazır ad ya da "Diğer"); tek odalar varsayılan gruba gider. Katı olmayan pansiyon da bir ad seçmek zorunda ("katsız" seçeneği istenir mi, kullanıcıya soruldu).
+- Opsiyon varsayılanı şimdiden en az 2 saat sonra olmalı; değilse bugün 18:00, o da yakınsa 2 saat sonrası.
+- Kapora düzenleme normal düzenleme isteğiyle gider (API'de sürüm alanı yok); çakışmada `STAY_CHANGED` düzenleme ekranındaki gibi ele alınır.
+- Opsiyonlu kayıt da doğrudan "Geldi" yapılabilir (detayda ve Bugün > Gelecekler'de).
+- Bir form açıkken bildirime dokunulursa form sormadan kapanır. Bugün bildirimleri yeni Bugün ekranı açmaz, mevcut ekranın bölümünü değiştirir (her dokunuşta).
+
 ## Sonraki planlara kalanlar
+
+- Plan 7'den kalan küçükler: deneme bildirimi 503 alınca da 30 sn sınırı harcanıyor; Doluluk aramasında kişi sayısı kendi −/+'sını kullanıyor (Stepper değil); kapora hatası iki kez görünebiliyor; aynı rezervasyon için opsiyon doldu bildirimi iki kez gelebilir; kurulumda yatak sayısı ekran okuyucuda iki kez okunuyor. Jest, makine yüklüyken birkaç testte zaman aşımına düşebiliyor (tekrar çalışınca geçiyor).
 
 - Kullanıcının kararları (2026-12-06): canlı sunucu **Railway** (Hobby, ayda $5 kredi + aşan kullanım; tahmini ayda ~$7–10), yedek sadece Railway'in disk yedekleri (günlük + haftalık; ayrı depolama yok, Railway hesabı/diski kaybolursa yedek de gider, bilerek seçildi); yenileme token toleransı **5 dakikaya** çıkacak (Plan 6).
 - Plan 6'dan kalanlar:
@@ -108,7 +123,6 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Push sonrası GitHub Actions'ta `backend` iş akışının `image` işi ilk kez çalışacak; yeşil olduğu kontrol edilecek.
   - Kişisel ayarlardaki bildirim anahtarı testi bir kez kararsız (flaky) davrandı; izlenecek.
 - Plan 5'ten kalan küçükler:
-  - Saat girişi düz yazı; saat seçici daha iyi olur.
   - Uzat'ta opsiyon uyarısında "Yine de kaydet" yok (Düzenle'den yapılıyor).
   - Arşivlenmiş mevcut oda düzenlemede seçili görünmüyor.
   - ConflictNotice ekran okuyucuda duyurulmuyor.
@@ -204,6 +218,8 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Uygulamayı telefonda dene: README'deki "Babanın pansiyonunu deneme" adımlarıyla Expo Go'da aç (kurulum → tablodan rezervasyon → detay → Bugün) ve yukarıdaki cihaz kontrollerini yap.
-2. Push sonrası GitHub Actions'ta `backend` iş akışının (`verify` ve `image`) yeşil olduğunu kontrol et.
-3. Kullanıcıyla birlikte canlıya çıkış, `docs/canliya-cikis.md` sırasıyla (ayrıntı yukarıda "Canlıya çıkışta nerede kaldık"): (1) Railway: backend servisinin ayarları ve değişkenleri, adres, `scripts/smoke.sh` "OK"; (2) günlük + haftalık yedek; (3) Expo hesabı, `eas init`, `eas update:configure`, EAS ortam değişkenleri (commit + push); (4) Google OAuth Web + Android istemcileri, `GOOGLE_CLIENT_IDS` güncelle; (5) kullanıcının telefonuna APK, "Deneme" pansiyonu; (6) geri yükleme denemesi; (7) babanın telefonuna APK; (8) EAS Update denemesi; (9) ILERLEME'ye adres, yedek zamanı, deneme tarihi, APK sürümü (gizli değer yok).
+1. Task 13 (kullanıcıyla): Firebase projesi + Android uygulaması `com.pansiyonapp.app`; `google-services.json` depoya, `app.json`'da `android.googleServicesFile`; FCM V1 servis hesabı anahtarı `eas credentials -p android` ile EAS'a (anahtar dosyası depoya girmez, `.gitignore`); `docs/canliya-cikis.md`'ye bölüm 5.1; yeni APK (`eas build -p android --profile preview`); "Deneme bildirimi gönder" ile doğrula.
+2. Plan 8 (görsel tasarım): önce taslaklar (renkler, yazı, 5 günlük tablo + sabit sol sütun, tam şerit kat başlığı, kutuda misafir adının ilk harfleri, durum renkleri + açıklama, sekme simgeleri), kullanıcı onayı, sonra uygulama.
+3. Babanın telefonuna APK, EAS Update denemesi.
+4. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
+5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
