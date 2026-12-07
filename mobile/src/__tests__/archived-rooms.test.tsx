@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import '@/i18n';
 import { structureQueryKey } from '@/setup/structure';
 
-import ArchivedRooms from '../../app/(app)/settings/archived-rooms';
-import Rooms from '../../app/(app)/settings/rooms';
+import ArchivedRooms from '../../app/(app)/(tabs)/settings/archived-rooms';
+import Rooms from '../../app/(app)/(tabs)/settings/rooms';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();
@@ -59,10 +59,10 @@ async function setup(node: React.ReactNode) {
 
 test('lists archived rooms', async () => {
   await setup(<ArchivedRooms />);
-  expect(await screen.findByText('101')).toBeOnTheScreen();
-  expect(screen.getByText('3 yatak · Arşivlendi: 06.12.2026')).toBeOnTheScreen();
-  expect(screen.getByText('102')).toBeOnTheScreen();
-  expect(screen.getByText('2 yatak · Arşivlendi: 20.11.2026')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 101')).toBeOnTheScreen();
+  expect(screen.getByText('3 kişilik · Arşivlendi: 06.12.2026')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
+  expect(screen.getByText('2 kişilik · Arşivlendi: 20.11.2026')).toBeOnTheScreen();
 });
 
 test('empty list shows the empty message', async () => {
@@ -73,15 +73,15 @@ test('empty list shows the empty message', async () => {
 
 test('unarchive refreshes list and structure', async () => {
   const { spy } = await setup(<ArchivedRooms />);
-  await screen.findByText('101');
+  await screen.findByText('Oda 101');
   archived = [archivedRooms[1]];
-  await fireEvent.press(screen.getByRole('button', { name: '101 odasını geri aç' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 geri aç' }));
 
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
   expect(mockPost.mock.calls[0][0]).toBe('/api/pensions/{pid}/rooms/{rid}/unarchive');
   expect(mockPost.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', rid: 'r-1' });
-  await waitFor(() => expect(screen.queryByText('101')).toBeNull());
-  expect(screen.getByText('102')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Oda 101')).toBeNull());
+  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
   expect(spy).toHaveBeenCalledWith({ queryKey: structureQueryKey('p-1') });
   // A cached room search offers the restored room again.
   expect(spy).toHaveBeenCalledWith({ queryKey: ['availability', 'p-1'] });
@@ -90,10 +90,10 @@ test('unarchive refreshes list and structure', async () => {
 test('name taken shows message', async () => {
   mockPost.mockResolvedValueOnce(conflict({ code: 'ROOM_NAME_TAKEN', names: ['101'] }));
   await setup(<ArchivedRooms />);
-  await screen.findByText('101');
-  await fireEvent.press(screen.getByRole('button', { name: '101 odasını geri aç' }));
-  expect(await screen.findByText('Bu oda adları zaten kullanılıyor: 101')).toBeOnTheScreen();
-  expect(screen.getByText('101')).toBeOnTheScreen();
+  await screen.findByText('Oda 101');
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 geri aç' }));
+  expect(await screen.findByText('Bu oda adları zaten kullanılıyor: Oda 101')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 101')).toBeOnTheScreen();
 });
 
 test('owner sees the archived rooms row and it opens the screen', async () => {

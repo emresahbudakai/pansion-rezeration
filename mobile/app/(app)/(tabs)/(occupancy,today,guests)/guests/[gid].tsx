@@ -14,7 +14,8 @@ import { formatRange, todayIn } from '@/stays/dates';
 import { buildGuestPatch, type UpdateGuestRequest } from '@/stays/editStay';
 import { guestKey, invalidateStays } from '@/stays/keys';
 import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
-import { callUrl, whatsAppUrl } from '@/stays/phone';
+import { callUrl, formatPhoneInput, whatsAppUrl } from '@/stays/phone';
+import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { stayKind } from '@/stays/visual';
 import { useTheme } from '@/theme/useTheme';
@@ -22,6 +23,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
+import { roomLabel } from '@/stays/roomLabel';
 
 type Guest = components['schemas']['GuestSummary'];
 type GuestStay = components['schemas']['GuestStay'];
@@ -85,6 +87,7 @@ export default function GuestScreen() {
   return (
     <Detail
       pensionId={pensionId}
+      countryCode={pension.data.countryCode}
       guest={detail.data.guest}
       stays={detail.data.stays}
       today={todayIn(pension.data.timezone)}
@@ -92,7 +95,9 @@ export default function GuestScreen() {
   );
 }
 
-function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: Guest; stays: GuestStay[]; today: string }) {
+type DetailProps = { pensionId: string; countryCode: string; guest: Guest; stays: GuestStay[]; today: string };
+
+function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -120,7 +125,7 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           {editing ? (
-            <EditForm pensionId={pensionId} guest={guest} onDone={() => setEditing(false)} />
+            <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
           ) : (
             <>
               <Text style={[styles.name, { color: colors.text }]}>{guest.name}</Text>
@@ -148,7 +153,7 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
                   {t(`guests.${section}`)}
                 </Text>
                 {groups[section].map((s) => {
-                  const title = t('stays.roomTitle', { room: s.roomName });
+                  const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
                   const line = t('guests.stayLine', {
                     range: formatRange(s.checkIn, s.checkOut),
                     people: t('stays.guestsValue', { count: s.guestCount }),
@@ -182,13 +187,14 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
   );
 }
 
-function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Guest; onDone: () => void }) {
+function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string; countryCode: string; guest: Guest; onDone: () => void }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
   const [note, setNote] = useState(guest.note ?? '');
+  const phoneCheck = usePhoneCheck(phone, countryCode);
 
   // Ruling S: the other guest is merged INTO this one. The backend keeps the source's phone (the number typed
   // here) and the name/note sent, so the result is exactly what the form says. A blank note clears it, so it is
@@ -236,7 +242,7 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
   const missing: string[] = [];
   if (name.trim() === '') missing.push(t('stays.guestName'));
   // Same rule as the stay edit form: a phone can be changed but not removed.
-  if (phone.trim() === '' && guest.phone) missing.push(t('stays.phone'));
+  if ((phone.trim() === '' && guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const busy = save.isPending || merge.isPending;
   const submit = () => {
     const body = buildGuestPatch(guest, { name, phone, note });
@@ -257,7 +263,9 @@ function EditForm({ pensionId, guest, onDone }: { pensionId: string; guest: Gues
       <TextField
         label={t('stays.phone')}
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={(text) => setPhone(formatPhoneInput(text, countryCode))}
+        onBlur={phoneCheck.onBlur}
+        error={phoneCheck.error}
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
         autoComplete="tel"

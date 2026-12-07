@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import '@/i18n';
 import { addDays, formatDay, todayIn } from '@/stays/dates';
 
-import Occupancy from '../../app/(app)/(tabs)/occupancy';
+import Occupancy from '../../app/(app)/(tabs)/(occupancy)/occupancy';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();
@@ -85,9 +85,9 @@ test('shows groups, rooms and bars for the week', async () => {
   await render(wrap(<Occupancy />));
   expect(await screen.findByText('Bahçe')).toBeOnTheScreen();
   expect(screen.queryByText('Ana')).toBeNull();
-  expect(screen.getByText('101')).toBeOnTheScreen();
-  expect(screen.getByText('102')).toBeOnTheScreen();
-  expect(screen.getByText('201')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 101')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 201')).toBeOnTheScreen();
   const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
   expect(bar).toBeOnTheScreen();
   expect(screen.getByText(/Fatma Y\./)).toBeOnTheScreen();

@@ -10,13 +10,15 @@ import type { components } from '@/api/schema';
 import { reorderPatches } from '@/settings/reorder';
 import { StayList } from '@/settings/StayList';
 import { useStructure } from '@/settings/useStructure';
-import { BedChooser } from '@/setup/BedChooser';
+import { MAX_BEDS } from '@/setup/setupMachine';
 import { structureQueryKey } from '@/setup/structure';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Structure = components['schemas']['Structure'];
 type Room = Structure['groups'][number]['rooms'][number];
@@ -145,7 +147,7 @@ function RoomForm({
   });
 
   const confirmArchive = () =>
-    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: room.name }), [
+    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: roomLabel(room.name) }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('settings.archive'), style: 'destructive', onPress: () => archive.mutate() },
     ]);
@@ -184,12 +186,16 @@ function RoomForm({
         maxLength={100}
       />
       <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
-      <BedChooser
-        selected={beds}
-        onChoose={(b) => {
+      <Stepper
+        value={beds}
+        min={1}
+        max={MAX_BEDS}
+        onChange={(b) => {
           save.reset();
           setBeds(b);
         }}
+        label={t('settings.roomBeds')}
+        format={bedsLabel}
       />
       {structure.groups.length > 1 ? (
         <>

@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import '@/i18n';
 
-import Room from '../../app/(app)/settings/room/[rid]';
-import Rooms from '../../app/(app)/settings/rooms';
+import Group from '../../app/(app)/(tabs)/settings/group/[gid]';
+import Room from '../../app/(app)/(tabs)/settings/room/[rid]';
+import Rooms from '../../app/(app)/(tabs)/settings/rooms';
+import NewRoom from '../../app/(app)/settings/room/new';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -19,7 +21,10 @@ jest.mock('@/session/SessionProvider', () => ({
 }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, push: mockPush }),
-  useLocalSearchParams: () => ({ rid: 'r-1' }),
+  useLocalSearchParams: () => ({ rid: 'r-1', gid: 'g-2' }),
+  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/client', () => ({
   api: {
@@ -61,11 +66,19 @@ beforeEach(() => {
 
 const stays = [{ stayId: 's-1', checkIn: '2026-12-20', guestCount: 3 }];
 
+/** Room 101 has 3 beds: two presses on the minus button. */
+async function setBedsTo1() {
+  const beds = screen.getByLabelText('Yatak sayısı');
+  expect(within(beds).getByText('3 kişilik')).toBeOnTheScreen();
+  await fireEvent.press(within(beds).getByRole('button', { name: 'Azalt' }));
+  await fireEvent.press(within(beds).getByRole('button', { name: 'Azalt' }));
+}
+
 test('lower beds asks confirmation and resends with confirm', async () => {
   mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));
   await render(wrap(<Room />));
   await screen.findByLabelText('Oda adı / numarası');
-  await fireEvent.press(screen.getByRole('button', { name: '1 yataklı' }));
+  await setBedsTo1();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   expect(await screen.findByText('20.12.2026 · 3 kişi')).toBeOnTheScreen();
@@ -83,11 +96,11 @@ test('editing after a beds warning drops the confirm button', async () => {
   mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));
   await render(wrap(<Room />));
   await screen.findByLabelText('Oda adı / numarası');
-  await fireEvent.press(screen.getByRole('button', { name: '1 yataklı' }));
+  await setBedsTo1();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('button', { name: '2 yataklı' }));
+  await fireEvent.press(within(screen.getByLabelText('Yatak sayısı')).getByRole('button', { name: 'Artır' }));
   expect(screen.queryByRole('button', { name: 'Yine de kaydet' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
@@ -152,7 +165,7 @@ test('failed structure load shows retry, not a missing room', async () => {
 
 test('rooms list hides the default group header and moves a group', async () => {
   await render(wrap(<Rooms />));
-  expect(await screen.findByText('101')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 101')).toBeOnTheScreen();
   expect(screen.queryByText('Ana')).toBeNull();
   expect(screen.getByText('Bahçe')).toBeOnTheScreen();
 
@@ -164,7 +177,44 @@ test('rooms list hides the default group header and moves a group', async () => 
 
 test('add group goes to the setup screen in addGroup mode', async () => {
   await render(wrap(<Rooms />));
-  await screen.findByText('101');
+  await screen.findByText('Oda 101');
   await fireEvent.press(screen.getByRole('button', { name: 'Grup ekle' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/setup', params: { mode: 'addGroup' } });
+});
+
+test('group rename: a preset chip saves that name', async () => {
+  await render(wrap(<Group />));
+  expect(await screen.findByRole('button', { name: 'Bahçe', selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: '2. Kat' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ name: '2. Kat' });
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+});
+
+test('group rename: Diğer is normalized and may not match another group', async () => {
+  await render(wrap(<Group />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Diğer' }));
+  await fireEvent.changeText(screen.getByLabelText('Grup adı'), 'ana');
+  expect(screen.getByText('Bu adla bir grup zaten var.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+
+  await fireEvent.changeText(screen.getByLabelText('Grup adı'), '  bahçe   evi ');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ name: 'Bahçe Evi' });
+});
+
+test('new room: Vazgeç closes an untouched form, and asks first once a name is typed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await render(wrap(<NewRoom />));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.changeText(screen.getByLabelText('Oda adı / numarası'), '301');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

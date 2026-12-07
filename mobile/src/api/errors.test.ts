@@ -32,7 +32,9 @@ const BACKEND_CODES = [
   'INVALID_TRANSITION',
   'INVALID_URL',
   'INVITE_INVALID',
+  'INVITE_NOT_FOUND',
   'METHOD_NOT_ALLOWED',
+  'NO_DEVICE',
   'NOT_ACCEPTABLE',
   'NOT_FOUND',
   'NOT_RESTORABLE',
@@ -43,6 +45,7 @@ const BACKEND_CODES = [
   'OWNER_CANNOT_LEAVE',
   'PHONE_TAKEN',
   'PROVIDER_NOT_SUPPORTED',
+  'PUSH_UNAVAILABLE',
   'RANGE_TOO_LARGE',
   'REFRESH_INVALID',
   'REFRESH_REUSED',
@@ -56,6 +59,7 @@ const BACKEND_CODES = [
   'STAY_CONFLICT',
   'STAY_TOO_LONG',
   'TOO_MANY_ATTEMPTS',
+  'TOO_MANY_REQUESTS',
   'UNAUTHENTICATED',
   'UNSUPPORTED_MEDIA_TYPE',
   'VALIDATION_FAILED',
@@ -83,7 +87,7 @@ test('identity provider outage message', () => {
 
 test('ROOM_NAME_TAKEN lists names', () => {
   const message = errorMessage(httpError('ROOM_NAME_TAKEN', { names: ['105', '106'] }), t);
-  expect(message).toContain('105, 106');
+  expect(message).toContain('Oda 105, Oda 106');
 });
 
 test('every backend error code has a message', () => {

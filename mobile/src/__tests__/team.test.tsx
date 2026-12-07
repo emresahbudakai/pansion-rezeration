@@ -4,8 +4,8 @@ import { Alert, Share } from 'react-native';
 
 import '@/i18n';
 
-import Member from '../../app/(app)/settings/member/[uid]';
-import Team from '../../app/(app)/settings/team';
+import Member from '../../app/(app)/(tabs)/settings/member/[uid]';
+import Team from '../../app/(app)/(tabs)/settings/team';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -15,6 +15,7 @@ const mockPatch = jest.fn();
 const mockDelete = jest.fn();
 let mockManage = true;
 let mockUid = 'u-2';
+let invites: { code: string; role: string; expiresAt: string }[] = [];
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -49,28 +50,71 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockManage = true;
   mockUid = 'u-2';
-  mockGet.mockImplementation(async (path: string) => ok(path.endsWith('/members') ? members : pension));
+  invites = [
+    { code: 'AAAA1111', role: 'EDITOR', expiresAt: '2026-12-10T10:00:00Z' },
+    { code: 'BBBB2222', role: 'VIEWER', expiresAt: '2026-12-11T10:00:00Z' },
+  ];
+  mockGet.mockImplementation(async (path: string) =>
+    ok(path.endsWith('/members') ? members : path.endsWith('/invites') ? invites : pension),
+  );
   mockPost.mockResolvedValue(ok({ code: 'ABCD1234', role: 'EDITOR', expiresAt: '2026-12-10T10:00:00Z' }));
   mockPatch.mockResolvedValue(ok({}));
   mockDelete.mockResolvedValue({ response: { ok: true, status: 204 } });
 });
 
-test('owner creates invite and shares it', async () => {
+const inviteCalls = () => mockGet.mock.calls.filter((c) => c[0] === '/api/pensions/{pid}/invites');
+
+test('owner sees active invites with role and expiry, and shares one', async () => {
   const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await render(wrap(<Team />));
-  await screen.findByText('Ayşe');
-  await fireEvent.press(screen.getByRole('button', { name: 'Davet kodu oluştur' }));
-
-  expect(await screen.findByText('ABCD1234')).toBeOnTheScreen();
-  expect(mockPost.mock.calls[0][1].body).toEqual({ role: 'EDITOR' });
+  expect(await screen.findByText('AAAA1111')).toBeOnTheScreen();
+  expect(screen.getByText('BBBB2222')).toBeOnTheScreen();
+  expect(screen.getByText('Düzenleyebilir')).toBeOnTheScreen();
+  expect(screen.getByText('Sadece görüntüler')).toBeOnTheScreen();
   // 10:00 UTC is 13:00 in Istanbul (UTC+3)
-  expect(screen.getByText(/10\.12\.2026.*13:00/)).toBeOnTheScreen();
+  expect(screen.getByText(/10\.12\.2026.*13:00 tarihine kadar/)).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Paylaş' }));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Paylaş' })[0]);
   expect(share).toHaveBeenCalledTimes(1);
   const message = share.mock.calls[0][0].message as string;
-  expect(message).toContain('ABCD1234');
+  expect(message).toContain('AAAA1111');
   expect(message).toContain('Köy Pansiyon');
+});
+
+test('choosing a role keeps the list; creating refetches it with the chosen role', async () => {
+  await render(wrap(<Team />));
+  await screen.findByText('AAAA1111');
+  const before = inviteCalls().length;
+  await fireEvent.press(screen.getByRole('button', { name: 'Görüntüleyici' }));
+  expect(screen.getByText('AAAA1111')).toBeOnTheScreen();
+  expect(screen.getByText('BBBB2222')).toBeOnTheScreen();
+  expect(inviteCalls().length).toBe(before);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Davet kodu oluştur' }));
+  await waitFor(() => expect(inviteCalls().length).toBeGreaterThan(before));
+  expect(mockPost.mock.calls[0][1].body).toEqual({ role: 'VIEWER' });
+});
+
+test('revoking an invite asks first, then deletes and drops the row', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(wrap(<Team />));
+  await screen.findByText('AAAA1111');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
+  expect(alert).toHaveBeenCalledTimes(1);
+  expect(mockDelete).not.toHaveBeenCalled();
+
+  invites = invites.slice(1);
+  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(1));
+  expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', code: 'AAAA1111' });
+  await waitFor(() => expect(screen.queryByText('AAAA1111')).toBeNull());
+  expect(screen.getByText('BBBB2222')).toBeOnTheScreen();
+});
+
+test('no active invites shows an empty note', async () => {
+  invites = [];
+  await render(wrap(<Team />));
+  expect(await screen.findByText('Aktif davet kodu yok')).toBeOnTheScreen();
 });
 
 test('non-owner sees members but no invite button', async () => {
@@ -102,4 +146,22 @@ test('remove member asks confirmation first', async () => {
   await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(1));
   expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', uid: 'u-2' });
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
+});
+
+test('revoke refreshes the list even when it fails, and a pending revoke blocks a second tap', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let finish!: (v: unknown) => void;
+  mockDelete.mockReturnValue(new Promise((r) => (finish = r)));
+  await render(wrap(<Team />));
+  await screen.findByText('AAAA1111');
+  const before = inviteCalls().length;
+  await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
+  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'İptal et' })[0]).toBeDisabled());
+  await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
+  expect(alert).toHaveBeenCalledTimes(1);
+
+  finish({ error: { code: 'INVITE_NOT_FOUND' }, response: { ok: false, status: 404 } });
+  await waitFor(() => expect(inviteCalls().length).toBeGreaterThan(before));
+  expect(mockDelete).toHaveBeenCalledTimes(1);
 });

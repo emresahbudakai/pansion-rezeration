@@ -155,6 +155,10 @@ public final class BookingDtos {
             @NotNull @Size(min = 1, max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
     }
 
+    public record CheckInManyRequest(
+            @NotNull @Size(min = 1, max = 30) @Schema(requiredMode = REQUIRED) List<@NotNull UUID> stayIds) {
+    }
+
     /** One row of a Today list; guest is the booking's contact guest. */
     public record TodayItem(UUID stayId, UUID bookingId, UUID roomId, String roomName, String guestName,
             @Nullable String guestPhone, int guestCount, LocalDate checkIn, LocalDate checkOut, int nights, StayStatus status,

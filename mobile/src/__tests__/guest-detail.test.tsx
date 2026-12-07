@@ -5,7 +5,7 @@ import { Alert, type AlertButton } from 'react-native';
 import '@/i18n';
 import { addDays, formatRange, todayIn } from '@/stays/dates';
 
-import GuestDetail from '../../app/(app)/guests/[gid]';
+import GuestDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid]';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -73,7 +73,7 @@ beforeEach(() => {
   mockEdit = true;
   guest = { id: 'THIS', name: 'Ali Veli', phone: '+905321112233', note: 'Konyalı', visitCount: 3 };
   mockGet.mockImplementation(async (path: string) => {
-    if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Köy Pansiyon', timezone: TZ });
+    if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Köy Pansiyon', timezone: TZ, countryCode: 'TR' });
     if (path === '/api/pensions/{pid}/guests/{gid}') {
       return ok({
         guest: { ...guest },
@@ -249,6 +249,19 @@ test('guest form fields stop at the backend limits', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
   expect(screen.getByLabelText('Misafir adı').props.maxLength).toBe(80);
   expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
+});
+
+test('a wrong phone is flagged while typing, before saving', async () => {
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '1234567890');
+  expect(screen.getByText('Bu numara geçerli görünmüyor.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '05329998877');
+  expect(screen.getByLabelText('Telefon')).toHaveDisplayValue('0532 999 88 77');
+  expect(screen.queryByText('Bu numara geçerli görünmüyor.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
 });
 
 test('declining merge keeps the form', async () => {

@@ -14,6 +14,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 export default function Rooms() {
   const { t } = useTranslation();
@@ -86,8 +87,8 @@ export default function Rooms() {
           {g.rooms.map((r) => (
             <ListRow
               key={r.id}
-              title={r.name}
-              subtitle={t('settings.bedsLine', { n: r.beds })}
+              title={roomLabel(r.name)}
+              subtitle={bedsLabel(r.beds)}
               onPress={() => router.push({ pathname: '/settings/room/[rid]', params: { rid: r.id } })}
             />
           ))}

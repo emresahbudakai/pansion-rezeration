@@ -7,6 +7,8 @@ import { Text } from 'react-native';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useStructure } from '@/settings/useStructure';
+import { GroupChips } from '@/setup/GroupChips';
+import { availablePresets, GROUP_PRESETS, groupNameTaken, normalizeGroupName } from '@/setup/groupNames';
 import { structureQueryKey } from '@/setup/structure';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
@@ -35,22 +37,37 @@ export default function GroupSettings() {
       </Screen>
     );
   }
-  return <GroupForm gid={gid} initialName={group.name} pensionId={structure.pensionId} />;
+  const otherNames = (structure.data?.groups ?? []).filter((g) => g.id !== gid).map((g) => g.name);
+  return <GroupForm gid={gid} initialName={group.name} otherNames={otherNames} pensionId={structure.pensionId} />;
 }
 
-function GroupForm({ gid, initialName, pensionId }: { gid: string; initialName: string; pensionId: string }) {
+function GroupForm({
+  gid,
+  initialName,
+  otherNames,
+  pensionId,
+}: {
+  gid: string;
+  initialName: string;
+  otherNames: string[];
+  pensionId: string;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [name, setName] = useState(initialName);
-  const trimmed = name.trim();
+  const initialPreset = GROUP_PRESETS.includes(normalizeGroupName(initialName)) ? normalizeGroupName(initialName) : null;
+  const [preset, setPreset] = useState(initialPreset);
+  const [otherOpen, setOtherOpen] = useState(initialPreset === null);
+  const [otherName, setOtherName] = useState(initialPreset === null ? initialName : '');
+  const name = otherOpen ? normalizeGroupName(otherName) : (preset ?? '');
+  const taken = groupNameTaken(name, otherNames);
 
   const save = useMutation({
     mutationFn: async () =>
       unwrap(
         await api.PATCH('/api/pensions/{pid}/groups/{gid}', {
           params: { path: { pid: pensionId, gid } },
-          body: { name: trimmed },
+          body: { name },
         }),
       ),
     onSuccess: async () => {
@@ -61,11 +78,36 @@ function GroupForm({ gid, initialName, pensionId }: { gid: string; initialName: 
 
   return (
     <Screen scroll>
-      <TextField label={t('settings.groupName')} value={name} onChangeText={setName} maxLength={100} />
+      <GroupChips
+        presets={availablePresets(otherNames)}
+        selected={preset}
+        otherSelected={otherOpen}
+        onPreset={(p) => {
+          save.reset();
+          setPreset(p);
+          setOtherOpen(false);
+        }}
+        onOther={() => {
+          save.reset();
+          setOtherOpen(true);
+        }}
+      />
+      {otherOpen ? (
+        <TextField
+          label={t('settings.groupName')}
+          value={otherName}
+          onChangeText={(v) => {
+            save.reset();
+            setOtherName(v);
+          }}
+          maxLength={100}
+          error={taken ? t('setup.groupTaken') : undefined}
+        />
+      ) : null}
       {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
       <Button
         title={t('common.save')}
-        disabled={trimmed === '' || trimmed === initialName}
+        disabled={name === '' || name === initialName || taken}
         loading={save.isPending}
         onPress={() => save.mutate()}
       />

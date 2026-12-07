@@ -33,23 +33,23 @@ class NotificationTextsTest {
     void morningLines() {
         var text = texts.morning("Çamlık",
                 List.of(new StayLine("103", "Mustafa Uçar", 3, false), new StayLine("105", "Ali K.", 2, true)));
-        assertEquals("103 Mustafa Uçar, 3 kişi; 105 Ali K., 2 kişi", text.body());
+        assertEquals("Oda 103 Mustafa Uçar, 3 kişi; Oda 105 Ali K., 2 kişi", text.body());
     }
 
     @Test
     void eveningRooms() {
         var text = texts.evening("Çamlık", rooms("101", "105"));
         assertEquals("Çamlık: Yarın çıkacaklar", text.title());
-        assertEquals("101, 105", text.body());
+        assertEquals("Oda 101, Oda 105", text.body());
     }
 
     @Test
     void unpaidJoinsWithVe() {
-        assertEquals("Yarın çıkacak 102 numaralı odalardan ödeme alınmadı.",
+        assertEquals("Yarın çıkacak Oda 102 için ödeme alınmadı.",
                 texts.unpaid("Çamlık", rooms("102")).body());
-        assertEquals("Yarın çıkacak 102 ve 105 numaralı odalardan ödeme alınmadı.",
+        assertEquals("Yarın çıkacak Oda 102 ve Oda 105 için ödeme alınmadı.",
                 texts.unpaid("Çamlık", rooms("102", "105")).body());
-        assertEquals("Yarın çıkacak 101, 102 ve 105 numaralı odalardan ödeme alınmadı.",
+        assertEquals("Yarın çıkacak Oda 101, Oda 102 ve Oda 105 için ödeme alınmadı.",
                 texts.unpaid("Çamlık", rooms("101", "102", "105")).body());
         assertEquals("Çamlık: Ücret alınmadı", texts.unpaid("Çamlık", rooms("102")).title());
     }
@@ -57,15 +57,15 @@ class NotificationTextsTest {
     @Test
     void longListTruncated() {
         List<StayLine> eight = IntStream.rangeClosed(101, 108).mapToObj(i -> line(String.valueOf(i))).toList();
-        assertEquals("101, 102, 103, 104, 105 ve 3 oda daha", texts.evening("Çamlık", eight).body());
-        assertEquals("101 Guest, 2 kişi; 102 Guest, 2 kişi; 103 Guest, 2 kişi; 104 Guest, 2 kişi; "
-                + "105 Guest, 2 kişi ve 3 oda daha", texts.morning("Çamlık", eight).body());
+        assertEquals("Oda 101, Oda 102, Oda 103, Oda 104, Oda 105 ve 3 oda daha", texts.evening("Çamlık", eight).body());
+        assertEquals("Oda 101 Guest, 2 kişi; Oda 102 Guest, 2 kişi; Oda 103 Guest, 2 kişi; Oda 104 Guest, 2 kişi; "
+                + "Oda 105 Guest, 2 kişi ve 3 oda daha", texts.morning("Çamlık", eight).body());
     }
 
     @Test
     void unpaidListsAllRooms() {
         List<StayLine> eight = IntStream.rangeClosed(101, 108).mapToObj(i -> line(String.valueOf(i))).toList();
-        assertEquals("Yarın çıkacak 101, 102, 103, 104, 105, 106, 107 ve 108 numaralı odalardan ödeme alınmadı.",
+        assertEquals("Yarın çıkacak Oda 101, Oda 102, Oda 103, Oda 104, Oda 105, Oda 106, Oda 107 ve Oda 108 için ödeme alınmadı.",
                 texts.unpaid("Çamlık", eight).body());
     }
 
@@ -73,8 +73,8 @@ class NotificationTextsTest {
     void optionBody() {
         var text = texts.option("Çamlık", List.of("103", "104"), "Mustafa Uçar");
         assertEquals("Çamlık: Opsiyon doldu", text.title());
-        assertEquals("103, 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?", text.body());
-        assertEquals("103 opsiyonu doldu: Mustafa Uçar. Son durum ne?",
+        assertEquals("Oda 103, Oda 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?", text.body());
+        assertEquals("Oda 103 opsiyonu doldu: Mustafa Uçar. Son durum ne?",
                 texts.option("Çamlık", List.of("103"), "Mustafa Uçar").body());
     }
 

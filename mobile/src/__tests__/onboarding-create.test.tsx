@@ -22,9 +22,12 @@ beforeEach(() => {
   mockSession.selectPension.mockResolvedValue(undefined);
 });
 
-test('create sends name, country and timezone, then goes to setup', async () => {
+test('no country choice; create always sends TR and Europe/Istanbul, then goes to setup', async () => {
   mockPost.mockResolvedValue({ data: { id: 'p-1', name: 'Çamlık' }, response: { ok: true, status: 201 } });
   await render(<Create />);
+  expect(screen.queryByText('Ülke')).toBeNull();
+  expect(screen.queryByText('Türkiye')).toBeNull();
+  expect(screen.queryByText('Almanya')).toBeNull();
 
   await fireEvent.changeText(screen.getByLabelText('Pansiyon adı'), 'Çamlık');
   await fireEvent.press(screen.getByRole('button', { name: 'Pansiyonu oluştur' }));

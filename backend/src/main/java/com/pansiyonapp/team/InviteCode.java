@@ -57,6 +57,10 @@ public class InviteCode {
         this.usedAt = at;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
     public UUID getPensionId() {
         return pensionId;
     }

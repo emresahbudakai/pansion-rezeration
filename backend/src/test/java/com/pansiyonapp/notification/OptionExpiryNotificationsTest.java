@@ -76,7 +76,7 @@ class OptionExpiryNotificationsTest extends ApiTestBase {
         PushMessage m = sent().get(0);
         assertEquals(deviceToken, m.to());
         assertEquals("P: Opsiyon doldu", m.title());
-        assertEquals("103 opsiyonu doldu: Mustafa Uçar. Son durum ne?", m.body());
+        assertEquals("Oda 103 opsiyonu doldu: Mustafa Uçar. Son durum ne?", m.body());
         assertEquals("OPTION_EXPIRED", m.data().get("type"));
         assertEquals(s.pensionId().toString(), m.data().get("pensionId"));
         assertEquals(stay.toString(), m.data().get("stayId"));
@@ -135,7 +135,7 @@ class OptionExpiryNotificationsTest extends ApiTestBase {
         option(booking, "104", expiry);
         tickAt(expiry);
         assertEquals(1, sent().size());
-        assertEquals("103, 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?", sent().get(0).body());
+        assertEquals("Oda 103, Oda 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?", sent().get(0).body());
     }
 
     @Test
@@ -144,7 +144,7 @@ class OptionExpiryNotificationsTest extends ApiTestBase {
         step.run(clock.instant());
         step.run(clock.instant());
         assertEquals(1, sent().size());
-        assertEquals("103 opsiyonu doldu: Mustafa Uçar. Son durum ne?", sent().get(0).body());
+        assertEquals("Oda 103 opsiyonu doldu: Mustafa Uçar. Son durum ne?", sent().get(0).body());
     }
 
     @Test

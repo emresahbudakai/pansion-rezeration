@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
 
+import { roomLabel } from '@/stays/roomLabel';
+
 import type { components } from './schema';
 
 export type Problem = components['schemas']['Problem'];
@@ -53,7 +55,7 @@ export function unwrap<T>(r: { data?: T; error?: unknown; response: Response }):
 
 export function errorMessage(e: unknown, t: TFunction): string {
   if (e instanceof ApiError) {
-    const names = (e.problem?.names ?? []).join(', ');
+    const names = (e.problem?.names ?? []).map(roomLabel).join(', ');
     const message = t(`errors.${e.code}`, { names, defaultValue: '' });
     if (message) return message;
   }

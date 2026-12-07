@@ -386,6 +386,56 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/check-in" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "checkInStays",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInManyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StayDto"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/rooms" : {
       "post" : {
         "tags" : [ "Rooms" ],
@@ -524,6 +574,44 @@
       }
     },
     "/api/pensions/{pid}/invites" : {
+      "get" : {
+        "tags" : [ "Team" ],
+        "operationId" : "listInvites",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/InviteDto"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [ "Team" ],
         "operationId" : "createInvite",
@@ -833,6 +921,34 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/devices/test" : {
+      "post" : {
+        "tags" : [ "Devices" ],
+        "operationId" : "sendTestPush",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestPushResponse"
+                }
+              }
+            }
           },
           "default" : {
             "description" : "Error",
@@ -1870,6 +1986,43 @@
           }
         }
       }
+    },
+    "/api/pensions/{pid}/invites/{code}" : {
+      "delete" : {
+        "tags" : [ "Team" ],
+        "operationId" : "revokeInvite",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -2040,6 +2193,21 @@
         "required" : [ "cancelledStayIds" ]
       },
       "RestoreRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stayIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 30,
+            "minItems" : 1
+          }
+        },
+        "required" : [ "stayIds" ]
+      },
+      "CheckInManyRequest" : {
         "type" : "object",
         "properties" : {
           "stayIds" : {
@@ -2372,6 +2540,23 @@
           }
         },
         "required" : [ "expoToken" ]
+      },
+      "TestPushResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "error" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "failed", "sent" ]
       },
       "AcceptRequest" : {
         "type" : "object",

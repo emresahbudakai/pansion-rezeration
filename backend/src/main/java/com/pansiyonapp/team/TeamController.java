@@ -40,6 +40,19 @@ public class TeamController {
         return service.createInvite(pid, request.role());
     }
 
+    @Operation(operationId = "listInvites")
+    @GetMapping("/api/pensions/{pid}/invites")
+    List<InviteDto> listInvites(@PathVariable UUID pid) {
+        return service.listInvites(pid);
+    }
+
+    @Operation(operationId = "revokeInvite")
+    @DeleteMapping("/api/pensions/{pid}/invites/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void revokeInvite(@PathVariable UUID pid, @PathVariable String code) {
+        service.revokeInvite(pid, code);
+    }
+
     @Operation(operationId = "acceptInvite")
     @PostMapping("/api/invites/accept")
     JoinedDto accept(@Valid @RequestBody AcceptRequest request) {

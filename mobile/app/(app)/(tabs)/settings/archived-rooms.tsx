@@ -13,6 +13,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 const archivedRoomsKey = (pensionId: string) => ['archived-rooms', pensionId] as const;
 
@@ -83,11 +84,11 @@ export default function ArchivedRooms() {
       {rooms.data.map((r) => (
         <ListRow
           key={r.id}
-          title={r.name}
-          subtitle={t('settings.archivedRoomLine', { beds: r.beds, date: dayMonthYear(dayIn(r.archivedAt, timeZone)) })}
+          title={roomLabel(r.name)}
+          subtitle={t('settings.archivedRoomLine', { beds: bedsLabel(r.beds), date: dayMonthYear(dayIn(r.archivedAt, timeZone)) })}
           right={
             <Button
-              title={t('settings.unarchiveNamed', { name: r.name })}
+              title={t('settings.unarchiveNamed', { name: roomLabel(r.name) })}
               variant="secondary"
               disabled={unarchive.isPending}
               onPress={() => unarchive.mutate(r.id)}

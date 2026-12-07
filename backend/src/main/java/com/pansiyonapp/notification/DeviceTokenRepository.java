@@ -1,6 +1,7 @@
 package com.pansiyonapp.notification;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,8 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, UUID> 
             """, nativeQuery = true)
     void upsert(@Param("userId") UUID userId, @Param("token") String token,
             @Param("platform") String platform, @Param("now") Instant now);
+
+    List<DeviceToken> findByUserId(UUID userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from DeviceToken d where d.expoToken = :token and d.userId = :userId")

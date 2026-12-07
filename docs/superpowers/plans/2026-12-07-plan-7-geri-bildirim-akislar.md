@@ -334,3 +334,8 @@ Bu task alt ajana verilmez. Panel adımlarını kullanıcı yapar.
 ## Plan 8'e kalanlar (tasarım, bu planda yapılmaz)
 
 [M1, M5] baştan görsel tasarım (önce taslak, kullanıcı onayı), [M4.2] tabloda 5 gün ve iki satırlı gün başlığı, [M10] sekme simgeleri, [M10.1] sabit sol sütun ve tam şerit kat başlığı, [M11] kutularda misafir adının ilk harfleri ve dokununca önizleme, [M15] durum renkleri ve renk açıklaması.
+
+## Uygulama notları
+
+- **Task 12, gezinme yapısı:** Expo Router paylaşılan rotaları, dizi sözdizimiyle seçildi (yeniden dışa aktarma değil). `app/(app)/(tabs)/(occupancy,today,guests)/` altında tek bir `_layout.tsx` (Stack) ile `stays/[sid]/index.tsx` ve `guests/[gid].tsx` var. Expo Router bunları her sekme grubu için ayrı ayrı oluşturur, sekme kökleri `(occupancy)/occupancy.tsx`, `(today)/today.tsx`, `(guests)/guests.tsx`. Ayarlar sekmesi `(tabs)/settings/` altında kendi Stack'i ile. Neden: SDK 58 dokümanında anlatılan yol bu, dosyalar tek kopya kalıyor, URL'ler değişmedi (`/occupancy`, `/stays/S`, `/settings/team`...). Uygulama içinden açılan detay, bulunulan sekmede açılır. Sekmesi olmayan bağlantı (bildirim) sekmeyi yolda belirtir: `/(today)/stays/S`. Formlar (`stays/new`, `stays/[sid]/edit`, `settings/room/new`) `(app)` Stack'inde `fullScreenModal` olarak sekmelerin üstünde açılır.
+- **Task 12, bildirim ve açık form:** Bir form açıkken bildirime dokunulursa form sormadan kapanır ve bildirimin ekranı açılır (bilinçli karar). Bugün bildirimleri (sabah, akşam, ücret) yeni bir Bugün ekranı eklemez: Bugün sekmesi ilk ekranına döner ve o ekran bölümü değiştirir.

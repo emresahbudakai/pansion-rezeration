@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import '@/i18n';
 
-import StayDetail from '../../app/(app)/stays/[sid]/index';
+import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
 import EditStay from '../../app/(app)/stays/[sid]/edit';
 
 const mockPush = jest.fn();
@@ -20,6 +21,8 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: mockBack }),
   useLocalSearchParams: () => ({ sid: 'S1' }),
+  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/client', () => ({
@@ -89,6 +92,11 @@ function wrap(node: React.ReactNode) {
 
 const patches = (path: string) => mockPatch.mock.calls.filter((c) => c[0] === path);
 const stayGets = () => mockGet.mock.calls.filter((c) => c[0] === STAY_PATH);
+/** Checkout is picked through the "Tarih seç" link, which shows the date field. */
+async function pickCheckOut() {
+  if (!screen.queryByRole('button', { name: 'Çıkış' })) await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+}
 
 async function renderEdit() {
   await render(wrap(<EditStay />));
@@ -150,7 +158,7 @@ test('edit button opens the edit screen', async () => {
 
 test('room change sends roomId', async () => {
   await renderEdit();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 yatak)' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
@@ -192,7 +200,7 @@ test('no change sends nothing and goes back', async () => {
 test('stay first, then guest', async () => {
   mockPicked = { 'Çıkış': '2026-12-10' };
   await renderEdit();
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   await fireEvent.changeText(screen.getByLabelText('Not'), 'Konyalı');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
@@ -213,12 +221,12 @@ test('conflict keeps edits and shows free rooms', async () => {
   ];
   mockPicked = { 'Çıkış': '2026-12-10' };
   await renderEdit();
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali Veli Kaya');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   expect(await screen.findByText(/Fatma Y\. için dolu/)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: 102.')).toBeOnTheScreen();
+  expect(screen.getByText('Boş odalar: Oda 102.')).toBeOnTheScreen();
   expect(screen.getByText('Çıkış=2026-12-10')).toBeOnTheScreen();
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli Kaya');
   // The guest is not written when the stay was refused.
@@ -237,7 +245,7 @@ test('staleEditShowsChangedMessage', async () => {
   mockPicked = { 'Çıkış': '2026-12-10' };
   await renderEdit();
   expect(stayGets()).toHaveLength(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   expect(
@@ -264,14 +272,14 @@ test('option held offers override, and editing drops the stale override', async 
   patchResults[STAY_PATH] = [held, held];
   mockPicked = { 'Çıkış': '2026-12-10' };
   await renderEdit();
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
   expect(screen.getByText(/Mustafa Uçar/)).toBeOnTheScreen();
 
   // The owner edits the stay: the notice and its override no longer apply.
   mockPicked = { 'Çıkış': '2026-12-11' };
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   expect(screen.queryByRole('button', { name: 'Yine de kaydet' })).toBeNull();
   expect(screen.queryByText(/Mustafa Uçar/)).toBeNull();
 
@@ -306,7 +314,7 @@ test('stay saved but guest refused says so and keeps the form', async () => {
   patchResults[GUEST_PATH] = [() => conflict({ code: 'PHONE_TAKEN', otherGuestId: 'G9', otherGuestName: 'Fatma Yılmaz' })];
   mockPicked = { 'Çıkış': '2026-12-10' };
   await renderEdit();
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
+  await pickCheckOut();
   await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
@@ -330,4 +338,38 @@ test('deposit is edited only when tracking is on', async () => {
 test('deposit fields are hidden when tracking is off', async () => {
   await renderEdit();
   expect(screen.queryByRole('checkbox', { name: 'Kapora alındı mı?' })).toBeNull();
+});
+
+test('a wrong phone is flagged while typing, before saving', async () => {
+  await renderEdit();
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '1234567890');
+  expect(screen.getByText('Bu numara geçerli görünmüyor.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  expect(mockPatch).not.toHaveBeenCalled();
+});
+
+test('nights chips and the guest stepper edit the stay', async () => {
+  await renderEdit();
+  // 101 has 3 beds: up to 5 guests.
+  const guests = screen.getByLabelText('Kişi sayısı');
+  for (let i = 0; i < 4; i++) await fireEvent.press(within(guests).getByRole('button', { name: 'Artır' }));
+  expect(guests).toHaveAccessibilityValue({ text: '5 kişi' });
+  await fireEvent.press(screen.getByRole('button', { name: '5' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(patches(STAY_PATH)[0][1].body).toEqual({ checkOut: '2026-12-11', guestCount: 5, overrideOptions: false });
+});
+
+test('Vazgeç closes an untouched edit, and asks first once a field changed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await renderEdit();
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

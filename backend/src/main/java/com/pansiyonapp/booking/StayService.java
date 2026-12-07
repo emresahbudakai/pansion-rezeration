@@ -85,7 +85,29 @@ public class StayService {
     @Transactional
     public StayDto checkIn(UUID pensionId, UUID stayId) {
         Membership m = access.require(pensionId, Role.EDITOR);
-        Stay s = load(pensionId, stayId);
+        return applyCheckIn(pensionId, m, load(pensionId, stayId));
+    }
+
+    /**
+     * Checks in several stays in one transaction, same rule and audit as {@link #checkIn}. All or nothing: one
+     * ineligible stay gives 409 INVALID_TRANSITION and the transaction rolls back. Duplicate ids count once; rows
+     * are locked in id order.
+     */
+    @Transactional
+    public List<StayDto> checkInMany(UUID pensionId, List<UUID> stayIds) {
+        Membership m = access.require(pensionId, Role.EDITOR);
+        List<UUID> ids = stayIds.stream().distinct().toList();
+        List<Stay> found = stays.lockAllById(ids);
+        if (found.size() != ids.size()) {
+            throw new ApiException(404, "NOT_FOUND");
+        }
+        for (Stay s : found) {
+            access.requireOwned(pensionId, s.getPensionId());
+        }
+        return found.stream().map(s -> applyCheckIn(pensionId, m, s)).toList();
+    }
+
+    private StayDto applyCheckIn(UUID pensionId, Membership m, Stay s) {
         if ((s.getStatus() != StayStatus.CONFIRMED && s.getStatus() != StayStatus.OPTION)
                 || s.getCheckIn().isAfter(pensionTime.today(pensionId))) {
             throw new ApiException(409, "INVALID_TRANSITION");

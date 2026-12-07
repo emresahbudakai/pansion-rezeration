@@ -8,6 +8,7 @@ import { shortName } from './conflicts';
 import { daysFrom, formatDay, formatRange } from './dates';
 import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { kindStyle, stayKind } from './visual';
+import { roomLabel } from './roomLabel';
 
 export type GridRoom = { id: string; name: string };
 export type GridGroup = { id: string; name: string; isDefault: boolean; rooms: GridRoom[] };
@@ -84,7 +85,7 @@ export function OccupancyGrid({
                 key={room.id}
                 style={[styles.row, { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
                 <View style={styles.nameCol}>
-                  <Text style={[styles.roomName, { color: colors.text }]}>{room.name}</Text>
+                  <Text style={[styles.roomName, { color: colors.text }]}>{roomLabel(room.name)}</Text>
                 </View>
                 <View style={[styles.cells, { minHeight: rowHeight }]}>
                   {columns.map((day, col) => {
@@ -100,7 +101,7 @@ export function OccupancyGrid({
                         importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
                         accessibilityRole={tappable ? 'button' : undefined}
                         accessibilityLabel={t(canEdit ? 'stays.emptyCellLabel' : 'stays.freeCellLabel', {
-                          room: room.name,
+                          room: roomLabel(room.name),
                           date: formatDay(day),
                         })}
                         onPress={() => onEmptyCellPress(room.id, day)}
@@ -116,7 +117,7 @@ export function OccupancyGrid({
                     <StayBar
                       key={bar.stayId}
                       bar={bar}
-                      roomName={room.name}
+                      roomName={roomLabel(room.name)}
                       days={days}
                       today={today}
                       now={now}

@@ -6,6 +6,7 @@ import {
   formatDay,
   formatRange,
   nightsBetween,
+  optionEndsAfterArrival,
   timeIn,
   todayIn,
   zonedDateTimeToIso,
@@ -31,10 +32,44 @@ test('daysFrom lists consecutive days', () => {
   expect(daysFrom('2026-12-30', 3)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
 });
 
-test('defaultOptionExpiry is tomorrow 18:00 pension time', () => {
-  expect(defaultOptionExpiry('Europe/Istanbul', new Date('2026-12-05T10:00:00Z'))).toBe('2026-12-06T15:00:00.000Z');
-  // 22:30Z is already the 6th in Istanbul, so "tomorrow" is the 7th
-  expect(defaultOptionExpiry('Europe/Istanbul', new Date('2026-12-05T22:30:00Z'))).toBe('2026-12-07T15:00:00.000Z');
+describe('defaultOptionExpiry (Europe/Istanbul, UTC+3)', () => {
+  const TZ = 'Europe/Istanbul';
+  const local = (day: string, time: string) => zonedDateTimeToIso(day, time, TZ);
+  const tenLocal = new Date('2026-12-07T07:00:00Z'); // 7 Dec 10:00 local
+
+  test('arrival after tomorrow: tomorrow 18:00', () => {
+    expect(defaultOptionExpiry(TZ, '2026-12-10', tenLocal)).toBe(local('2026-12-08', '18:00'));
+  });
+
+  test('arrival tomorrow: noon of the arrival day comes first', () => {
+    expect(defaultOptionExpiry(TZ, '2026-12-08', tenLocal)).toBe(local('2026-12-08', '12:00'));
+  });
+
+  test('arrival today in the morning: today 18:00', () => {
+    expect(defaultOptionExpiry(TZ, '2026-12-07', tenLocal)).toBe(local('2026-12-07', '18:00'));
+  });
+
+  test('arrival today in the evening: two hours from now, up to the next quarter', () => {
+    expect(defaultOptionExpiry(TZ, '2026-12-07', new Date('2026-12-07T16:10:00Z'))).toBe(local('2026-12-07', '21:15'));
+    // An exact quarter stays.
+    expect(defaultOptionExpiry(TZ, '2026-12-07', new Date('2026-12-07T16:15:00Z'))).toBe(local('2026-12-07', '21:15'));
+  });
+
+  test('arrival today at 17:00: today 18:00 is too close, so two hours from now', () => {
+    // 14:00Z is 17:00 local; 18:00 is not more than two hours away.
+    expect(defaultOptionExpiry(TZ, '2026-12-07', new Date('2026-12-07T14:00:00Z'))).toBe(local('2026-12-07', '19:00'));
+  });
+
+  test("just after local midnight: noon of today's arrival", () => {
+    // 21:30Z is already 8 Dec 00:30 in Istanbul.
+    expect(defaultOptionExpiry(TZ, '2026-12-08', new Date('2026-12-07T21:30:00Z'))).toBe(local('2026-12-08', '12:00'));
+  });
+});
+
+test('optionEndsAfterArrival compares the local day of the expiry', () => {
+  const TZ = 'Europe/Istanbul';
+  expect(optionEndsAfterArrival(zonedDateTimeToIso('2026-12-09', '10:00', TZ), '2026-12-08', TZ)).toBe(true);
+  expect(optionEndsAfterArrival(zonedDateTimeToIso('2026-12-08', '23:00', TZ), '2026-12-08', TZ)).toBe(false);
 });
 
 test('zonedDateTimeToIso handles DST zones', () => {

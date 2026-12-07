@@ -67,6 +67,7 @@ function utcNoon(day: string): Date {
 
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short', weekday: 'short' });
 const dayMonthLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+const dayLongWeekday = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
 const dayOnly = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric' });
 const dayMonthShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
@@ -78,6 +79,11 @@ export function formatDay(day: string): string {
 /** '6 Ara' */
 export function formatDayMonth(day: string, style: 'short' | 'long' = 'short'): string {
   return (style === 'long' ? dayMonthLong : dayMonthShort).format(utcNoon(day));
+}
+
+/** '2026-12-12' -> '12 Aralık Cumartesi' */
+export function formatDayLong(day: string): string {
+  return dayLongWeekday.format(utcNoon(day));
 }
 
 // Turkish locative suffix by month (vowel harmony + consonant assimilation): "6 Aralık'ta", "6 Kasım'da".
@@ -110,9 +116,33 @@ export function zonedDateTimeToIso(day: string, time: string, timeZone: string):
   return new Date(instant).toISOString();
 }
 
-/** Tomorrow 18:00 in the pension's zone, as UTC ISO. */
-export function defaultOptionExpiry(timeZone: string, now: Date = new Date()): string {
-  return zonedDateTimeToIso(addDays(todayIn(timeZone, now), 1), '18:00', timeZone);
+const MIN_OPTION_LEAD_MS = 2 * 3_600_000;
+const QUARTER_MS = 15 * 60_000;
+const MINUTE_MS = 60_000;
+
+/**
+ * Default end of an option, as UTC ISO, in the pension's zone: the earlier of tomorrow 18:00 and the arrival day
+ * 12:00. An end less than two hours away is no use, so then today 18:00, and failing that two hours from now
+ * rounded up to the next quarter hour.
+ */
+export function defaultOptionExpiry(timeZone: string, checkIn: string, now: Date = new Date()): string {
+  const today = todayIn(timeZone, now);
+  const earliest = now.getTime() + MIN_OPTION_LEAD_MS;
+  const tomorrowEvening = zonedDateTimeToIso(addDays(today, 1), '18:00', timeZone);
+  const arrivalNoon = zonedDateTimeToIso(checkIn, '12:00', timeZone);
+  const candidates = [
+    Date.parse(tomorrowEvening) < Date.parse(arrivalNoon) ? tomorrowEvening : arrivalNoon,
+    zonedDateTimeToIso(today, '18:00', timeZone),
+  ];
+  const fit = candidates.find((iso) => Date.parse(iso) > earliest);
+  if (fit) return fit;
+  const wholeMinute = Math.floor(earliest / MINUTE_MS) * MINUTE_MS;
+  return new Date(Math.ceil(wholeMinute / QUARTER_MS) * QUARTER_MS).toISOString();
+}
+
+/** The option ends on a later local day than the guest arrives. */
+export function optionEndsAfterArrival(optionIso: string, checkIn: string, timeZone: string): boolean {
+  return dayIn(optionIso, timeZone) > checkIn;
 }
 
 /** 'HH:mm' of an instant in the zone. */

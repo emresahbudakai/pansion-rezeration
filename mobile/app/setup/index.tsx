@@ -7,28 +7,36 @@ import { BackHandler, Text } from 'react-native';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
-import { BedChooser } from '@/setup/BedChooser';
+import { GroupChips } from '@/setup/GroupChips';
+import { availablePresets, groupNameTaken } from '@/setup/groupNames';
 import { RoomTiles } from '@/setup/RoomTiles';
 import {
+  bedsOf,
+  DEFAULT_BEDS,
+  ERR_GROUP_TAKEN,
   ERR_RANGE_CLASH,
   ERR_RANGE_INVALID,
-  ERR_RANGE_TOO_LARGE,
   initialSetupState,
+  MAX_BEDS,
+  MAX_ROOMS_PER_RANGE,
   rangeClashes,
   rangeNames,
   setupReducer,
   toCreateGroupRequest,
 } from '@/setup/setupMachine';
 import { fetchStructure, structureQueryKey } from '@/setup/structure';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 
 /**
- * Guided setup (spec 5.2). `mode=addGroup` (from settings) behaves the same but finishing goes back
- * to the previous screen instead of the occupancy screen.
+ * Guided setup: group name → first room number and room count → beds per room. `mode=addGroup`
+ * (from settings) behaves the same but finishing goes back to the previous screen instead of the
+ * occupancy screen.
  */
 export default function Setup() {
   const { t } = useTranslation();
@@ -41,7 +49,7 @@ export default function Setup() {
 
   const [s, dispatch] = useReducer(setupReducer, undefined, () => initialSetupState());
   const [roomName, setRoomName] = useState('');
-  const [roomBeds, setRoomBeds] = useState<number | null>(null);
+  const [roomBeds, setRoomBeds] = useState(DEFAULT_BEDS);
 
   const structure = useQuery({
     queryKey: structureQueryKey(pensionId),
@@ -50,12 +58,19 @@ export default function Setup() {
   });
   useEffect(() => {
     if (structure.data) {
-      dispatch({ type: 'loadExisting', names: structure.data.groups.flatMap((g) => g.rooms.map((r) => r.name)) });
+      dispatch({
+        type: 'loadExisting',
+        names: structure.data.groups.flatMap((g) => g.rooms.map((r) => r.name)),
+        groups: structure.data.groups.map((g) => g.name),
+      });
     }
   }, [structure.data]);
 
-  const afterSave = (names: string[]) => {
-    dispatch({ type: 'saved', names });
+  const names = rangeNames(s.firstNumber, s.roomCount);
+  const tileNames = Array.isArray(names) ? names : [];
+
+  const afterSave = (saved: string[], group?: string) => {
+    dispatch({ type: 'saved', names: saved, group });
     // Fire and forget: a failed refresh must not turn a saved group into a retryable one.
     void queryClient.invalidateQueries({ queryKey: structureQueryKey(pensionId) });
   };
@@ -69,7 +84,7 @@ export default function Setup() {
           body: toCreateGroupRequest(s),
         }),
       ),
-    onSuccess: () => afterSave(rangeNames(s.rangeStart, s.rangeEnd) as string[]),
+    onSuccess: () => afterSave(tileNames, s.groupName),
     onError,
   });
   const saveRoom = useMutation({
@@ -77,13 +92,13 @@ export default function Setup() {
       unwrap(
         await api.POST('/api/pensions/{pid}/rooms', {
           params: { path: { pid: pensionId } },
-          body: { name: roomName.trim(), beds: roomBeds ?? 1 },
+          body: { name: roomName.trim(), beds: roomBeds },
         }),
       ),
     onSuccess: () => {
       afterSave([roomName.trim()]);
       setRoomName('');
-      setRoomBeds(null);
+      setRoomBeds(DEFAULT_BEDS);
     },
     onError,
   });
@@ -110,153 +125,129 @@ export default function Setup() {
     else router.replace('/occupancy');
   };
 
-  const names = rangeNames(s.rangeStart, s.rangeEnd);
-  const tileNames = Array.isArray(names) ? names : [];
   const clashes = rangeClashes(tileNames, s.existingNames);
-  const rangeTyped = s.rangeStart !== '' && s.rangeEnd !== '';
+  const clashText = t('setup.rangeClash', { names: clashes.map(roomLabel).join(', ') });
   const roomClash = rangeClashes([roomName.trim()], s.existingNames).length > 0;
 
-  const heading = (key: string, params: { beds?: number | null } = {}) => (
+  const heading = (text: string) => (
     <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
-      {t(key, params)}
+      {text}
     </Text>
   );
   const back = <Button title={t('setup.back')} variant="secondary" onPress={() => dispatch({ type: 'back' })} />;
+  const structureError = structure.isError ? (
+    <>
+      <ErrorText message={errorMessage(structure.error, t)} />
+      <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+    </>
+  ) : null;
 
-  const rangeError = () => {
+  const stepError = () => {
     if (s.error === ERR_RANGE_INVALID) return t('setup.rangeInvalid');
-    if (s.error === ERR_RANGE_TOO_LARGE) return t('setup.rangeTooLarge');
-    if (s.error === ERR_RANGE_CLASH) return t('setup.rangeClash', { names: clashes.join(', ') });
+    if (s.error === ERR_RANGE_CLASH) return clashText;
+    if (s.error === ERR_GROUP_TAKEN) return t('setup.groupTaken');
     return s.error;
   };
-  const errorText = s.error ? <ErrorText message={rangeError() ?? ''} /> : null;
+  const errorText = s.error ? <ErrorText message={stepError() ?? ''} /> : null;
 
   switch (s.step) {
-    case 'range': {
-      let inlineError: string | null = null;
-      if (rangeTyped && names === 'invalid') inlineError = t('setup.rangeInvalid');
-      if (names === 'tooLarge') inlineError = t('setup.rangeTooLarge');
-      if (clashes.length > 0) inlineError = t('setup.rangeClash', { names: clashes.join(', ') });
+    case 'group': {
+      const otherTaken = groupNameTaken(s.otherName, s.existingGroups);
       return (
         <Screen scroll>
-          <TextField
-            label={t('setup.groupName')}
-            placeholder={t('setup.groupNameHint')}
-            value={s.groupName}
-            onChangeText={(name) => dispatch({ type: 'setGroupName', name })}
-            maxLength={100}
+          {heading(t('setup.groupQuestion'))}
+          <GroupChips
+            presets={availablePresets(s.existingGroups)}
+            selected={s.groupName}
+            otherSelected={s.otherOpen}
+            // Without the existing names neither taken presets nor clashing rooms can be checked.
+            disabled={!structure.isSuccess}
+            onPreset={(name) => dispatch({ type: 'choosePreset', name })}
+            onOther={() => dispatch({ type: 'chooseOther' })}
           />
-          <Text style={{ color: colors.textMuted }}>{t('setup.rangeHelp')}</Text>
+          {s.otherOpen ? (
+            <>
+              <TextField
+                label={t('setup.groupName')}
+                placeholder={t('setup.groupNameHint')}
+                value={s.otherName}
+                onChangeText={(name) => dispatch({ type: 'setOtherName', name })}
+                maxLength={100}
+                error={otherTaken ? t('setup.groupTaken') : undefined}
+              />
+              <Button
+                title={t('setup.next')}
+                disabled={s.otherName.trim() === '' || otherTaken}
+                onPress={() => dispatch({ type: 'confirmOther' })}
+              />
+            </>
+          ) : null}
+          {otherTaken ? null : errorText}
+          {structureError}
+          <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
+        </Screen>
+      );
+    }
+    case 'range': {
+      let inlineError: string | null = null;
+      if (s.firstNumber !== '' && names === 'invalid') inlineError = t('setup.rangeInvalid');
+      if (clashes.length > 0) inlineError = clashText;
+      return (
+        <Screen scroll>
+          {heading(s.groupName)}
           <TextField
             label={t('setup.rangeStart')}
-            value={s.rangeStart}
+            value={s.firstNumber}
             keyboardType="number-pad"
-            onChangeText={(start) => dispatch({ type: 'setRange', start, end: s.rangeEnd })}
+            maxLength={9}
+            onChangeText={(value) => dispatch({ type: 'setFirstNumber', value })}
           />
-          <TextField
-            label={t('setup.rangeEnd')}
-            value={s.rangeEnd}
-            keyboardType="number-pad"
-            onChangeText={(end) => dispatch({ type: 'setRange', start: s.rangeStart, end })}
+          <Text style={{ color: colors.textMuted }}>{t('setup.roomCount')}</Text>
+          <Stepper
+            value={s.roomCount}
+            min={1}
+            max={MAX_ROOMS_PER_RANGE}
+            onChange={(count) => dispatch({ type: 'setRoomCount', count })}
+            label={t('setup.roomCount')}
           />
           {tileNames.length > 0 ? (
-            <>
-              <Text style={{ color: colors.textMuted }}>{t('setup.roomsCount', { n: tileNames.length })}</Text>
-              <RoomTiles names={tileNames} clashes={clashes} />
-            </>
+            <Text style={{ color: colors.text, fontSize: 16 }}>
+              {tileNames.length === 1
+                ? tileNames[0]
+                : t('setup.rangePreview', { first: tileNames[0], last: tileNames[tileNames.length - 1] })}
+            </Text>
           ) : null}
-          {inlineError ? <ErrorText message={inlineError} /> : null}
-          {structure.isError ? (
-            <>
-              <ErrorText message={errorMessage(structure.error, t)} />
-              <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
-            </>
-          ) : null}
+          {inlineError ? <ErrorText message={inlineError} /> : errorText}
+          {structureError}
           <Button
             title={t('setup.next')}
             // Without the existing room names the clash check cannot run.
             disabled={!structure.isSuccess || tileNames.length === 0 || clashes.length > 0}
             onPress={() => dispatch({ type: 'confirmRange' })}
           />
-          <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
+          {back}
         </Screen>
       );
     }
-    case 'mostBeds':
+    case 'beds':
       return (
         <Screen scroll>
-          {heading('setup.mostBedsQuestion')}
-          <BedChooser onChoose={(beds) => dispatch({ type: 'chooseMostBeds', beds })} />
-          {back}
-        </Screen>
-      );
-    case 'allSame':
-      return (
-        <Screen scroll>
-          {heading('setup.allSameQuestion', { beds: s.mostBeds })}
-          <Button title={t('setup.yes')} onPress={() => dispatch({ type: 'answerAllSame', yes: true })} />
-          <Button
-            title={t('setup.noDifferent')}
-            variant="secondary"
-            onPress={() => dispatch({ type: 'answerAllSame', yes: false })}
-          />
-          {back}
-        </Screen>
-      );
-    case 'otherBeds':
-      return (
-        <Screen scroll>
-          {heading('setup.otherBedsQuestion')}
-          <BedChooser exclude={s.mostBeds} onChoose={(beds) => dispatch({ type: 'chooseOtherBeds', beds })} />
-          {back}
-        </Screen>
-      );
-    case 'pickRooms':
-      return (
-        <Screen scroll>
-          {heading('setup.pickRoomsQuestion', { beds: s.currentOtherBeds })}
+          {heading(t('setup.bedsQuestion'))}
+          <Text style={{ color: colors.textMuted }}>{t('setup.bedsHelp', { beds: bedsLabel(DEFAULT_BEDS) })}</Text>
           <RoomTiles
             names={tileNames}
-            selected={tileNames.filter((n) => s.overrides[n] === s.currentOtherBeds)}
-            locked={tileNames.filter((n) => s.overrides[n] !== undefined && s.overrides[n] !== s.currentOtherBeds)}
-            beds={s.overrides}
-            onToggle={(name) => dispatch({ type: 'toggleRoom', name })}
+            beds={Object.fromEntries(tileNames.map((n) => [n, bedsOf(s, n)]))}
+            onBedsChange={(name, beds) => dispatch({ type: 'setBeds', name, beds })}
           />
-          <Button title={t('setup.confirmBeds')} onPress={() => dispatch({ type: 'finishPicking' })} />
-          {back}
-        </Screen>
-      );
-    case 'moreBeds':
-      return (
-        <Screen scroll>
-          {heading('setup.moreBedsQuestion')}
-          <Button title={t('setup.yes')} onPress={() => dispatch({ type: 'answerMoreBeds', yes: true })} />
-          <Button title={t('setup.no')} variant="secondary" onPress={() => dispatch({ type: 'answerMoreBeds', yes: false })} />
-          {back}
-        </Screen>
-      );
-    case 'review': {
-      const bedsByRoom = Object.fromEntries(tileNames.map((n) => [n, s.overrides[n] ?? s.mostBeds ?? 1]));
-      return (
-        <Screen scroll>
-          {heading('setup.reviewTitle')}
-          <Text style={{ color: colors.text, fontSize: 16 }}>
-            {s.groupName.trim() ? t('setup.reviewGroup', { name: s.groupName.trim() }) : t('setup.reviewDefaultGroup')}
-          </Text>
-          <Text style={{ color: colors.textMuted }}>
-            {t('setup.reviewRooms', { n: tileNames.length, beds: s.mostBeds })}
-          </Text>
-          <RoomTiles names={tileNames} beds={bedsByRoom} />
           {errorText}
           <Button title={t('setup.saveGroup')} loading={saveGroup.isPending} onPress={() => saveGroup.mutate()} />
           {saveGroup.isPending ? null : back}
         </Screen>
       );
-    }
     case 'next':
       return (
         <Screen scroll>
-          {heading('setup.saved')}
+          {heading(t('setup.saved'))}
           <Button title={t('setup.addAnotherGroup')} onPress={() => dispatch({ type: 'addAnotherGroup' })} />
           <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
           <Button title={t('setup.finish')} variant="secondary" onPress={finish} />
@@ -277,18 +268,21 @@ export default function Setup() {
             error={roomClash ? t('setup.singleRoomClash') : undefined}
           />
           <Text style={{ color: colors.textMuted }}>{t('setup.singleRoomBeds')}</Text>
-          <BedChooser
-            selected={roomBeds}
-            onOpenMany={() => setRoomBeds(null)}
-            onChoose={(beds) => {
+          <Stepper
+            value={roomBeds}
+            min={1}
+            max={MAX_BEDS}
+            onChange={(beds) => {
               setRoomBeds(beds);
               dispatch({ type: 'clearError' });
             }}
+            label={t('setup.singleRoomBeds')}
+            format={bedsLabel}
           />
           {errorText}
           <Button
             title={t('setup.saveRoom')}
-            disabled={roomName.trim() === '' || roomBeds === null || roomClash}
+            disabled={roomName.trim() === '' || roomClash}
             loading={saveRoom.isPending}
             onPress={() => saveRoom.mutate()}
           />

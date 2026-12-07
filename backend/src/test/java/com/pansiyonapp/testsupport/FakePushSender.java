@@ -41,6 +41,11 @@ public class FakePushSender implements PushSender {
         return out;
     }
 
+    /** Every message sent so far, whatever its data. */
+    public List<PushMessage> all() {
+        return List.copyOf(sent);
+    }
+
     public void failFor(String token, String error) {
         failures.put(token, error);
     }
