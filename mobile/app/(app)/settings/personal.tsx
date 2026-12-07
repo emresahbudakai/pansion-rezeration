@@ -62,7 +62,7 @@ export default function Personal() {
     const r = testPush.data;
     if (!r) return null;
     if (r.failed > 0) return { text: t('personal.testPushFailed', { error: r.error ?? '' }), failed: true };
-    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : null;
+    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : { text: t('personal.testPushNoDevice'), failed: true };
   };
   const result = testPushResult();
 

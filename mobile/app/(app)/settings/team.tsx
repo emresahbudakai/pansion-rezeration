@@ -63,7 +63,7 @@ export default function Team() {
           params: { path: { pid: pensionId, code } },
         }),
       ),
-    onSuccess: refreshInvites,
+    onSettled: refreshInvites,
   });
   const confirmRevoke = (code: string) =>
     Alert.alert(t('team.revokeTitle'), t('team.revokeMessage', { code }), [
@@ -132,7 +132,12 @@ export default function Team() {
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Button title={t('team.revoke')} variant="danger" onPress={() => confirmRevoke(invite.code)} />
+                      <Button
+                        title={t('team.revoke')}
+                        variant="danger"
+                        loading={revoke.isPending && revoke.variables === invite.code}
+                        onPress={() => confirmRevoke(invite.code)}
+                      />
                     </View>
                   </View>
                 </View>

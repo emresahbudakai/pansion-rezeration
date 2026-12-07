@@ -147,3 +147,21 @@ test('remove member asks confirmation first', async () => {
   expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', uid: 'u-2' });
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
 });
+
+test('revoke refreshes the list even when it fails, and a pending revoke blocks a second tap', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let finish!: (v: unknown) => void;
+  mockDelete.mockReturnValue(new Promise((r) => (finish = r)));
+  await render(wrap(<Team />));
+  await screen.findByText('AAAA1111');
+  const before = inviteCalls().length;
+  await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
+  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'İptal et' })[0]).toBeDisabled());
+  await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
+  expect(alert).toHaveBeenCalledTimes(1);
+
+  finish({ error: { code: 'INVITE_NOT_FOUND' }, response: { ok: false, status: 404 } });
+  await waitFor(() => expect(inviteCalls().length).toBeGreaterThan(before));
+  expect(mockDelete).toHaveBeenCalledTimes(1);
+});

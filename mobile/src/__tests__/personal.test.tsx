@@ -173,3 +173,12 @@ test('test push rate limit asks to wait', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Deneme bildirimi gönder' }));
   expect(await screen.findByText('Biraz bekleyip tekrar dene.')).toBeOnTheScreen();
 });
+
+test('test push with nothing sent and nothing failed shows the not-registered text', async () => {
+  mockPost.mockResolvedValue({ data: { sent: 0, failed: 0 }, response: { ok: true, status: 200 } });
+  await render(wrap(<Personal />));
+  await fireEvent.press(screen.getByRole('button', { name: 'Deneme bildirimi gönder' }));
+  expect(
+    await screen.findByText('Bu telefon bildirim için kayıtlı değil. Bildirim iznini açıp uygulamayı yeniden aç.'),
+  ).toBeOnTheScreen();
+});
