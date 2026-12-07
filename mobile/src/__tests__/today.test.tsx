@@ -99,16 +99,16 @@ test('attention section only when there is something', async () => {
   expect(second.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
   expect(second.getByText('Oda 105 · Süresi Dolan')).toBeOnTheScreen();
   // The overdue row has a check-in button, the expired option only opens the detail.
-  expect(second.getByLabelText('Geldi, oda 104, Gecikmiş Kişi')).toBeOnTheScreen();
-  expect(second.queryByLabelText('Geldi, oda 105, Süresi Dolan')).toBeNull();
+  expect(second.getByLabelText('Geldi, Oda 104, Gecikmiş Kişi')).toBeOnTheScreen();
+  expect(second.queryByLabelText('Geldi, Oda 105, Süresi Dolan')).toBeNull();
 });
 
 test('arrivals row check-in calls endpoint and refreshes', async () => {
   data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
   await render(wrap(<Today />));
-  const button = await screen.findByLabelText('Geldi, oda 101, Ali Veli');
+  const button = await screen.findByLabelText('Geldi, Oda 101, Ali Veli');
   // An option row has no button.
-  expect(screen.queryByLabelText('Geldi, oda 102, Ayşe Fatma')).toBeNull();
+  expect(screen.queryByLabelText('Geldi, Oda 102, Ayşe Fatma')).toBeNull();
   expect(screen.getByLabelText('Opsiyonlu')).toBeOnTheScreen();
   expect(screen.getAllByText('2 kişi · 3 gece')).toHaveLength(2);
 
@@ -137,9 +137,9 @@ test('unpaid departures first with payment button', async () => {
   // The red ₺ is not the only signal: it carries a text label.
   expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
   expect(screen.getAllByLabelText('Ödeme alınmadı')).toHaveLength(1);
-  expect(screen.queryByLabelText('Ödeme alındı, oda 201, Ödenmiş Kişi')).toBeNull();
+  expect(screen.queryByLabelText('Ödeme alındı, Oda 201, Ödenmiş Kişi')).toBeNull();
 
-  await fireEvent.press(screen.getByLabelText('Ödeme alındı, oda 202, Ödemeyen Kişi'));
+  await fireEvent.press(screen.getByLabelText('Ödeme alındı, Oda 202, Ödemeyen Kişi'));
   await waitFor(() =>
     expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/stays/{sid}/payment', {
       params: { path: { pid: 'p-1', sid: 'S4' } },

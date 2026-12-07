@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 const MIN_GUESTS = 1;
 const MAX_GUESTS = 30;
@@ -152,12 +153,12 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
       {rooms && rooms.length > 0 ? (
         <View style={styles.results}>
           {rooms.map((room) => {
-            const label = `${room.name}, ${t('stays.beds', { count: room.beds })}`;
+            const label = `${roomLabel(room.name)}, ${bedsLabel(room.beds)}`;
             const isSelected = selected.includes(room.roomId);
             const body = (
               <>
-                <Text style={[styles.roomName, { color: colors.text }]}>{room.name}</Text>
-                <Text style={{ color: colors.textMuted }}>{t('stays.beds', { count: room.beds })}</Text>
+                <Text style={[styles.roomName, { color: colors.text }]}>{roomLabel(room.name)}</Text>
+                <Text style={{ color: colors.textMuted }}>{bedsLabel(room.beds)}</Text>
               </>
             );
             const rowStyle = [

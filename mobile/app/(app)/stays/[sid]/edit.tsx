@@ -33,6 +33,7 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { TextField } from '@/ui/TextField';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
@@ -208,7 +209,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           <View style={styles.rooms}>
             {rooms.map((r) => {
               const picked = r.id === values.roomId;
-              const label = t('stays.addRoomOption', { room: r.name, beds: r.beds });
+              const label = t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) });
               return (
                 <Pressable
                   key={r.id}
@@ -251,7 +252,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           </View>
           {room && values.guestCount > room.beds ? (
             <Text style={{ color: colors.status.attention.color }}>
-              {t('stays.overBeds', { room: room.name, beds: room.beds, count: values.guestCount })}
+              {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
             </Text>
           ) : null}
 

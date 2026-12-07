@@ -150,7 +150,7 @@ test('edit button opens the edit screen', async () => {
 
 test('room change sends roomId', async () => {
   await renderEdit();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 yatak)' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
@@ -218,7 +218,7 @@ test('conflict keeps edits and shows free rooms', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   expect(await screen.findByText(/Fatma Y\. için dolu/)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: 102.')).toBeOnTheScreen();
+  expect(screen.getByText('Boş odalar: Oda 102.')).toBeOnTheScreen();
   expect(screen.getByText('Çıkış=2026-12-10')).toBeOnTheScreen();
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli Kaya');
   // The guest is not written when the stay was refused.

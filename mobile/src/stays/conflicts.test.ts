@@ -23,7 +23,7 @@ test('conflict lines name the blocker and free rooms', () => {
       { roomId: 'r-106', name: '106', beds: 2, groupId: 'g' },
     ],
   };
-  expect(conflictLines(problem, t)).toEqual(["Oda 105, 6 Aralık'ta Fatma Y. için dolu.", 'Boş odalar: 103, 106.']);
+  expect(conflictLines(problem, t)).toEqual(["Oda 105, 6 Aralık'ta Fatma Y. için dolu.", 'Boş odalar: Oda 103, Oda 106.']);
 });
 
 test('conflict date is the first clashing night', () => {

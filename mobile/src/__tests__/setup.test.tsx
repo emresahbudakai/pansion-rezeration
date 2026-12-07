@@ -103,10 +103,10 @@ test('hardware back on the first step is left to the navigator (addGroup: back t
 test('tiles appear while typing the range', async () => {
   await renderSetup();
   await fillRange('101', '103');
-  expect(screen.getByText('101')).toBeOnTheScreen();
-  expect(screen.getByText('102')).toBeOnTheScreen();
-  expect(screen.getByText('103')).toBeOnTheScreen();
-  expect(screen.queryByText('104')).toBeNull();
+  expect(screen.getByText('Oda 101')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 103')).toBeOnTheScreen();
+  expect(screen.queryByText('Oda 104')).toBeNull();
 });
 
 test('existing rooms are flagged before sending and block continuing', async () => {

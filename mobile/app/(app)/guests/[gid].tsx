@@ -22,6 +22,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
+import { roomLabel } from '@/stays/roomLabel';
 
 type Guest = components['schemas']['GuestSummary'];
 type GuestStay = components['schemas']['GuestStay'];
@@ -148,7 +149,7 @@ function Detail({ pensionId, guest, stays, today }: { pensionId: string; guest: 
                   {t(`guests.${section}`)}
                 </Text>
                 {groups[section].map((s) => {
-                  const title = t('stays.roomTitle', { room: s.roomName });
+                  const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
                   const line = t('guests.stayLine', {
                     range: formatRange(s.checkIn, s.checkOut),
                     people: t('stays.guestsValue', { count: s.guestCount }),

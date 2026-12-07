@@ -30,6 +30,7 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { TextField } from '@/ui/TextField';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
@@ -261,7 +262,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   }
 
   const roomsById = new Map(rooms.map((r) => [r.id, r]));
-  const roomName = (id: string) => roomsById.get(id)?.name ?? '';
+  const roomName = (id: string) => roomLabel(roomsById.get(id)?.name ?? '');
   const nights = nightsBetween(checkIn, checkOut);
   const pastArrival = isPastArrival(checkIn, today);
   const askPresent = needsGuestPresent(checkIn, checkOut, today);
@@ -355,38 +356,38 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             return (
               <View key={line.roomId} style={[styles.line, { borderColor: colors.border, backgroundColor: colors.surface }]}>
                 <Text style={[styles.lineTitle, { color: colors.text }]}>
-                  {t('stays.roomLine', { room: room.name, beds: room.beds })}
+                  {t('stays.roomLine', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
                 </Text>
                 <View style={styles.stepper}>
                   <Button
                     title="−"
                     variant="secondary"
-                    accessibilityLabel={t('stays.roomGuestsLess', { room: room.name })}
+                    accessibilityLabel={t('stays.roomGuestsLess', { room: roomLabel(room.name) })}
                     disabled={line.guestCount <= MIN_GUESTS}
                     onPress={() => setGuests(line.roomId, line.guestCount - 1)}
                   />
                   <Text
-                    accessibilityLabel={t('stays.roomGuestsValue', { room: room.name, count: line.guestCount })}
+                    accessibilityLabel={t('stays.roomGuestsValue', { room: roomLabel(room.name), count: line.guestCount })}
                     style={[styles.count, { color: colors.text }]}>
                     {t('stays.guestsValue', { count: line.guestCount })}
                   </Text>
                   <Button
                     title="+"
                     variant="secondary"
-                    accessibilityLabel={t('stays.roomGuestsMore', { room: room.name })}
+                    accessibilityLabel={t('stays.roomGuestsMore', { room: roomLabel(room.name) })}
                     disabled={line.guestCount >= MAX_GUESTS}
                     onPress={() => setGuests(line.roomId, line.guestCount + 1)}
                   />
                   <Button
                     title={t('stays.removeRoom')}
                     variant="secondary"
-                    accessibilityLabel={t('stays.removeRoomLabel', { room: room.name })}
+                    accessibilityLabel={t('stays.removeRoomLabel', { room: roomLabel(room.name) })}
                     onPress={() => removeLine(line.roomId)}
                   />
                 </View>
                 {line.guestCount > room.beds ? (
                   <Text style={{ color: colors.status.attention.color }}>
-                    {t('stays.overBeds', { room: room.name, beds: room.beds, count: line.guestCount })}
+                    {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: line.guestCount })}
                   </Text>
                 ) : null}
               </View>
@@ -399,7 +400,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
                 {addable.map((room) => (
                   <Button
                     key={room.id}
-                    title={t('stays.addRoomOption', { room: room.name, beds: room.beds })}
+                    title={t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
                     variant="secondary"
                     onPress={() => addLine(room)}
                   />

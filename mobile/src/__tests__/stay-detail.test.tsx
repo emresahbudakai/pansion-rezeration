@@ -272,7 +272,7 @@ test('undoAfterRoomTakenShowsConflict', async () => {
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/restore')).toHaveLength(1));
   expect(await screen.findByText(`Oda 101, ${formatDayLocative(today)} Fatma Y. için dolu.`)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: 103.')).toBeOnTheScreen();
+  expect(screen.getByText('Boş odalar: Oda 103.')).toBeOnTheScreen();
   // Still cancelled: the badge says so and only sharing is offered.
   expect(screen.getByLabelText('İptal')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'İptal et' })).toBeNull();

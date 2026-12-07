@@ -17,6 +17,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
+import { roomLabel } from '@/stays/roomLabel';
 
 type Structure = components['schemas']['Structure'];
 type Room = Structure['groups'][number]['rooms'][number];
@@ -145,7 +146,7 @@ function RoomForm({
   });
 
   const confirmArchive = () =>
-    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: room.name }), [
+    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: roomLabel(room.name) }), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('settings.archive'), style: 'destructive', onPress: () => archive.mutate() },
     ]);

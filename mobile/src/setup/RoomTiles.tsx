@@ -1,7 +1,7 @@
-import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
+import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Props = {
   names: string[];
@@ -17,7 +17,6 @@ type Props = {
 };
 
 export function RoomTiles({ names, clashes = [], onToggle, selected = [], locked = [], beds }: Props) {
-  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
@@ -30,9 +29,9 @@ export function RoomTiles({ names, clashes = [], onToggle, selected = [], locked
         const mutedColor = isSelected ? colors.onPrimary : colors.textMuted;
         const content = (
           <>
-            <Text style={[styles.name, { color: textColor }]}>{name}</Text>
+            <Text style={[styles.name, { color: textColor }]}>{roomLabel(name)}</Text>
             {beds?.[name] !== undefined ? (
-              <Text style={[styles.beds, { color: mutedColor }]}>{t('setup.bedsShort', { n: beds[name] })}</Text>
+              <Text style={[styles.beds, { color: mutedColor }]}>{bedsLabel(beds[name])}</Text>
             ) : null}
           </>
         );

@@ -18,6 +18,7 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { ListRow } from '@/ui/ListRow';
 import { StatusBadge } from '@/ui/StatusBadge';
+import { roomLabel } from '@/stays/roomLabel';
 
 type Item = components['schemas']['TodayItem'];
 type Section = 'arrivals' | 'departures';
@@ -91,7 +92,7 @@ export default function Today() {
     return (
       <ListRow
         key={item.stayId}
-        title={t('today.rowTitle', { room: item.roomName, guest: item.guestName })}
+        title={t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
         subtitle={t('today.rowSubtitle', { people, nights })}
         onPress={() => router.push(`/stays/${item.stayId}`)}
         right={
@@ -105,7 +106,7 @@ export default function Today() {
             {canEdit && button ? (
               <Button
                 title={button.title}
-                accessibilityLabel={t('today.buttonLabel', { action: button.title, room: item.roomName, guest: item.guestName })}
+                accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
                 disabled={busy}
                 onPress={button.onPress}
               />

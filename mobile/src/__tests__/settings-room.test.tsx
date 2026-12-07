@@ -152,7 +152,7 @@ test('failed structure load shows retry, not a missing room', async () => {
 
 test('rooms list hides the default group header and moves a group', async () => {
   await render(wrap(<Rooms />));
-  expect(await screen.findByText('101')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 101')).toBeOnTheScreen();
   expect(screen.queryByText('Ana')).toBeNull();
   expect(screen.getByText('Bahçe')).toBeOnTheScreen();
 
@@ -164,7 +164,7 @@ test('rooms list hides the default group header and moves a group', async () => 
 
 test('add group goes to the setup screen in addGroup mode', async () => {
   await render(wrap(<Rooms />));
-  await screen.findByText('101');
+  await screen.findByText('Oda 101');
   await fireEvent.press(screen.getByRole('button', { name: 'Grup ekle' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/setup', params: { mode: 'addGroup' } });
 });

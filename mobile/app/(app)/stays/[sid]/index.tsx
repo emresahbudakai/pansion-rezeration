@@ -27,6 +27,7 @@ import { ErrorText } from '@/ui/ErrorText';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
 import { UndoBar } from '@/ui/UndoBar';
+import { roomLabel } from '@/stays/roomLabel';
 
 type Stay = components['schemas']['StayDetail'];
 type Pension = components['schemas']['PensionDto'];
@@ -236,7 +237,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         {stay.guest.note ? <Text style={{ color: colors.textMuted }}>{stay.guest.note}</Text> : null}
 
         <StatusBadge kind={kind} />
-        <Text style={[styles.room, { color: colors.text }]}>{t('stays.roomTitle', { room: stay.roomName })}</Text>
+        <Text style={[styles.room, { color: colors.text }]}>{t('stays.roomTitle', { room: roomLabel(stay.roomName) })}</Text>
         <View style={styles.row}>
           <Text style={{ color: colors.text }}>{formatRange(stay.checkIn, stay.checkOut)}</Text>
           <Text style={{ color: colors.text }}>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
@@ -254,7 +255,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           <View style={styles.siblings}>
             <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.otherRooms')}</Text>
             {stay.siblings.map((s) => {
-              const title = t('stays.roomTitle', { room: s.roomName });
+              const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
               const line = t('stays.siblingLine', { range: formatRange(s.checkIn, s.checkOut), count: s.guestCount });
               const label = t(`stays.kind.${stayKind(s, today, now)}`);
               return (

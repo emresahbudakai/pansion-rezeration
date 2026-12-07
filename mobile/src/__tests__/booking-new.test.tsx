@@ -231,13 +231,13 @@ test('add room offers only rooms not picked, remove takes it out', async () => {
   await screen.findByLabelText('Oda 101: 2 kişi');
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
-  expect(screen.queryByRole('button', { name: 'Oda 101 (3 yatak)' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 (2 yatak)' }));
+  expect(screen.queryByRole('button', { name: 'Oda 101 (3 kişilik)' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 (2 kişilik)' }));
   expect(screen.getByLabelText('Oda 102: 2 kişi')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
-  expect(screen.queryByRole('button', { name: 'Oda 102 (2 yatak)' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Oda 201 (4 yatak)' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Oda 102 (2 kişilik)' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
   expect(screen.queryByLabelText('Oda 101: 2 kişi')).toBeNull();
@@ -250,7 +250,7 @@ test('over beds shows warning but still saves', async () => {
   expect(screen.queryByText(/yataklı, 3 kişi/)).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 kişi artır' }));
-  expect(screen.getByText('Oda 102 2 yataklı, 3 kişi girildi.')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 102 (2 kişilik), 3 kişi girildi.')).toBeOnTheScreen();
 
   await fillContact();
   const save = screen.getByRole('button', { name: 'Kaydet' });
@@ -266,7 +266,7 @@ test('busy room shows a hint but still saves', async () => {
   freeRooms = allFree.filter((r) => r.roomId !== 'r-1');
   await render(wrap(<NewStay />));
 
-  expect(await screen.findByText('Seçilen tarihlerde dolu görünen oda: 101. Kaydederken kontrol edilecek.')).toBeOnTheScreen();
+  expect(await screen.findByText('Seçilen tarihlerde dolu görünen oda: Oda 101. Kaydederken kontrol edilecek.')).toBeOnTheScreen();
   const availability = mockGet.mock.calls.find((c) => c[0] === '/api/pensions/{pid}/availability');
   expect(availability?.[1].params.query).toEqual({ checkIn: day, checkOut: addDays(day, 1), guests: 1 });
 
@@ -299,7 +299,7 @@ test('conflict keeps the form and shows blocker and free rooms', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   expect(await screen.findByText(`Oda 101, ${formatDayLocative(checkIn)} Fatma Y. için dolu.`)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: 103, 106.')).toBeOnTheScreen();
+  expect(screen.getByText('Boş odalar: Oda 103, Oda 106.')).toBeOnTheScreen();
   // Everything typed is still there, and the form can be sent again.
   expect(screen.getByLabelText('Telefon')).toHaveDisplayValue('0532 111 22 33');
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
@@ -382,10 +382,10 @@ test('editing after a conflict hides the stale conflict notice', async () => {
   await screen.findByLabelText('Oda 101: 2 kişi');
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  expect(await screen.findByText('Boş odalar: 102.')).toBeOnTheScreen();
+  expect(await screen.findByText('Boş odalar: Oda 102.')).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kişi artır' }));
-  expect(screen.queryByText('Boş odalar: 102.')).toBeNull();
+  expect(screen.queryByText('Boş odalar: Oda 102.')).toBeNull();
   expect(screen.queryByText(/Fatma Y\. için dolu/)).toBeNull();
 });
 

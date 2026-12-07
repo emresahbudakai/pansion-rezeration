@@ -96,19 +96,19 @@ afterEach(() => {
 test('search sends dates and guests and lists rooms in server order', async () => {
   await render(wrap(<OccupancySearch />));
   // No button press: the defaults are searched as soon as the view opens.
-  expect(await screen.findByText('102')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 102')).toBeOnTheScreen();
   expect(availabilityCalls()).toHaveLength(1);
   expect(availabilityCalls()[0][1].params).toEqual({
     path: { pid: 'p-1' },
     query: { checkIn: today(), checkOut: addDays(today(), 1), guests: 2 },
   });
   const names = screen.getAllByRole('checkbox').map((n) => n.props.accessibilityLabel);
-  expect(names).toEqual(['102, 2 yatak', '101, 3 yatak', '201, 4 yatak']);
+  expect(names).toEqual(['Oda 102, 2 kişilik', 'Oda 101, 3 kişilik', 'Oda 201, 4 kişilik']);
 });
 
 test('rapid changes send one request with the final params, a later change sends another', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
+  await screen.findByText('Oda 102');
   const more = screen.getByRole('button', { name: 'Kişi artır' });
   await fireEvent.press(more);
   await fireEvent.press(more);
@@ -130,14 +130,14 @@ test('rapid changes send one request with the final params, a later change sends
 
 test('old results stay visible while the next search is loading', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
+  await screen.findByText('Oda 102');
   availabilityResult = () => new Promise(() => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Kişi artır' }));
   await settle();
   expect(availabilityCalls()).toHaveLength(2);
-  expect(screen.getByText('102')).toBeOnTheScreen();
+  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
   // Rows from the older search cannot be picked until the new answer arrives.
-  expect(screen.getByRole('checkbox', { name: '102, 2 yatak' })).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: 'Oda 102, 2 kişilik' })).toBeDisabled();
 });
 
 test('nights shown and checkout follows checkin', async () => {
@@ -160,10 +160,10 @@ test('nights shown and checkout follows checkin', async () => {
 
 test('select several rooms opens form with all of them', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
+  await screen.findByText('Oda 102');
   expect(screen.getByRole('button', { name: 'Seç' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('checkbox', { name: '101, 3 yatak' }));
-  await fireEvent.press(screen.getByRole('checkbox', { name: '201, 4 yatak' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Oda 201, 4 kişilik' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Seç' }));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/stays/new',
@@ -173,12 +173,12 @@ test('select several rooms opens form with all of them', async () => {
 
 test('changing the inputs clears the picked rooms', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
-  await fireEvent.press(screen.getByRole('checkbox', { name: '101, 3 yatak' }));
-  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).toBeChecked();
+  await screen.findByText('Oda 102');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' }));
+  expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).toBeChecked();
   await fireEvent.press(screen.getByRole('button', { name: 'Kişi artır' }));
   await settle();
-  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).not.toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).not.toBeChecked();
 });
 
 test('empty result shows no rooms message', async () => {
@@ -190,7 +190,7 @@ test('empty result shows no rooms message', async () => {
 
 test('refetches availability when the screen regains focus', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
+  await screen.findByText('Oda 102');
   expect(availabilityCalls()).toHaveLength(1);
   await focus();
   await settle(0);
@@ -199,19 +199,19 @@ test('refetches availability when the screen regains focus', async () => {
 
 test('clears picked rooms when the screen regains focus', async () => {
   await render(wrap(<OccupancySearch />));
-  await screen.findByText('102');
-  await fireEvent.press(screen.getByRole('checkbox', { name: '101, 3 yatak' }));
-  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).toBeChecked();
+  await screen.findByText('Oda 102');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' }));
+  expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).toBeChecked();
   await focus();
-  expect(screen.getByRole('checkbox', { name: '101, 3 yatak' })).not.toBeChecked();
+  expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).not.toBeChecked();
   expect(screen.getByRole('button', { name: 'Seç' })).toBeDisabled();
 });
 
 test('viewer sees results without select button', async () => {
   mockEdit = false;
   await render(wrap(<OccupancySearch />));
-  expect(await screen.findByLabelText('102, 2 yatak')).toBeOnTheScreen();
-  expect(screen.getByLabelText('201, 4 yatak')).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Oda 102, 2 kişilik')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Oda 201, 4 kişilik')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Seç' })).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
