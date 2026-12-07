@@ -242,7 +242,7 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
   const missing: string[] = [];
   if (name.trim() === '') missing.push(t('stays.guestName'));
   // Same rule as the stay edit form: a phone can be changed but not removed.
-  if (phone.trim() === '' && guest.phone) missing.push(t('stays.phone'));
+  if ((phone.trim() === '' && guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const busy = save.isPending || merge.isPending;
   const submit = () => {
     const body = buildGuestPatch(guest, { name, phone, note });
@@ -264,7 +264,6 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
         label={t('stays.phone')}
         value={phone}
         onChangeText={(text) => setPhone(formatPhoneInput(text, countryCode))}
-        onFocus={phoneCheck.onFocus}
         onBlur={phoneCheck.onBlur}
         error={phoneCheck.error}
         keyboardType="phone-pad"
@@ -275,7 +274,7 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
       <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
       {missing.length > 0 ? <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
-      <Button title={t('common.save')} disabled={missing.length > 0 || phoneCheck.problem !== null || busy} loading={busy} onPress={submit} />
+      <Button title={t('common.save')} disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
       <Button title={t('guests.cancelEdit')} variant="secondary" disabled={busy} onPress={onDone} />
     </View>
   );

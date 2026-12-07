@@ -285,11 +285,11 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const depositOk = !pension.depositTracking || !depositReceived || depositAmount.trim() === '' || liraToMinor(depositAmount) !== null;
 
   const missing: string[] = [];
-  if (phone.trim() === '') missing.push(t('stays.phone'));
+  if (phone.trim() === '' || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   if (name.trim() === '') missing.push(t('stays.guestName'));
   if (lines.length === 0) missing.push(t('stays.missingRoom'));
   if (askPresent && guestPresent === null) missing.push(t('stays.missingGuestPresent'));
-  const canSave = missing.length === 0 && depositOk && phoneCheck.problem === null;
+  const canSave = missing.length === 0 && depositOk;
 
   const form = (option: boolean): BookingForm => ({
     today,
@@ -365,7 +365,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             label={t('stays.phone')}
             value={phone}
             onChangeText={(text) => setPhone(formatPhoneInput(text, pension.countryCode))}
-            onFocus={phoneCheck.onFocus}
             onBlur={() => {
               phoneCheck.onBlur();
               lookUpQuietly(phone);

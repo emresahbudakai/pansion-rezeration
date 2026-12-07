@@ -55,6 +55,11 @@ describe('defaultOptionExpiry (Europe/Istanbul, UTC+3)', () => {
     expect(defaultOptionExpiry(TZ, '2026-12-07', new Date('2026-12-07T16:15:00Z'))).toBe(local('2026-12-07', '21:15'));
   });
 
+  test('arrival today at 17:00: today 18:00 is too close, so two hours from now', () => {
+    // 14:00Z is 17:00 local; 18:00 is not more than two hours away.
+    expect(defaultOptionExpiry(TZ, '2026-12-07', new Date('2026-12-07T14:00:00Z'))).toBe(local('2026-12-07', '19:00'));
+  });
+
   test("just after local midnight: noon of today's arrival", () => {
     // 21:30Z is already 8 Dec 00:30 in Istanbul.
     expect(defaultOptionExpiry(TZ, '2026-12-08', new Date('2026-12-07T21:30:00Z'))).toBe(local('2026-12-08', '12:00'));

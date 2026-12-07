@@ -543,11 +543,28 @@ test('a short phone is flagged when the field is left', async () => {
   await findGuests('101', 2);
   await fillContact('0532 111 22');
   const tooShort = 'Numara eksik. Alan koduyla yazın, örneğin 0532 123 45 67.';
-  // Still typing: no error yet, but nothing can be saved.
+  const missingPhone = 'Kaydetmek için eksik: Telefon';
+  // Still typing: no error yet, but nothing can be saved, and the missing line says why.
   expect(screen.queryByText(tooShort)).toBeNull();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  expect(screen.getByText(missingPhone)).toBeOnTheScreen();
   await fireEvent(screen.getByLabelText('Telefon'), 'blur');
   expect(screen.getByText(tooShort)).toBeOnTheScreen();
+
+  // Back in the field and still short: the error stays until the number is whole.
+  await fireEvent(screen.getByLabelText('Telefon'), 'focus');
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 111 22 3');
+  expect(screen.getByText(tooShort)).toBeOnTheScreen();
+  expect(screen.getByText(missingPhone)).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 111 22 33');
+  expect(screen.queryByText(tooShort)).toBeNull();
+  expect(screen.queryByText(missingPhone)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
+
+  // A valid number starts over: shortening it again waits for the field to be left.
+  await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 111 22 3');
+  expect(screen.queryByText(tooShort)).toBeNull();
+  expect(screen.getByText(missingPhone)).toBeOnTheScreen();
 });
 
 test('past arrival asks whether the guest is present', async () => {

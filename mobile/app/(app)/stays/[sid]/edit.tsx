@@ -175,8 +175,8 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     !pension.depositTracking || !values.depositReceived || values.depositAmount.trim() === '' || liraToMinor(values.depositAmount) !== null;
   const missing: string[] = [];
   if (values.name.trim() === '') missing.push(t('stays.guestName'));
-  if (values.phone.trim() === '' && stay.guest.phone) missing.push(t('stays.phone'));
-  const canSave = missing.length === 0 && depositOk && phoneCheck.problem === null;
+  if ((values.phone.trim() === '' && stay.guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
+  const canSave = missing.length === 0 && depositOk;
   const busy = saveStay.isPending || saveGuest.isPending;
 
   const changeCheckIn = (day: string) =>
@@ -305,7 +305,6 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
             label={t('stays.phone')}
             value={values.phone}
             onChangeText={(v) => set('phone', formatPhoneInput(v, pension.countryCode))}
-            onFocus={phoneCheck.onFocus}
             onBlur={phoneCheck.onBlur}
             error={phoneCheck.error}
             keyboardType="phone-pad"
