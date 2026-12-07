@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema';
 
+import { canCheckIn } from './checkInTargets';
 import { stayKind } from './visual';
 
 type Status = components['schemas']['StayDto']['status'];
@@ -26,7 +27,7 @@ export function stayActions(
   const live = stay.status !== 'CANCELLED';
   const open = live && stay.status !== 'CHECKED_OUT';
   const actions: Action[] = [];
-  if ((stay.status === 'CONFIRMED' || stay.status === 'OPTION') && stay.checkIn <= ctx.today) actions.push('checkIn');
+  if (canCheckIn(stay.status, stay.checkIn, ctx.today)) actions.push('checkIn');
   if (live) actions.push('payment');
   if (open) actions.push('extend', 'edit');
   if (stay.status === 'OPTION') actions.push('confirmOption', 'extendOption', 'releaseOption');
