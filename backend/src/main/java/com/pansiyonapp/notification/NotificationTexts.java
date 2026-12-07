@@ -6,6 +6,7 @@ import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
+import com.pansiyonapp.common.RoomLabels;
 import com.pansiyonapp.notification.NotificationQueries.StayLine;
 
 /** Titles and bodies of the daily notifications, from {@code i18n/notifications.properties}. */
@@ -24,14 +25,16 @@ public class NotificationTexts {
         this.messages = messages;
     }
 
-    /** "103 Mustafa Uçar, 3 kişi; 105 Ali K., 2 kişi" */
+    /** "Oda 103 Mustafa Uçar, 3 kişi; Oda 105 Ali K., 2 kişi" */
     public Text morning(String pension, List<StayLine> lines) {
         List<String> items = lines.stream()
-                .map(l -> msg("morning.line", l.room(), l.guest(), String.valueOf(l.guestCount()))).toList();
+                .map(l -> msg("morning.line", RoomLabels.label(l.room()), l.guest(),
+                        String.valueOf(l.guestCount())))
+                .toList();
         return new Text(msg("morning.title", pension), join(items, "; "));
     }
 
-    /** "101, 105" */
+    /** "Oda 101, Oda 105" */
     public Text evening(String pension, List<StayLine> lines) {
         return new Text(msg("evening.title", pension), join(rooms(lines), ", "));
     }
@@ -46,9 +49,10 @@ public class NotificationTexts {
         return new Text(title, msg("unpaid.body", joined));
     }
 
-    /** "103, 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?" */
+    /** "Oda 103, Oda 104 opsiyonu doldu: Mustafa Uçar. Son durum ne?" */
     public Text option(String pension, List<String> rooms, String guest) {
-        return new Text(msg("option.title", pension), msg("option.body", join(rooms, ", "), guest));
+        List<String> labels = rooms.stream().map(RoomLabels::label).toList();
+        return new Text(msg("option.title", pension), msg("option.body", join(labels, ", "), guest));
     }
 
     public Text test() {
@@ -56,7 +60,7 @@ public class NotificationTexts {
     }
 
     private static List<String> rooms(List<StayLine> lines) {
-        return lines.stream().map(StayLine::room).toList();
+        return lines.stream().map(l -> RoomLabels.label(l.room())).toList();
     }
 
     /** At most {@link #MAX_ITEMS} items, then "ve N oda daha". */
