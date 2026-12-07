@@ -173,6 +173,19 @@ Komutları `mobile/` klasöründe çalıştır:
 
 7. Doğrulama: `npx eas env:list --environment preview` iki değişkeni gösterir.
 
+### 5.1 Android bildirimleri (FCM)
+
+Android'de bildirimi telefona Google'ın Firebase Cloud Messaging (FCM) servisi ulaştırır. Expo push bunu kullanır, bu yüzden bu bölüm yapılmadan Android'de bildirim gelmez.
+
+1. https://console.firebase.google.com → proje ekle → **yeni ad yazma**, Google girişi için açılan Google Cloud projesini seç. Google Analytics kapalı kalabilir.
+2. Android uygulaması ekle: paket `com.pansiyonapp.app`. **SHA-1'i boş bırak**, bildirim için gerekmez; doldurursan Bölüm 6.3'teki Android istemcisiyle çakışabilir.
+3. `google-services.json`'u indir, `mobile/google-services.json` olarak koy. `mobile/app.json` > `android.googleServicesFile` = `./google-services.json`. Bu dosya commit'lenir: içinde sadece herkese açık kimlikler var.
+4. Firebase > ⚙️ Proje ayarları > Hizmet hesapları > **Yeni özel anahtar oluştur**. İnen `...-firebase-adminsdk-....json` **gizlidir**: depoya koyma (kök `.gitignore` bu adı zaten dışarıda tutar), kimseyle paylaşma.
+5. Anahtarı EAS'a yükle: https://expo.dev → proje → **Credentials** → Android → `com.pansiyonapp.app` → **Service credentials** > **FCM V1 service account key** → anahtar ekle → dosyayı yükle → **Save**. (Komutla: `npx eas credentials -p android` > Google Service Account > FCM V1.) Anahtar uygulama kimliğine bağlıdır, bütün derleme profilleri kullanır.
+6. Yükledikten sonra anahtar dosyasını bilgisayardan sil (gerekirse Firebase'den yenisi üretilir).
+7. `googleServicesFile` derleme anında APK'ya girer: yeni APK derle (Bölüm 7). EAS Update bunu getirmez.
+8. Doğrulama: yeni APK'da Ayarlar > Kişisel > **Deneme bildirimi gönder** → telefona bildirim gelir.
+
 ## 6. Google Cloud: giriş istemcileri
 
 ### 6.1 OAuth onay ekranı

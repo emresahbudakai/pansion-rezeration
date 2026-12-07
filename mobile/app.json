@@ -22,7 +22,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.pansiyonapp.app"
+      "package": "com.pansiyonapp.app",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-router",

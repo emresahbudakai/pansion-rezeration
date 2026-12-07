@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "903177098988",
+    "project_id": "pansion-rezervation",
+    "storage_bucket": "pansion-rezervation.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:903177098988:android:15257f04e197f0bb01f7c9",
+        "android_client_info": {
+          "package_name": "com.pansiyonapp.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "903177098988-76p9nh4i4mfmvpup2l5huhf05mila7n6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnqtNLxbwF2fe2KedpWT0Z5y6PY99eGk0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "903177098988-76p9nh4i4mfmvpup2l5huhf05mila7n6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

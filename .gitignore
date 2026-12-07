@@ -4,6 +4,8 @@ node_modules/
 .idea/
 *.iml
 .superpowers/
+# Firebase service account keys (FCM V1): uploaded to EAS, never committed
+*-firebase-adminsdk-*.json
 
 # mobile
 mobile/node_modules/
