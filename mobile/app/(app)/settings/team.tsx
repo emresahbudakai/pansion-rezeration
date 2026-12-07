@@ -1,14 +1,13 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, Text, View } from 'react-native';
+import { Alert, Share, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
-import type { components } from '@/api/schema';
 import { useCan, useSession } from '@/session/SessionProvider';
-import { membersQueryKey, pensionQueryKey } from '@/settings/keys';
+import { invitesQueryKey, membersQueryKey, pensionQueryKey } from '@/settings/keys';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
@@ -16,7 +15,6 @@ import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 
 type InviteRole = 'EDITOR' | 'VIEWER';
-type InviteDto = components['schemas']['InviteDto'];
 
 export default function Team() {
   const { t } = useTranslation();
@@ -40,7 +38,14 @@ export default function Team() {
   });
 
   const [role, setRole] = useState<InviteRole>('EDITOR');
-  const [invite, setInvite] = useState<InviteDto | null>(null);
+  const queryClient = useQueryClient();
+  const invites = useQuery({
+    queryKey: invitesQueryKey(pensionId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/pensions/{pid}/invites', { params: { path: { pid: pensionId } } })),
+    enabled: pensionId !== '' && manage,
+  });
+  const refreshInvites = () => queryClient.invalidateQueries({ queryKey: invitesQueryKey(pensionId) });
   const create = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -49,8 +54,22 @@ export default function Team() {
           body: { role },
         }),
       ),
-    onSuccess: setInvite,
+    onSuccess: refreshInvites,
   });
+  const revoke = useMutation({
+    mutationFn: async (code: string) =>
+      unwrap(
+        await api.DELETE('/api/pensions/{pid}/invites/{code}', {
+          params: { path: { pid: pensionId, code } },
+        }),
+      ),
+    onSuccess: refreshInvites,
+  });
+  const confirmRevoke = (code: string) =>
+    Alert.alert(t('team.revokeTitle'), t('team.revokeMessage', { code }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('team.revoke'), style: 'destructive', onPress: () => revoke.mutate(code) },
+    ]);
 
   const pensionName = pension.data?.name ?? '';
   // Shown in the pension's own timezone, not the phone's.
@@ -72,36 +91,57 @@ export default function Team() {
                 <Button
                   title={t(`roles.${r}`)}
                   variant={r === role ? 'primary' : 'secondary'}
-                  onPress={() => {
-                    setRole(r);
-                    setInvite(null);
-                  }}
+                  onPress={() => setRole(r)}
                 />
               </View>
             ))}
           </View>
           <Button title={t('team.createInvite')} loading={create.isPending} onPress={() => create.mutate()} />
           {create.isError ? <ErrorText message={errorMessage(create.error, t)} /> : null}
-          {invite ? (
-            <View style={{ gap: 8, alignItems: 'center' }}>
-              <Text style={{ color: colors.textMuted }}>{t('team.inviteCode')}</Text>
-              <Text selectable style={{ color: colors.text, fontSize: 36, fontWeight: '700', letterSpacing: 4 }}>
-                {invite.code}
-              </Text>
-              <Text style={{ color: colors.textMuted }}>
-                {t('team.inviteExpires', { date: expires(invite.expiresAt) })}
-              </Text>
-              <Button
-                title={t('team.share')}
-                variant="secondary"
-                onPress={() =>
-                  void Share.share({
-                    message: t('team.inviteShareMessage', { pension: pensionName, code: invite.code }),
-                  })
-                }
-              />
-            </View>
-          ) : null}
+          <Text style={{ color: colors.textMuted }}>{t('team.activeInvites')}</Text>
+          {invites.isError ? (
+            <>
+              <ErrorText message={errorMessage(invites.error, t)} />
+              <Button title={t('common.retry')} variant="secondary" onPress={() => void invites.refetch()} />
+            </>
+          ) : invites.data ? (
+            invites.data.length === 0 ? (
+              <Text style={{ color: colors.textMuted }}>{t('team.noInvites')}</Text>
+            ) : (
+              invites.data.map((invite) => (
+                <View key={invite.code} style={{ gap: 8 }}>
+                  <Text selectable style={{ color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: 4 }}>
+                    {invite.code}
+                  </Text>
+                  <Text style={{ color: colors.textMuted }}>
+                    {invite.role === 'EDITOR' ? t('team.inviteRoleEditor') : t('team.inviteRoleViewer')}
+                  </Text>
+                  <Text style={{ color: colors.textMuted }}>
+                    {t('team.inviteUntil', { date: expires(invite.expiresAt) })}
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        title={t('team.share')}
+                        variant="secondary"
+                        onPress={() =>
+                          void Share.share({
+                            message: t('team.inviteShareMessage', { pension: pensionName, code: invite.code }),
+                          })
+                        }
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Button title={t('team.revoke')} variant="danger" onPress={() => confirmRevoke(invite.code)} />
+                    </View>
+                  </View>
+                </View>
+              ))
+            )
+          ) : (
+            <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          )}
+          {revoke.isError ? <ErrorText message={errorMessage(revoke.error, t)} /> : null}
         </>
       ) : null}
       <Text style={{ color: colors.textMuted }}>{t('team.members')}</Text>

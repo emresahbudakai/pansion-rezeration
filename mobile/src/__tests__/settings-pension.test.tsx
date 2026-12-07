@@ -26,6 +26,17 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
+let mockPicked = '14:50';
+jest.mock('@/ui/TimeField', () => ({
+  TimeField: ({ label, value, onChange }: { label: string; value: string; onChange: (t: string) => void }) => {
+    const { Pressable, Text } = jest.requireActual('react-native');
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(mockPicked)}>
+        <Text>{`${label}=${value}`}</Text>
+      </Pressable>
+    );
+  },
+}));
 jest.mock('@/api/client', () => ({
   api: {
     GET: (...args: unknown[]) => mockGet(...args),
@@ -58,13 +69,14 @@ beforeEach(() => {
   mockPatch.mockResolvedValue(ok(pension));
 });
 
-test('pension form patches only changed fields', async () => {
+test('time fields are pickers, not text inputs, and patch the picked time', async () => {
   await render(wrap(<Pension />));
-  const morning = await screen.findByLabelText('Sabah bildirim saati');
-  await fireEvent.changeText(morning, '7:30');
+  const morning = await screen.findByRole('button', { name: 'Sabah bildirim saati' });
+  expect(screen.getByText('Sabah bildirim saati=08:00')).toBeOnTheScreen();
+  await fireEvent.press(morning);
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
-  expect(mockPatch.mock.calls[0][1].body).toEqual({ morningTime: '07:30' });
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ morningTime: '14:50' });
   await waitFor(() => expect(mockRefreshMe).toHaveBeenCalled());
   expect(mockBack).toHaveBeenCalled();
 });
@@ -72,7 +84,7 @@ test('pension form patches only changed fields', async () => {
 test('a failing session refresh after a saved patch still goes back without an error', async () => {
   mockRefreshMe.mockRejectedValueOnce(new Error('offline'));
   await render(wrap(<Pension />));
-  await fireEvent.changeText(await screen.findByLabelText('Sabah bildirim saati'), '07:00');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Sabah bildirim saati' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(screen.queryByRole('alert')).toBeNull();
@@ -95,18 +107,13 @@ test('clearing location link sends empty string', async () => {
   expect(mockPatch.mock.calls[0][1].body).toEqual({ locationUrl: '' });
 });
 
-test('invalid time blocks saving and a failed save keeps the form', async () => {
+test('a failed save keeps the form', async () => {
   await render(wrap(<Pension />));
-  const evening = await screen.findByLabelText('Akşam bildirim saati');
-  await fireEvent.changeText(evening, '25:00');
-  expect(screen.getByText(/SS:dd biçiminde/)).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
-
-  await fireEvent.changeText(evening, '21');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Akşam bildirim saati' }));
   mockPatch.mockResolvedValue({ error: { code: 'INVALID_URL' }, response: { ok: false, status: 400 } });
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByText('Bağlantı adresi geçersiz.')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Akşam bildirim saati').props.value).toBe('21');
+  expect(screen.getByText('Akşam bildirim saati=14:50')).toBeOnTheScreen();
   expect(mockBack).not.toHaveBeenCalled();
 });
 

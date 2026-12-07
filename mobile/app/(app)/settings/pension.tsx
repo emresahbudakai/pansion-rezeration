@@ -9,12 +9,12 @@ import { errorMessage, unwrap } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
-import { toHHmm } from '@/settings/timeField';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 
 type PensionDto = components['schemas']['PensionDto'];
 type UpdatePensionRequest = components['schemas']['UpdatePensionRequest'];
@@ -59,18 +59,16 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
   const [evening, setEvening] = useState(pension.eveningTime);
   const [deposit, setDeposit] = useState(pension.depositTracking);
 
-  const morningOk = toHHmm(morning);
-  const eveningOk = toHHmm(evening);
   const nameOk = name.trim() !== '';
 
   const body: UpdatePensionRequest = {};
   if (nameOk && name.trim() !== pension.name) body.name = name.trim();
   if (locationUrl.trim() !== (pension.locationUrl ?? '')) body.locationUrl = locationUrl.trim();
-  if (morningOk && morningOk !== pension.morningTime) body.morningTime = morningOk;
-  if (eveningOk && eveningOk !== pension.eveningTime) body.eveningTime = eveningOk;
+  if (morning !== pension.morningTime) body.morningTime = morning;
+  if (evening !== pension.eveningTime) body.eveningTime = evening;
   if (deposit !== pension.depositTracking) body.depositTracking = deposit;
   const changed = Object.keys(body).length > 0;
-  const valid = nameOk && morningOk !== null && eveningOk !== null;
+  const valid = nameOk;
 
   const save = useMutation({
     mutationFn: async () =>
@@ -104,20 +102,8 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
         autoCapitalize="none"
         keyboardType="url"
       />
-      <TextField
-        label={t('settings.morningTime')}
-        value={morning}
-        onChangeText={setMorning}
-        keyboardType="numbers-and-punctuation"
-        error={morningOk ? undefined : t('settings.timeInvalid')}
-      />
-      <TextField
-        label={t('settings.eveningTime')}
-        value={evening}
-        onChangeText={setEvening}
-        keyboardType="numbers-and-punctuation"
-        error={eveningOk ? undefined : t('settings.timeInvalid')}
-      />
+      <TimeField label={t('settings.morningTime')} value={morning} onChange={setMorning} />
+      <TimeField label={t('settings.eveningTime')} value={evening} onChange={setEvening} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{t('settings.depositTracking')}</Text>
         <Switch

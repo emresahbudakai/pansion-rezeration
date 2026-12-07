@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Switch, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import { errorMessage, unwrap } from '@/api/errors';
+import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { usePushDenied } from '@/notifications/push';
 import { activePension } from '@/session/activePension';
 import { useCan, useSession } from '@/session/SessionProvider';
@@ -47,6 +47,24 @@ export default function Personal() {
     onMutate: (value) => setEnabled(value),
     onError: (_e, value) => setEnabled(!value),
   });
+
+  const testPush = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/me/devices/test')),
+  });
+  // Returns the result line and whether it is a failure.
+  const testPushResult = (): { text: string; failed: boolean } | null => {
+    if (testPush.isError) {
+      const e = testPush.error;
+      if (e instanceof ApiError && e.code === 'NO_DEVICE') return { text: t('personal.testPushNoDevice'), failed: true };
+      if (e instanceof ApiError && e.status === 429) return { text: t('personal.testPushTooMany'), failed: true };
+      return { text: errorMessage(e, t), failed: true };
+    }
+    const r = testPush.data;
+    if (!r) return null;
+    if (r.failed > 0) return { text: t('personal.testPushFailed', { error: r.error ?? '' }), failed: true };
+    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : null;
+  };
+  const result = testPushResult();
 
   const leave = useMutation({
     mutationFn: async () =>
@@ -88,6 +106,19 @@ export default function Personal() {
             onPress={() => void Linking.openSettings()}
           />
         </>
+      ) : null}
+      <Button
+        title={t('personal.testPush')}
+        variant="secondary"
+        loading={testPush.isPending}
+        onPress={() => testPush.mutate()}
+      />
+      {result ? (
+        result.failed ? (
+          <ErrorText message={result.text} />
+        ) : (
+          <Text style={{ color: colors.textMuted }}>{result.text}</Text>
+        )
       ) : null}
       {(me?.memberships.length ?? 0) > 1 ? (
         <Button
