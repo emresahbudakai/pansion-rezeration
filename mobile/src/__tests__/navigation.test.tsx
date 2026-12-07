@@ -1,9 +1,10 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useNavigationContainerRef } from 'expo-router';
 import { act, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 
 import '@/i18n';
-import { notificationTarget, openNotificationHref } from '@/notifications/notificationTarget';
+import { notificationTarget, openNotificationHref, type NotificationNavigation } from '@/notifications/notificationTarget';
 
 import * as AppLayout from '../../app/(app)/_layout';
 import * as TabsLayout from '../../app/(app)/(tabs)/_layout';
@@ -15,8 +16,18 @@ jest.mock('@/notifications/useNotificationRouting', () => ({ useNotificationRout
 
 const page = (name: string) => ({ default: () => <Text>{name}</Text> });
 
+// The navigation container, as the notification hook gets it.
+let navigation: NotificationNavigation;
+function RootLayout() {
+  const ref = useNavigationContainerRef();
+  useEffect(() => {
+    navigation = ref;
+  });
+  return <Stack screenOptions={{ headerShown: false }} />;
+}
+
 const routes = {
-  _layout: { default: () => <Stack screenOptions={{ headerShown: false }} /> },
+  _layout: { default: RootLayout },
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
   '(app)/(tabs)/(occupancy,today,guests)/_layout': TabStackLayout,
@@ -44,22 +55,30 @@ const go = async (href: string) => {
   await act(async () => router.push(href as never));
 };
 
+type State = { routes: { name: string; params?: Record<string, unknown>; state?: State }[] } | undefined;
+const child = (state: State, name: string) => state?.routes.find((x) => x.name === name)?.state;
+const appState = (r: RenderRouterResult) => child((r.getRouterState() as State)?.routes[0].state, '(app)');
 /** Route names in the (app) stack: the tabs, plus any form above them. */
-type State = { routes: { name: string; state?: State }[] } | undefined;
-const appStack = (r: RenderRouterResult) => {
-  const root = (r.getRouterState() as State)?.routes[0].state;
-  const app = root?.routes.find((x) => x.name === '(app)')?.state;
-  return app?.routes.map((x) => x.name);
+const appStack = (r: RenderRouterResult) => appState(r)?.routes.map((x) => x.name);
+/** The routes in one tab's stack, e.g. '(today)'. */
+const tabStack = (r: RenderRouterResult, tab: string) => child(child(appState(r), '(tabs)'), tab)?.routes ?? [];
+
+/** Inside a tab, with nothing covering the tabs: the tab bar is visible. */
+const expectInTab = (r: RenderRouterResult, tab: string) => {
+  expect(r.getSegments().slice(0, 3)).toEqual(['(app)', '(tabs)', tab]);
+  expect(appStack(r)).toEqual(['(tabs)']);
+};
+
+/** How the native stack presents the screen showing `text` (the nearest screen around it). */
+const presentationOf = (text: string) => {
+  let node = screen.getByText(text).parent;
+  while (node && node.props.stackPresentation === undefined) node = node.parent;
+  return node?.props.stackPresentation;
 };
 
 /** The native header gets its title as a prop of the header config element. */
 const expectHeader = (title: string) =>
   expect(screen.container.queryAll((n) => n.props.title === title).length).toBeGreaterThan(0);
-
-/** The tab bar is drawn by the tabs navigator: its four labels are on screen. */
-const expectTabBar = () => {
-  for (const label of ['Doluluk', 'Bugün', 'Misafirler', 'Ayarlar']) expect(screen.getByText(label)).toBeOnTheScreen();
-};
 
 test('stay detail opened from Doluluk stays in the Doluluk tab, with the tab bar and a back button', async () => {
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
@@ -67,7 +86,8 @@ test('stay detail opened from Doluluk stays in the Doluluk tab, with the tab bar
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(occupancy)', 'stays', '[sid]']);
   expect(screen.getByText('stay-screen')).toBeOnTheScreen();
   expectHeader('Rezervasyon');
-  expectTabBar();
+  expectInTab(r, '(occupancy)');
+  expect(presentationOf('stay-screen')).toBe('push');
   await act(async () => router.back());
   expect(r.getPathname()).toBe('/occupancy');
 });
@@ -76,7 +96,7 @@ test('stay detail opened from Bugün stays in the Bugün tab', async () => {
   const r = await renderRouter(routes, { initialUrl: '/today' });
   await go('/stays/S1');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(today)', 'stays', '[sid]']);
-  expectTabBar();
+  expectInTab(r, '(today)');
 });
 
 test('guest detail opened from Misafirler, and a stay from there, stay in the Misafirler tab', async () => {
@@ -85,7 +105,7 @@ test('guest detail opened from Misafirler, and a stay from there, stay in the Mi
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(guests)', 'guests', '[gid]']);
   await go('/stays/S1');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(guests)', 'stays', '[sid]']);
-  expectTabBar();
+  expectInTab(r, '(guests)');
 });
 
 test('settings pages open inside the Ayarlar tab', async () => {
@@ -93,28 +113,32 @@ test('settings pages open inside the Ayarlar tab', async () => {
   await go('/settings/team');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', 'settings', 'team']);
   expectHeader('Ekip');
-  expectTabBar();
+  expectInTab(r, 'settings');
   await go('/settings/room/r-1');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', 'settings', 'room', '[rid]']);
 });
 
-test('forms open above the tabs, not inside a tab', async () => {
+test('forms open above the tabs as full-screen modals, not inside a tab', async () => {
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await go('/stays/new?roomId=r-1');
   expect(r.getSegments()).toEqual(['(app)', 'stays', 'new']);
   expect(screen.getByText('new-stay-screen')).toBeOnTheScreen();
   expectHeader('Yeni rezervasyon');
+  expect(appStack(r)).toEqual(['(tabs)', 'stays/new']);
+  expect(presentationOf('new-stay-screen')).toBe('fullScreenModal');
   await act(async () => router.back());
   expect(r.getPathname()).toBe('/occupancy');
 
   await go('/stays/S1');
   await go('/stays/S1/edit');
   expect(r.getSegments()).toEqual(['(app)', 'stays', '[sid]', 'edit']);
+  expect(presentationOf('edit-stay-screen')).toBe('fullScreenModal');
   await act(async () => router.back());
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(occupancy)', 'stays', '[sid]']);
 
   await go('/settings/room/new');
   expect(r.getSegments()).toEqual(['(app)', 'settings', 'room', 'new']);
+  expect(presentationOf('new-room-screen')).toBe('fullScreenModal');
 });
 
 test('closing the new-stay form and opening the saved stay stays in the tab the form came from', async () => {
@@ -138,16 +162,24 @@ test('a deep link naming the tab opens the stay there on a cold start, with that
 
 const stayTap = notificationTarget({ type: 'OPTION_EXPIRED', pensionId: 'A', stayId: 'S7' }, [{ pensionId: 'A' }]);
 const eveningTap = notificationTarget({ type: 'EVENING', pensionId: 'A' }, [{ pensionId: 'A' }]);
-const open = async (href: string | undefined, inForm = false) => {
-  await act(async () => openNotificationHref(router, inForm, href ?? ''));
+const morningTap = notificationTarget({ type: 'MORNING', pensionId: 'A' }, [{ pensionId: 'A' }]);
+/** Bugün's stack holds only its own first screen, showing `section`. */
+const expectTodayRootOnly = (r: RenderRouterResult, section: string) => {
+  expect(tabStack(r, '(today)').map((x) => x.name)).toEqual(['today']);
+  expect(tabStack(r, '(today)')[0].params?.section).toBe(section);
+  expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(today)', 'today']);
+};
+/** A tap as the hook handles it. */
+const open = async (href: string | undefined) => {
+  await act(async () => openNotificationHref(router, navigation, href ?? ''));
 };
 
 test('a stay notification right after start opens the stay in Bugün, with Bugün beneath it', async () => {
   // The app always starts on Doluluk; the tap is handled once the tabs are up.
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await open(stayTap?.href);
+  expectInTab(r, '(today)');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(today)', 'stays', '[sid]']);
-  expectTabBar();
   await act(async () => router.back());
   expect(r.getPathname()).toBe('/today');
 });
@@ -163,7 +195,43 @@ test('an evening notification opens Bugün on the departures part from a detail 
 test('a notification tapped while a form is open closes the form instead of opening a second set of tabs', async () => {
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await go('/stays/new');
-  await open(stayTap?.href, true);
+  await open(stayTap?.href);
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(today)', 'stays', '[sid]']);
+  expect(appStack(r)).toEqual(['(tabs)']);
+});
+
+test('repeated Bugün notifications reuse the one Bugün screen instead of piling up copies', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/occupancy' });
+  await open(morningTap?.href);
+  expectTodayRootOnly(r, 'arrivals');
+  await open(eveningTap?.href);
+  expectTodayRootOnly(r, 'departures');
+  await open(morningTap?.href);
+  expectTodayRootOnly(r, 'arrivals');
+});
+
+test('a Bugün notification while a stay is open in Bugün goes back to the Bugün screen', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/today' });
+  await go('/stays/S1');
+  await go('/guests/G1');
+  await open(eveningTap?.href);
+  expectTodayRootOnly(r, 'departures');
+  await open(morningTap?.href);
+  expectTodayRootOnly(r, 'arrivals');
+});
+
+test('a Bugün notification from another tab, with a stay left open in Bugün, also ends on the Bugün screen', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/today' });
+  await go('/stays/S1');
+  await go('/occupancy');
+  await open(eveningTap?.href);
+  expectTodayRootOnly(r, 'departures');
+});
+
+test('a Bugün notification while a form is open closes the form and shows Bugün', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/occupancy' });
+  await go('/stays/new');
+  await open(morningTap?.href);
+  expectTodayRootOnly(r, 'arrivals');
   expect(appStack(r)).toEqual(['(tabs)']);
 });
