@@ -2,12 +2,15 @@ package com.pansiyonapp.pension;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.pansiyonapp.audit.AuditLogger;
 import com.pansiyonapp.common.ApiException;
+import com.pansiyonapp.notification.NotificationLog;
 import com.pansiyonapp.room.RoomGroup;
 import com.pansiyonapp.room.RoomGroupRepository;
 import com.pansiyonapp.team.Membership;
@@ -40,15 +44,17 @@ public class PensionService {
     private final RoomGroupRepository groups;
     private final PensionAccess access;
     private final AuditLogger audit;
+    private final NotificationLog notificationLog;
     private final Clock clock;
 
     public PensionService(PensionRepository pensions, MembershipRepository memberships,
-            RoomGroupRepository groups, PensionAccess access, AuditLogger audit, Clock clock) {
+            RoomGroupRepository groups, PensionAccess access, AuditLogger audit, NotificationLog notificationLog, Clock clock) {
         this.pensions = pensions;
         this.memberships = memberships;
         this.groups = groups;
         this.access = access;
         this.audit = audit;
+        this.notificationLog = notificationLog;
         this.clock = clock;
     }
 
@@ -118,6 +124,7 @@ public class PensionService {
             if (!t.equals(p.getMorningTime())) {
                 changes.put("morningTime", change(HH_MM.format(p.getMorningTime()), HH_MM.format(t)));
                 p.setMorningTime(t);
+                releaseTodayIfLater(p, t, List.of("MORNING"));
             }
         }
         if (r.eveningTime() != null) {
@@ -125,6 +132,7 @@ public class PensionService {
             if (!t.equals(p.getEveningTime())) {
                 changes.put("eveningTime", change(HH_MM.format(p.getEveningTime()), HH_MM.format(t)));
                 p.setEveningTime(t);
+                releaseTodayIfLater(p, t, List.of("EVENING", "UNPAID"));
             }
         }
         if (r.depositTracking() != null && r.depositTracking() != p.isDepositTracking()) {
@@ -135,6 +143,18 @@ public class PensionService {
             audit.record(pensionId, m.getUserId(), "pension", pensionId, "UPDATE", changes);
         }
         return PensionDto.of(p, m.getRole());
+    }
+
+    /**
+     * A notification time moved to later today: forget today's notification so it goes out at the new time.
+     * (If it was already sent at the old time it may go out a second time; the owner did this on purpose.)
+     */
+    private void releaseTodayIfLater(Pension p, LocalTime newTime, List<String> kinds) {
+        ZonedDateTime now = clock.instant().atZone(ZoneId.of(p.getTimezone()));
+        if (newTime.isAfter(now.toLocalTime())) {
+            LocalDate today = now.toLocalDate();
+            notificationLog.release(p.getId(), kinds, today.toString());
+        }
     }
 
     private Pension load(UUID pensionId) {

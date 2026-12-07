@@ -51,6 +51,10 @@ public class NotificationTexts {
         return new Text(msg("option.title", pension), msg("option.body", join(rooms, ", "), guest));
     }
 
+    public Text test() {
+        return new Text(msg("test.title"), msg("test.body"));
+    }
+
     private static List<String> rooms(List<StayLine> lines) {
         return lines.stream().map(StayLine::room).toList();
     }

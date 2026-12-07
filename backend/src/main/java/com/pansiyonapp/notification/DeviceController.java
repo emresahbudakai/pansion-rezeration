@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.notification.DeviceDtos.RegisterDeviceRequest;
+import com.pansiyonapp.notification.DeviceDtos.TestPushResponse;
 import com.pansiyonapp.notification.DeviceDtos.UnregisterDeviceRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,5 +40,12 @@ public class DeviceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unregister(@Valid @RequestBody UnregisterDeviceRequest request) {
         service.unregister(CurrentUser.id(), request.expoToken());
+    }
+
+    /** Test notification to all devices of the caller: 409 NO_DEVICE, 429 TOO_MANY_REQUESTS, 503 PUSH_UNAVAILABLE. */
+    @Operation(operationId = "sendTestPush")
+    @PostMapping("/test")
+    TestPushResponse test() {
+        return service.sendTest(CurrentUser.id());
     }
 }

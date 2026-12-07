@@ -935,6 +935,34 @@
         }
       }
     },
+    "/api/me/devices/test" : {
+      "post" : {
+        "tags" : [ "Devices" ],
+        "operationId" : "sendTestPush",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TestPushResponse"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invites/accept" : {
       "post" : {
         "tags" : [ "Team" ],
@@ -2512,6 +2540,23 @@
           }
         },
         "required" : [ "expoToken" ]
+      },
+      "TestPushResponse" : {
+        "type" : "object",
+        "properties" : {
+          "sent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "error" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "failed", "sent" ]
       },
       "AcceptRequest" : {
         "type" : "object",
