@@ -4,7 +4,7 @@ import { Alert, Linking } from 'react-native';
 
 import '@/i18n';
 
-import Personal from '../../app/(app)/settings/personal';
+import Personal from '../../app/(app)/(tabs)/settings/personal';
 
 const mockPush = jest.fn();
 const mockPatch = jest.fn();

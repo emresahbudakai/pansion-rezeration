@@ -5,7 +5,7 @@ import { Alert, Linking, Share, type AlertButton } from 'react-native';
 import '@/i18n';
 import { addDays, formatDayLocative, formatRange, todayIn } from '@/stays/dates';
 
-import StayDetail from '../../app/(app)/stays/[sid]/index';
+import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();

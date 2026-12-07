@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import '@/i18n';
 
-import Pension from '../../app/(app)/settings/pension';
-import Settings from '../../app/(app)/(tabs)/settings';
+import Pension from '../../app/(app)/(tabs)/settings/pension';
+import Settings from '../../app/(app)/(tabs)/settings/index';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import '@/i18n';
 
-import Settings from '../../app/(app)/(tabs)/settings';
+import Settings from '../../app/(app)/(tabs)/settings/index';
 
 const mockSignOut = jest.fn();
 

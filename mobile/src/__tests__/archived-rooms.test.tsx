@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import '@/i18n';
 import { structureQueryKey } from '@/setup/structure';
 
-import ArchivedRooms from '../../app/(app)/settings/archived-rooms';
-import Rooms from '../../app/(app)/settings/rooms';
+import ArchivedRooms from '../../app/(app)/(tabs)/settings/archived-rooms';
+import Rooms from '../../app/(app)/(tabs)/settings/rooms';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();

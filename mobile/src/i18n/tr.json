@@ -9,6 +9,11 @@
     "save": "Kaydet",
     "back": "Geri"
   },
+  "form": {
+    "discardTitle": "Değişiklikler kaydedilmeyecek",
+    "discard": "Çık",
+    "keepEditing": "Düzenlemeye devam et"
+  },
   "inputs": {
     "less": "Azalt",
     "minusSign": "−",

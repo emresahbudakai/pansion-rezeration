@@ -4,8 +4,8 @@ import { Alert, Share } from 'react-native';
 
 import '@/i18n';
 
-import Member from '../../app/(app)/settings/member/[uid]';
-import Team from '../../app/(app)/settings/team';
+import Member from '../../app/(app)/(tabs)/settings/member/[uid]';
+import Team from '../../app/(app)/(tabs)/settings/team';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 
 import '@/i18n';
 
-import Today from '../../app/(app)/(tabs)/today';
+import Today from '../../app/(app)/(tabs)/(today)/today';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();

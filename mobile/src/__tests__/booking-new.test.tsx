@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
@@ -7,7 +8,9 @@ import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso 
 
 import NewStay from '../../app/(app)/stays/new';
 
-const mockReplace = jest.fn();
+const mockPush = jest.fn();
+const mockDismiss = jest.fn();
+const mockBack = jest.fn();
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -18,8 +21,11 @@ jest.mock('@/session/SessionProvider', () => ({
   useCan: () => ({ edit: true, manage: true }),
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ replace: jest.fn(), push: mockPush, back: mockBack, dismiss: mockDismiss }),
   useLocalSearchParams: () => mockParams,
+  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/client', () => ({
   api: {
@@ -324,7 +330,7 @@ test('conflict keeps the form and shows blocker and free rooms', async () => {
   expectGuests('101', 2);
   expect(screen.getByText(`Geliş=${checkIn}`)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
-  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 test('option held asks and resends with override', async () => {
@@ -345,14 +351,14 @@ test('option held asks and resends with override', async () => {
   expect(await screen.findByText('Bu oda Mustafa Uçar için opsiyonlu (bitiş: 6 Ara 18:00).')).toBeOnTheScreen();
   expect(screen.getByText('Yine de kaydedersen opsiyon iptal olur.')).toBeOnTheScreen();
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
-  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockPush).not.toHaveBeenCalled();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Yine de kaydet' }));
   await waitFor(() => expect(bookingCalls()).toHaveLength(2));
   const [first, second] = bookingCalls().map((c) => c[1].body);
   expect(first.overrideOptions).toBe(false);
   expect(second).toEqual({ ...first, overrideOptions: true });
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/stays/S1'));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/stays/S1'));
 });
 
 test('editing after option held drops the stale override and sends the edited form', async () => {
@@ -632,8 +638,11 @@ test('success opens the first stay', async () => {
   const invalidate = jest.spyOn(client, 'invalidateQueries');
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/stays/S1'));
-  expect(mockReplace).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/stays/S1'));
+  expect(mockPush).toHaveBeenCalledTimes(1);
+  // The form closes first, so the stay opens inside the tab the form was opened from.
+  expect(mockDismiss).toHaveBeenCalledTimes(1);
+  expect(mockDismiss.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['occupancy', 'p-1'] });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['availability', 'p-1'] });
 });
@@ -650,7 +659,7 @@ test('success opens the stay without waiting for the refreshes', async () => {
   );
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/stays/S1'));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/stays/S1'));
 });
 
 test('save before the lookup answers keeps the stored note', async () => {
@@ -710,7 +719,7 @@ test('leaving the form while the lookup is pending sends nothing', async () => {
     answer(ok({ guest: null }));
   });
   expect(bookingCalls()).toHaveLength(0);
-  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 test('lookup network error is shown and no booking is sent', async () => {
@@ -725,7 +734,7 @@ test('lookup network error is shown and no booking is sent', async () => {
 
   expect(await screen.findByText('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.')).toBeOnTheScreen();
   expect(bookingCalls()).toHaveLength(0);
-  expect(mockReplace).not.toHaveBeenCalled();
+  expect(mockPush).not.toHaveBeenCalled();
   // The form is kept and can be saved again.
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
 });
@@ -735,4 +744,19 @@ test('guest fields stop at the backend limits', async () => {
   await screen.findByLabelText('Telefon');
   expect(screen.getByLabelText('Misafir adı').props.maxLength).toBe(80);
   expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
+});
+
+test('Vazgeç closes an untouched form, and asks first once something is typed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

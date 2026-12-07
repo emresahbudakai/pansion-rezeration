@@ -40,6 +40,7 @@ import { Button } from '@/ui/Button';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
@@ -107,6 +108,7 @@ export default function NewStay() {
     const error = pension.error ?? structure.error;
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
+        <FormCancel dirty={false} />
         {error ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
@@ -269,7 +271,10 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     save.mutate(final, {
       onSuccess: (res) => {
         const first = res.stays.find((s) => s.roomId === body.rooms[0]?.roomId) ?? res.stays[0];
-        if (first) router.replace(`/stays/${first.id}`);
+        if (!first) return;
+        // Close the form first: the stay then opens inside the tab the form was opened from.
+        router.dismiss();
+        router.push(`/stays/${first.id}`);
       },
       onSettled: () => {
         sending.current = false;
@@ -290,6 +295,17 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   if (lines.length === 0) missing.push(t('stays.missingRoom'));
   if (askPresent && guestPresent === null) missing.push(t('stays.missingGuestPresent'));
   const canSave = missing.length === 0 && depositOk;
+  const dirty =
+    phone !== '' ||
+    name !== '' ||
+    note !== '' ||
+    checkIn !== initial.checkIn ||
+    checkOut !== initial.checkOut ||
+    JSON.stringify(lines) !== JSON.stringify(initial.lines) ||
+    guestPresent !== null ||
+    depositReceived ||
+    depositAmount !== '' ||
+    optionTouched;
 
   const form = (option: boolean): BookingForm => ({
     today,
@@ -355,6 +371,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <FormCancel dirty={dirty} />
       {/* iOS: the ScrollView insets itself for the keyboard; Android: the view shrinks above it. */}
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
         <ScrollView

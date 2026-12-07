@@ -13,6 +13,7 @@ import { bedsLabel } from '@/stays/roomLabel';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
+import { FormCancel } from '@/ui/FormCancel';
 import { Screen } from '@/ui/Screen';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
@@ -45,8 +46,10 @@ export default function NewRoom() {
   });
 
   const groups = structure.data?.groups ?? [];
+  const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== null;
   return (
     <Screen scroll>
+      <FormCancel dirty={dirty} />
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
       <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
       <Stepper value={beds} min={1} max={MAX_BEDS} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />

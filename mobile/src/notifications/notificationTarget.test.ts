@@ -18,10 +18,10 @@ test('EVENING and UNPAID → today departures', () => {
   }
 });
 
-test('OPTION_EXPIRED → stay detail', () => {
+test('OPTION_EXPIRED → stay detail in the Bugün tab (expired options are listed there)', () => {
   expect(notificationTarget({ type: 'OPTION_EXPIRED', pensionId: 'A', stayId: 'S' }, memberships)).toEqual({
     pensionId: 'A',
-    href: '/stays/S',
+    href: '/(today)/stays/S',
   });
 });
 

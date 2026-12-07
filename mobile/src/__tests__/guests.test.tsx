@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/i18n';
 
-import Guests from '../../app/(app)/(tabs)/guests';
+import Guests from '../../app/(app)/(tabs)/(guests)/guests';
 
 const mockPush = jest.fn();
 const mockPost = jest.fn();

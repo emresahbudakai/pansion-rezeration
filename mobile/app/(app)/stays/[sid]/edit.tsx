@@ -34,6 +34,7 @@ import { Button } from '@/ui/Button';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
@@ -70,6 +71,7 @@ export default function EditStay() {
     const error = pension.error ?? structure.error ?? stay.error;
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
+        <FormCancel dirty={false} />
         {error ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
@@ -177,6 +179,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   if (values.name.trim() === '') missing.push(t('stays.guestName'));
   if ((values.phone.trim() === '' && stay.guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const canSave = missing.length === 0 && depositOk;
+  const dirty = JSON.stringify(values) !== JSON.stringify(base);
   const busy = saveStay.isPending || saveGuest.isPending;
 
   const changeCheckIn = (day: string) =>
@@ -210,6 +213,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <FormCancel dirty={dirty} />
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.room')}</Text>

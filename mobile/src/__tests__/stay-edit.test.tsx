@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import '@/i18n';
 
-import StayDetail from '../../app/(app)/stays/[sid]/index';
+import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
 import EditStay from '../../app/(app)/stays/[sid]/edit';
 
 const mockPush = jest.fn();
@@ -20,6 +21,8 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: mockBack }),
   useLocalSearchParams: () => ({ sid: 'S1' }),
+  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/client', () => ({
@@ -356,4 +359,17 @@ test('nights chips and the guest stepper edit the stay', async () => {
 
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(patches(STAY_PATH)[0][1].body).toEqual({ checkOut: '2026-12-11', guestCount: 5, overrideOptions: false });
+});
+
+test('Vazgeç closes an untouched edit, and asks first once a field changed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await renderEdit();
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

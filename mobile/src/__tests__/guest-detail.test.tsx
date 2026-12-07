@@ -5,7 +5,7 @@ import { Alert, type AlertButton } from 'react-native';
 import '@/i18n';
 import { addDays, formatRange, todayIn } from '@/stays/dates';
 
-import GuestDetail from '../../app/(app)/guests/[gid]';
+import GuestDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid]';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();

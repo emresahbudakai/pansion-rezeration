@@ -4,9 +4,10 @@ import { Alert } from 'react-native';
 
 import '@/i18n';
 
-import Group from '../../app/(app)/settings/group/[gid]';
-import Room from '../../app/(app)/settings/room/[rid]';
-import Rooms from '../../app/(app)/settings/rooms';
+import Group from '../../app/(app)/(tabs)/settings/group/[gid]';
+import Room from '../../app/(app)/(tabs)/settings/room/[rid]';
+import Rooms from '../../app/(app)/(tabs)/settings/rooms';
+import NewRoom from '../../app/(app)/settings/room/new';
 
 const mockBack = jest.fn();
 const mockPush = jest.fn();
@@ -21,6 +22,9 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, push: mockPush }),
   useLocalSearchParams: () => ({ rid: 'r-1', gid: 'g-2' }),
+  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/api/client', () => ({
   api: {
@@ -200,4 +204,17 @@ test('group rename: Diğer is normalized and may not match another group', async
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
   expect(mockPatch.mock.calls[0][1].body).toEqual({ name: 'Bahçe Evi' });
+});
+
+test('new room: Vazgeç closes an untouched form, and asks first once a name is typed', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await render(wrap(<NewRoom />));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.changeText(screen.getByLabelText('Oda adı / numarası'), '301');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

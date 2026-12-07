@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import '@/i18n';
 import { addDays, formatDay, todayIn } from '@/stays/dates';
 
-import Occupancy from '../../app/(app)/(tabs)/occupancy';
+import Occupancy from '../../app/(app)/(tabs)/(occupancy)/occupancy';
 
 const mockPush = jest.fn();
 const mockGet = jest.fn();
