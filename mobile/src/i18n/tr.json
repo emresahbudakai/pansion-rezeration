@@ -9,6 +9,15 @@
     "save": "Kaydet",
     "back": "Geri"
   },
+  "inputs": {
+    "less": "Azalt",
+    "minusSign": "−",
+    "plusSign": "+",
+    "more": "Artır",
+    "nightsChip": "{{count}} gece",
+    "checkoutLine": "Çıkış: {{date}}",
+    "timeFieldHint": "Saat seçmek için dokunun"
+  },
   "errors": {
     "UNKNOWN": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "NETWORK": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",

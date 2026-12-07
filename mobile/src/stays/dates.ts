@@ -67,6 +67,7 @@ function utcNoon(day: string): Date {
 
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short', weekday: 'short' });
 const dayMonthLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+const dayLongWeekday = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long', weekday: 'long' });
 const dayOnly = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric' });
 const dayMonthShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
@@ -78,6 +79,11 @@ export function formatDay(day: string): string {
 /** '6 Ara' */
 export function formatDayMonth(day: string, style: 'short' | 'long' = 'short'): string {
   return (style === 'long' ? dayMonthLong : dayMonthShort).format(utcNoon(day));
+}
+
+/** '2026-12-12' -> '12 Aralık Cumartesi' */
+export function formatDayLong(day: string): string {
+  return dayLongWeekday.format(utcNoon(day));
 }
 
 // Turkish locative suffix by month (vowel harmony + consonant assimilation): "6 Aralık'ta", "6 Kasım'da".
