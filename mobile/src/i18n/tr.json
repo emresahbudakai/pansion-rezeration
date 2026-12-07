@@ -260,7 +260,6 @@
     "optionUntilDay": "Opsiyon bitiş günü",
     "optionUntilTime": "Opsiyon bitiş saati",
     "optionAfterArrival": "Opsiyon, misafirin geliş gününden sonra bitiyor.",
-    "optionTimeInvalid": "Saati SS:dd biçiminde girin (örneğin 18:00).",
     "missing": "Kaydetmek için eksik: {{fields}}",
     "missingRoom": "oda",
     "missingGuestPresent": "misafir pansiyonda mı sorusu",
@@ -275,7 +274,13 @@
     "received": "Alındı",
     "notReceived": "Alınmadı",
     "deposit": "Kapora: {{state}}",
-    "depositWithAmount": "Alındı ({{amount}})",
+    "depositAdd": "Ekle",
+    "depositChange": "Değiştir",
+    "depositSwitch": "Kapora alındı",
+    "checkInSheet": {
+      "title": "Hangi odalar geldi?",
+      "confirm": "Tamam"
+    },
     "optionUntil": "Opsiyon bitişi: {{until}}",
     "otherRooms": "Diğer odalar",
     "siblingLine": "{{range}} · {{count}} kişi",

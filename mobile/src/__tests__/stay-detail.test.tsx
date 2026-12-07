@@ -13,6 +13,7 @@ const mockPost = jest.fn();
 const mockPatch = jest.fn();
 let mockEdit = true;
 let mockPicked: Record<string, string> = {};
+let depositTracking = false;
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -37,6 +38,17 @@ jest.mock('@/ui/DateField', () => ({
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled: !!disabled }} onPress={() => onChange(mockPicked[label])}>
         <Text>{`${label}=${value} min=${minimumDay ?? ''}`}</Text>
+      </Pressable>
+    );
+  },
+}));
+
+jest.mock('@/ui/TimeField', () => ({
+  TimeField: ({ label, value, onChange }: { label: string; value: string; onChange: (t: string) => void }) => {
+    const { Pressable, Text } = jest.requireActual('react-native');
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChange(mockPicked[label])}>
+        <Text>{`${label}=${value}`}</Text>
       </Pressable>
     );
   },
@@ -100,6 +112,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockEdit = true;
   mockPicked = {};
+  depositTracking = false;
   stay = baseStay();
   postResults = {};
   mockGet.mockImplementation(async (path: string) => {
@@ -109,7 +122,7 @@ beforeEach(() => {
         name: 'Köy Pansiyon',
         timezone: TZ,
         locationUrl: 'https://maps.example/x',
-        depositTracking: false,
+        depositTracking,
         countryCode: 'TR',
         morningTime: '08:00',
         eveningTime: '20:00',
@@ -146,19 +159,115 @@ test('shows guest, room, dates, nights and last change', async () => {
   expect(screen.getByText('Son değişiklik: Ahmet, 3 Ara 14:20')).toBeOnTheScreen();
 });
 
-test('check-in calls the endpoint and refreshes', async () => {
-  postResults['/api/pensions/{pid}/stays/{sid}/check-in'] = () => {
+const CHECK_IN = '/api/pensions/{pid}/stays/check-in';
+
+test('single room check-in posts only this stay and refreshes', async () => {
+  // A sibling arriving tomorrow is not a check-in target: no sheet.
+  stay.siblings = [{ ...sibling('S2', '102', 1), checkIn: addDays(today, 1) }];
+  postResults[CHECK_IN] = () => {
     stay.status = 'CHECKED_IN';
-    return ok({});
+    return ok([]);
   };
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Geldi' }));
 
-  await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/check-in')).toHaveLength(1));
-  expect(posts('/api/pensions/{pid}/stays/{sid}/check-in')[0][1]).toEqual({ params: { path: { pid: 'p-1', sid: 'S1' } } });
+  await waitFor(() => expect(posts(CHECK_IN)).toHaveLength(1));
+  expect(posts(CHECK_IN)[0][1]).toEqual({ params: { path: { pid: 'p-1' } }, body: { stayIds: ['S1'] } });
+  expect(screen.queryByText('Hangi odalar geldi?')).toBeNull();
   await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Geldi' })).toBeNull());
   expect(screen.getByLabelText('Geldi')).toBeOnTheScreen(); // the status badge
+});
+
+test('two rooms open the sheet; only the ticked rooms are checked in', async () => {
+  stay.siblings = [sibling('S2', '102', 1)];
+  postResults[CHECK_IN] = () => {
+    stay.status = 'CHECKED_IN';
+    return ok([]);
+  };
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Geldi' }));
+
+  expect(await screen.findByText('Hangi odalar geldi?')).toBeOnTheScreen();
+  expect(mockPost).not.toHaveBeenCalled();
+  const room1 = screen.getByRole('checkbox', { name: 'Oda 101' });
+  const room2 = screen.getByRole('checkbox', { name: 'Oda 102' });
+  expect(room1).toBeChecked();
+  expect(room2).toBeChecked();
+
+  // No room ticked: nothing to confirm.
+  await fireEvent.press(room1);
+  await fireEvent.press(room2);
+  expect(screen.getByRole('button', { name: 'Tamam' })).toBeDisabled();
+  await fireEvent.press(room1);
+  expect(room2).not.toBeChecked();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
+
+  await waitFor(() => expect(posts(CHECK_IN)).toHaveLength(1));
+  expect(posts(CHECK_IN)[0][1]).toEqual({ params: { path: { pid: 'p-1' } }, body: { stayIds: ['S1'] } });
+  await waitFor(() => expect(screen.queryByText('Hangi odalar geldi?')).toBeNull());
+});
+
+test('deposit row offers Ekle and saves the deposit fields', async () => {
+  depositTracking = true;
+  mockPatch.mockImplementation(async () => {
+    stay.depositReceived = true;
+    stay.depositAmountMinor = 150000;
+    stay.currency = 'TRY';
+    return ok({ stay: {}, overriddenStayIds: [] });
+  });
+  await render(wrap(<StayDetail />));
+  expect(await screen.findByText('Kapora: Alınmadı')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Ekle' }));
+
+  // Adding a deposit: the switch starts on.
+  expect(screen.getByRole('switch', { name: 'Kapora alındı' })).toHaveProp('value', true);
+  await fireEvent.changeText(screen.getByLabelText('Kapora tutarı (TL)'), '1500');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][0]).toBe('/api/pensions/{pid}/stays/{sid}');
+  expect(mockPatch.mock.calls[0][1]).toEqual({
+    params: { path: { pid: 'p-1', sid: 'S1' } },
+    body: { overrideOptions: false, depositReceived: true, depositAmountMinor: 150000 },
+  });
+  expect(await screen.findByText('Kapora: ₺1.500')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Değiştir' })).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Kapora alındı' })).toBeNull();
+});
+
+test('stale deposit save keeps the typed amount and re-reads the stay', async () => {
+  depositTracking = true;
+  mockPatch.mockImplementation(async () => conflict({ code: 'STAY_CHANGED' }));
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Ekle' }));
+  await fireEvent.changeText(screen.getByLabelText('Kapora tutarı (TL)'), '1500');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  expect((await screen.findAllByText(/Bu kayıt az önce başka biri tarafından değiştirildi/)).length).toBeGreaterThan(0);
+  await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
+  expect(screen.getByLabelText('Kapora tutarı (TL)')).toHaveProp('value', '1500');
+});
+
+test('viewer sees the deposit row without its button', async () => {
+  depositTracking = true;
+  mockEdit = false;
+  stay.depositReceived = true;
+  stay.depositAmountMinor = 150050;
+  stay.currency = 'TRY';
+  await render(wrap(<StayDetail />));
+  expect(await screen.findByText('Kapora: ₺1.500,50')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Değiştir' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ekle' })).toBeNull();
+});
+
+test('cancelled stay hides the deposit row', async () => {
+  depositTracking = true;
+  stay.status = 'CANCELLED';
+  stay.cancelReason = 'CANCELLED';
+  await render(wrap(<StayDetail />));
+  expect(await screen.findByLabelText('İptal')).toBeOnTheScreen();
+  expect(screen.queryByText(/Kapora/)).toBeNull();
 });
 
 test('payment toggles received', async () => {
@@ -349,7 +458,8 @@ test('option expiry extends to the picked pension time', async () => {
   postResults['/api/pensions/{pid}/stays/{sid}/option-expiry'] = () => ok({});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Süreyi uzat' }));
-  await fireEvent.changeText(screen.getByLabelText('Opsiyon bitiş saati'), '20:30');
+  mockPicked = { 'Opsiyon bitiş saati': '20:30' };
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyon bitiş saati' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Süreyi kaydet' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/option-expiry')).toHaveLength(1));
@@ -373,7 +483,7 @@ test('release option cancels with OPTION_RELEASED', async () => {
 });
 
 test('stale write shows the changed message and re-reads the stay', async () => {
-  postResults['/api/pensions/{pid}/stays/{sid}/check-in'] = () => conflict({ code: 'STAY_CHANGED' });
+  postResults[CHECK_IN] = () => conflict({ code: 'STAY_CHANGED' });
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Geldi' }));
 

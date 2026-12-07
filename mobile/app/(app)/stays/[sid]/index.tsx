@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -10,8 +10,12 @@ import type { components } from '@/api/schema';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
+import { liraToMinor } from '@/stays/bookingForm';
+import { CheckInSheet } from '@/stays/CheckInSheet';
+import { checkInTargets } from '@/stays/checkInTargets';
 import { conflictLines, optionHeldLines } from '@/stays/conflicts';
 import { addDays, dayIn, defaultOptionExpiry, formatDayMonth, formatRange, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { buildStayPatch, editValuesOf, minorToLira } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
 import { callUrl, whatsAppUrl } from '@/stays/phone';
 import { shareText } from '@/stays/share';
@@ -26,13 +30,12 @@ import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
+import { TimeField } from '@/ui/TimeField';
 import { UndoBar } from '@/ui/UndoBar';
 import { roomLabel } from '@/stays/roomLabel';
 
 type Stay = components['schemas']['StayDetail'];
 type Pension = components['schemas']['PensionDto'];
-
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 type Op = { run: () => Promise<unknown> };
 
@@ -99,11 +102,26 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const [optionDay, setOptionDay] = useState('');
   const [optionTime, setOptionTime] = useState('');
   const [extendOpen, setExtendOpen] = useState(false);
+  const [checkInOpen, setCheckInOpen] = useState(false);
+  const [depositOpen, setDepositOpen] = useState(false);
 
   const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void) =>
     mutation.mutate({ run }, { onSuccess: onDone });
 
-  const checkIn = () => write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/check-in', { params: { path } })));
+  // This room and the booking's other rooms that can arrive today; more than one asks which ones did.
+  const targets = checkInTargets(
+    [{ stayId: stay.id, roomName: stay.roomName, status: stay.status, checkIn: stay.checkIn }, ...stay.siblings],
+    today,
+  );
+  const checkInStays = (stayIds: string[]) =>
+    write(async () =>
+      unwrap(await api.POST('/api/pensions/{pid}/stays/check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
+    );
+  const checkIn = () => (targets.length > 1 ? setCheckInOpen(true) : checkInStays([stay.id]));
+  const confirmCheckIn = (stayIds: string[]) => {
+    setCheckInOpen(false);
+    checkInStays(stayIds);
+  };
   const confirmOption = () =>
     write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/confirm', { params: { path } })));
   const setPayment = (received: boolean) =>
@@ -119,12 +137,28 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
     setOptionTime(timeIn(expiry, tz));
     setOptionOpen(true);
   };
-  const timeOk = TIME_RE.test(optionTime);
   const saveOptionExpiry = () => {
     const optionExpiresAt = zonedDateTimeToIso(optionDay, optionTime, tz);
     write(
       async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/option-expiry', { params: { path }, body: { optionExpiresAt } })),
       () => setOptionOpen(false),
+    );
+  };
+
+  const openDeposit = () => {
+    mutation.reset(); // the editor shows only its own save's error
+    setDepositOpen(true);
+  };
+  // Only the deposit fields go out; a stale stay comes back as STAY_CHANGED and the editor keeps what was typed.
+  const saveDeposit = (depositReceived: boolean, depositAmount: string) => {
+    const body = buildStayPatch(stay, { ...editValuesOf(stay), depositReceived, depositAmount, depositTracking: true });
+    if (!body) {
+      setDepositOpen(false);
+      return;
+    }
+    write(
+      async () => unwrap(await api.PATCH('/api/pensions/{pid}/stays/{sid}', { params: { path }, body })),
+      () => setDepositOpen(false),
     );
   };
 
@@ -205,11 +239,14 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   else if (apiError?.problem && apiError.code === 'OPTION_HELD') notice = optionHeldLines(apiError.problem, t, tz);
 
   const at = (iso: string) => `${formatDayMonth(dayIn(iso, tz))} ${timeIn(iso, tz)}`;
+  const minor = stay.depositAmountMinor;
   const deposit = stay.depositReceived
-    ? stay.depositAmountMinor != null
-      ? t('stays.depositWithAmount', {
-          amount: new Intl.NumberFormat('tr-TR', { style: 'currency', currency: stay.currency ?? 'TRY' }).format(stay.depositAmountMinor / 100),
-        })
+    ? minor != null
+      ? new Intl.NumberFormat('tr-TR', {
+          style: 'currency',
+          currency: stay.currency ?? 'TRY',
+          minimumFractionDigits: minor % 100 === 0 ? 0 : 2,
+        }).format(minor / 100)
       : t('stays.received')
     : t('stays.notReceived');
 
@@ -249,7 +286,19 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         <Text style={{ color: stay.paymentReceived ? colors.text : colors.danger }}>
           {t('stays.payment', { state: stay.paymentReceived ? t('stays.received') : t('stays.notReceived') })}
         </Text>
-        {pension.depositTracking ? <Text style={{ color: colors.text }}>{t('stays.deposit', { state: deposit })}</Text> : null}
+        {pension.depositTracking && stay.status !== 'CANCELLED' ? (
+          <View style={styles.depositRow}>
+            <Text style={[styles.depositText, { color: colors.text }]}>{t('stays.deposit', { state: deposit })}</Text>
+            {canEdit ? (
+              <Button
+                title={stay.depositReceived ? t('stays.depositChange') : t('stays.depositAdd')}
+                variant="secondary"
+                disabled={busy}
+                onPress={openDeposit}
+              />
+            ) : null}
+          </View>
+        ) : null}
 
         {stay.siblings.length > 0 ? (
           <View style={styles.siblings}>
@@ -300,15 +349,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
                     {optionOpen ? (
                       <>
                         <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
-                        <TextField
-                          label={t('stays.optionUntilTime')}
-                          value={optionTime}
-                          onChangeText={setOptionTime}
-                          keyboardType="numbers-and-punctuation"
-                          maxLength={5}
-                          error={timeOk ? undefined : t('stays.optionTimeInvalid')}
-                        />
-                        <Button title={t('stays.action.saveOptionExpiry')} disabled={busy || !timeOk} onPress={saveOptionExpiry} />
+                        <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={setOptionTime} />
+                        <Button title={t('stays.action.saveOptionExpiry')} disabled={busy} onPress={saveOptionExpiry} />
                       </>
                     ) : null}
                   </View>
@@ -388,12 +430,82 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           </Text>
         ) : null}
       </ScrollView>
+      <CheckInSheet
+        visible={checkInOpen}
+        targets={targets}
+        initiallyChecked={targets.map((r) => r.stayId)}
+        onConfirm={confirmCheckIn}
+        onClose={() => setCheckInOpen(false)}
+      />
+      <DepositEditor
+        visible={depositOpen}
+        stay={stay}
+        busy={busy}
+        error={depositOpen ? error : null}
+        onSave={saveDeposit}
+        onClose={() => setDepositOpen(false)}
+      />
       {undo ? (
         <View style={styles.undo}>
           <UndoBar id={undo.id} message={undo.message} onUndo={() => restore(undo.stayIds)} onHide={() => setUndo(null)} />
         </View>
       ) : null}
     </SafeAreaView>
+  );
+}
+
+type DepositEditorProps = {
+  visible: boolean;
+  stay: Stay;
+  busy: boolean;
+  error: Error | null;
+  onSave: (depositReceived: boolean, depositAmount: string) => void;
+  onClose: () => void;
+};
+
+/** Small bottom window: "Kapora alındı" switch and the amount. */
+function DepositEditor({ visible, onClose, ...rest }: DepositEditorProps) {
+  const { colors } = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.sheetRoot}>
+        <Pressable style={styles.backdrop} onPress={onClose} accessible={false} />
+        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          {/* Mounted per opening, so it starts from the stay every time. */}
+          {visible ? <DepositForm onClose={onClose} {...rest} /> : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function DepositForm({ stay, busy, error, onSave, onClose }: Omit<DepositEditorProps, 'visible'>) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  // Opened to add or change a received deposit, so the switch starts on; turning it off marks it not received.
+  const [received, setReceived] = useState(true);
+  const [amount, setAmount] = useState(stay.depositAmountMinor != null ? minorToLira(stay.depositAmountMinor) : '');
+  const amountOk = !received || amount.trim() === '' || liraToMinor(amount) !== null;
+  return (
+    <>
+      <View style={styles.switchRow}>
+        <Text style={[styles.depositText, { color: colors.text }]}>{t('stays.depositSwitch')}</Text>
+        <Switch accessibilityLabel={t('stays.depositSwitch')} value={received} onValueChange={setReceived} />
+      </View>
+      {received ? (
+        <TextField
+          label={t('stays.depositAmount')}
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          maxLength={12}
+          error={amountOk ? undefined : t('stays.depositInvalid')}
+        />
+      ) : null}
+      {error ? <ErrorText message={errorMessage(error, t)} /> : null}
+      <Button title={t('common.save')} disabled={busy || !amountOk} onPress={() => onSave(received, amount)} />
+      <Button title={t('common.cancel')} variant="secondary" onPress={onClose} />
+    </>
   );
 }
 
@@ -415,4 +527,10 @@ const styles = StyleSheet.create({
   panel: { gap: 8 },
   lastChange: { fontSize: 13 },
   undo: { paddingHorizontal: 16, paddingBottom: 8 },
+  depositRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  depositText: { flex: 1, fontSize: 16 },
+  sheetRoot: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { flex: 1 },
+  sheet: { borderTopWidth: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: 32, gap: 12 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
 });
