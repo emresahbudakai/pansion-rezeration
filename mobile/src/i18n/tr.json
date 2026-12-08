@@ -343,8 +343,8 @@
     "viewTable": "Tablo",
     "viewSearch": "Ara",
     "views": "Görünüm",
-    "prevWeek": "Önceki hafta",
-    "nextWeek": "Sonraki hafta",
+    "prevPeriod": "Önceki 30 gün",
+    "nextPeriod": "Sonraki 30 gün",
     "today": "Bugün"
   },
   "today": {

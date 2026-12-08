@@ -1,17 +1,33 @@
-import { useMemo } from 'react';
+import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  PixelRatio,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
 
 import { shortName } from './conflicts';
 import { daysFrom, formatDay, formatRange } from './dates';
+import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridSizes } from './gridLayout';
 import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { kindStyle, stayKind } from './visual';
 import { roomLabel } from './roomLabel';
 
-export type GridRoom = { id: string; name: string };
-export type GridGroup = { id: string; name: string; isDefault: boolean; rooms: GridRoom[] };
+export type { GridGroup, GridRoom };
+
+export type OccupancyGridHandle = {
+  /** Scrolls the days back to the first column (the window's start). */
+  scrollToStart: () => void;
+};
 
 type Props = {
   groups: GridGroup[];
@@ -20,18 +36,18 @@ type Props = {
   days: number;
   today: string;
   canEdit: boolean;
-  /** The shown stays belong to another week (a new week is loading): dim the grid and ignore taps. */
+  /** The shown stays belong to another window (a new one is loading): dim the grid and ignore taps. */
   stale?: boolean;
   onBarPress: (stayId: string) => void;
   onEmptyCellPress: (roomId: string, day: string) => void;
+  ref?: Ref<OccupancyGridHandle>;
 };
 
-const ROW_MIN_HEIGHT = 48;
-
 /**
- * Rooms down, days across. A plain ScrollView (not a virtualised list): a pension has tens of rooms, and a
- * ScrollView keeps the layout simple. The room column grows with the font size; bar text is one
- * line with an ellipsis.
+ * Rooms down, days across. The date header stays on top while scrolling down and the room column stays on the
+ * left while scrolling right: a vertical ScrollView holds [room column | horizontal ScrollView of the body], and the
+ * header (outside it) follows the body's horizontal offset through a ref, so scrolling never re-renders the grid.
+ * Every part takes its sizes from one `gridSizes` object, so rows and columns line up exactly.
  */
 export function OccupancyGrid({
   groups,
@@ -43,102 +59,198 @@ export function OccupancyGrid({
   stale = false,
   onBarPress,
   onEmptyCellPress,
+  ref,
 }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const window = useWindowDimensions();
+  // The grid's own width (inside the screen padding); the window width until the first layout.
+  const [width, setWidth] = useState<number | null>(null);
+  const fontScale = PixelRatio.getFontScale();
+  const sizes = useMemo(() => gridSizes(width ?? window.width, fontScale), [width, window.width, fontScale]);
   const columns = useMemo(() => daysFrom(from, days), [from, days]);
   const bars = useMemo(() => layoutBars(stays, from, days), [stays, from, days]);
+  const rows = useMemo(() => gridRows(groups), [groups]);
   const now = new Date();
-  // Rows grow with the user's font size so one line of bar text always fits.
-  const rowHeight = ROW_MIN_HEIGHT * Math.max(1, PixelRatio.getFontScale());
+  const headerRef = useRef<ScrollViewInstance>(null);
+  const bodyRef = useRef<ScrollViewInstance>(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToStart: () => {
+      bodyRef.current?.scrollTo({ x: 0, animated: false });
+      headerRef.current?.scrollTo({ x: 0, animated: false });
+    },
+  }));
+
+  const onBodyScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    headerRef.current?.scrollTo({ x: e.nativeEvent.contentOffset.x, animated: false });
+
+  const bodyWidth = sizes.dayWidth * days;
+  const band = colors.border;
+  const rowBorder = { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={stale ? styles.stale : undefined}>
+    <View style={[styles.fill, stale && styles.stale]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.row}>
-        <View style={styles.nameCol} />
-        <View style={styles.cells}>
-          {columns.map((day) => (
-            <View
-              key={day}
-              accessible
-              accessibilityLabel={day === today ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
-              style={[styles.headCell, day === today && { backgroundColor: colors.border }]}>
-              <Text numberOfLines={2} style={[styles.headText, { color: colors.textMuted }]}>
-                {formatDay(day)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-      {groups.map((group) => (
-        <View key={group.id}>
-          {group.isDefault ? null : (
-            <Text accessibilityRole="header" style={[styles.groupTitle, { color: colors.text }]}>
-              {group.name}
-            </Text>
-          )}
-          {group.rooms.map((room) => {
-            const roomBars = bars.get(room.id) ?? [];
-            const taken = occupiedColumns(roomBars);
-            return (
+        <View testID="grid-corner" style={{ width: sizes.roomColWidth, height: sizes.headerHeight }} />
+        <ScrollView ref={headerRef} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}>
+          <View style={[styles.row, { width: bodyWidth }]}>
+            {columns.map((day) => (
               <View
-                key={room.id}
-                style={[styles.row, { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-                <View style={styles.nameCol}>
-                  <Text style={[styles.roomName, { color: colors.text }]}>{roomLabel(room.name)}</Text>
-                </View>
-                <View style={[styles.cells, { minHeight: rowHeight }]}>
-                  {columns.map((day, col) => {
-                    const covered = taken.has(col);
-                    const tappable = canEdit && !covered && !stale;
-                    return (
-                      <Pressable
-                        key={day}
-                        disabled={!tappable}
-                        // A cell under a bar is not "empty": hide it from screen readers entirely.
-                        accessible={covered ? false : undefined}
-                        accessibilityElementsHidden={covered}
-                        importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
-                        accessibilityRole={tappable ? 'button' : undefined}
-                        accessibilityLabel={t(canEdit ? 'stays.emptyCellLabel' : 'stays.freeCellLabel', {
-                          room: roomLabel(room.name),
-                          date: formatDay(day),
-                        })}
-                        onPress={() => onEmptyCellPress(room.id, day)}
-                        style={[
-                          styles.cell,
-                          { borderLeftColor: colors.border },
-                          day === today && { backgroundColor: colors.border },
-                        ]}
-                      />
-                    );
-                  })}
-                  {roomBars.map((bar) => (
-                    <StayBar
-                      key={bar.stayId}
-                      bar={bar}
-                      roomName={roomLabel(room.name)}
-                      days={days}
-                      today={today}
-                      now={now}
-                      disabled={stale}
-                      onPress={onBarPress}
-                    />
-                  ))}
-                </View>
+                key={day}
+                accessible
+                accessibilityLabel={day === today ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
+                style={[
+                  styles.headCell,
+                  { width: sizes.dayWidth, height: sizes.headerHeight },
+                  day === today && { backgroundColor: colors.border },
+                ]}>
+                <Text numberOfLines={2} style={[styles.headText, { color: colors.textMuted }]}>
+                  {formatDay(day)}
+                </Text>
               </View>
-            );
-          })}
+            ))}
+          </View>
+        </ScrollView>
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.row}>
+          <View testID="grid-col" style={{ width: sizes.roomColWidth }}>
+            {rows.map((row) =>
+              row.kind === 'group' ? (
+                <View
+                  key={row.key}
+                  testID={`grid-col-${row.key}`}
+                  style={[styles.groupBand, { height: rowHeight(row, sizes), backgroundColor: band }]}>
+                  <Text accessibilityRole="header" numberOfLines={1} style={[styles.groupTitle, { color: colors.text }]}>
+                    {row.group.name}
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  key={row.key}
+                  testID={`grid-col-${row.key}`}
+                  style={[styles.nameCell, rowBorder, { height: rowHeight(row, sizes) }]}>
+                  <Text numberOfLines={1} style={[styles.roomName, { color: colors.text }]}>
+                    {roomLabel(row.room.name)}
+                  </Text>
+                </View>
+              ),
+            )}
+          </View>
+          <ScrollView ref={bodyRef} testID="grid-hscroll" horizontal onScroll={onBodyScroll} scrollEventThrottle={16}>
+            <View style={{ width: bodyWidth }}>
+              {rows.map((row) =>
+                row.kind === 'group' ? (
+                  // The kat band continues across the days: same height and colour as in the room column.
+                  <View
+                    key={row.key}
+                    testID={`grid-body-${row.key}`}
+                    style={{ height: rowHeight(row, sizes), backgroundColor: band }}
+                  />
+                ) : (
+                  <RoomRow
+                    key={row.key}
+                    testID={`grid-body-${row.key}`}
+                    room={row.room}
+                    roomBars={bars.get(row.room.id) ?? []}
+                    columns={columns}
+                    sizes={sizes}
+                    rowStyle={rowBorder}
+                    today={today}
+                    now={now}
+                    canEdit={canEdit}
+                    stale={stale}
+                    onBarPress={onBarPress}
+                    onEmptyCellPress={onEmptyCellPress}
+                  />
+                ),
+              )}
+            </View>
+          </ScrollView>
         </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function RoomRow({
+  testID,
+  room,
+  roomBars,
+  columns,
+  sizes,
+  rowStyle,
+  today,
+  now,
+  canEdit,
+  stale,
+  onBarPress,
+  onEmptyCellPress,
+}: {
+  testID: string;
+  room: GridRoom;
+  roomBars: Bar[];
+  columns: string[];
+  sizes: GridSizes;
+  rowStyle: { borderTopColor: string; borderTopWidth: number };
+  today: string;
+  now: Date;
+  canEdit: boolean;
+  stale: boolean;
+  onBarPress: (stayId: string) => void;
+  onEmptyCellPress: (roomId: string, day: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const taken = occupiedColumns(roomBars);
+  return (
+    <View testID={testID} style={[styles.row, rowStyle, { height: sizes.rowHeight }]}>
+      {columns.map((day, col) => {
+        const covered = taken.has(col);
+        const tappable = canEdit && !covered && !stale;
+        return (
+          <Pressable
+            key={day}
+            disabled={!tappable}
+            // A cell under a bar is not "empty": hide it from screen readers entirely.
+            accessible={covered ? false : undefined}
+            accessibilityElementsHidden={covered}
+            importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+            accessibilityRole={tappable ? 'button' : undefined}
+            accessibilityLabel={t(canEdit ? 'stays.emptyCellLabel' : 'stays.freeCellLabel', {
+              room: roomLabel(room.name),
+              date: formatDay(day),
+            })}
+            onPress={() => onEmptyCellPress(room.id, day)}
+            style={[
+              styles.cell,
+              { width: sizes.dayWidth, borderLeftColor: colors.border },
+              day === today && { backgroundColor: colors.border },
+            ]}
+          />
+        );
+      })}
+      {roomBars.map((bar) => (
+        <StayBar
+          key={bar.stayId}
+          bar={bar}
+          roomName={roomLabel(room.name)}
+          dayWidth={sizes.dayWidth}
+          today={today}
+          now={now}
+          disabled={stale}
+          onPress={onBarPress}
+        />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 function StayBar({
   bar,
   roomName,
-  days,
+  dayWidth,
   today,
   now,
   disabled,
@@ -146,7 +258,7 @@ function StayBar({
 }: {
   bar: Bar;
   roomName: string;
-  days: number;
+  dayWidth: number;
   today: string;
   now: Date;
   disabled: boolean;
@@ -173,8 +285,8 @@ function StayBar({
       style={[
         styles.bar,
         {
-          left: `${(bar.startCol / days) * 100}%`,
-          width: `${(bar.span / days) * 100}%`,
+          left: bar.startCol * dayWidth,
+          width: bar.span * dayWidth,
           // Checked-out stays are faded (border and fill only, so the text stays readable) with a dashed edge.
           borderColor: faded ? `${style.color}99` : style.color,
           backgroundColor: faded ? `${style.color}1A` : colors.surface,
@@ -221,18 +333,19 @@ function Stripes({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   stale: { opacity: 0.5 },
   stripes: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   stripe: { width: 2, marginRight: 6, opacity: 0.2 },
   content: { paddingBottom: 24 },
-  row: { flexDirection: 'row', alignItems: 'stretch' },
-  nameCol: { minWidth: 44, maxWidth: '30%', flexShrink: 0, paddingHorizontal: 4, justifyContent: 'center' },
+  row: { flexDirection: 'row' },
+  nameCell: { paddingHorizontal: 4, justifyContent: 'center' },
   roomName: { fontSize: 14, fontWeight: '600' },
-  cells: { flex: 1, flexDirection: 'row', position: 'relative' },
-  headCell: { flex: 1, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  headCell: { paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   headText: { fontSize: 11, textAlign: 'center' },
-  cell: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
-  groupTitle: { fontSize: 15, fontWeight: '700', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 4 },
+  cell: { borderLeftWidth: StyleSheet.hairlineWidth },
+  groupBand: { paddingHorizontal: 4, justifyContent: 'center' },
+  groupTitle: { fontSize: 15, fontWeight: '700' },
   bar: {
     position: 'absolute',
     top: 3,
