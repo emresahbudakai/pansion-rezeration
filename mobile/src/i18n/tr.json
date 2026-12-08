@@ -241,6 +241,7 @@
     "guestsMore": "Kişi artır",
     "selectRooms": "Seç",
     "noRoomsFree": "Bu tarihlerde uygun oda yok",
+    "noRoomThatBig": "Pansiyonda {{count}} kişilik oda yok (en büyük oda {{max}} kişilik).",
     "undo": "Geri al",
     "phone": "Telefon",
     "phoneTooShort": "Numara eksik. Alan koduyla yazın, örneğin 0532 123 45 67.",

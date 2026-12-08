@@ -84,6 +84,14 @@ beforeEach(() => {
   availabilityResult = () => ok({ nights: 1, rooms: freeRooms });
   mockGet.mockImplementation(async (path: string) => {
     if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
+    if (path === '/api/pensions/{pid}/structure') {
+      return ok({
+        groups: [
+          { id: 'g-1', name: 'Ana', isDefault: true, sortOrder: 0, rooms: [{ id: 'r-1', name: '101', beds: 3 }] },
+          { id: 'g-2', name: 'Üst', isDefault: false, sortOrder: 1, rooms: [{ id: 'r-5', name: '305', beds: 5 }] },
+        ],
+      });
+    }
     return availabilityResult();
   });
 });
@@ -142,12 +150,15 @@ test('old results stay visible while the next search is loading', async () => {
 
 test('nights shown and checkout follows checkin', async () => {
   await render(wrap(<OccupancySearch />));
-  expect(await screen.findByText('1 gece')).toBeOnTheScreen();
+  await screen.findByText('Oda 102');
+  // The nights picker's stepper carries the night count.
+  const nightsNow = () => screen.getByRole('adjustable').props.accessibilityValue.now;
+  expect(nightsNow()).toBe(1);
   // A month end: check-out snaps across the month and year boundary.
   mockPicked = { Geliş: '2026-12-31' };
   await fireEvent.press(screen.getByRole('button', { name: 'Geliş' }));
   expect(screen.getByText('Çıkış=2027-01-01')).toBeOnTheScreen();
-  expect(screen.getByText('1 gece')).toBeOnTheScreen();
+  expect(nightsNow()).toBe(1);
   // A checkout on or before the arrival also snaps to arrival + 1.
   mockPicked = { Çıkış: '2026-12-31' };
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
@@ -155,7 +166,7 @@ test('nights shown and checkout follows checkin', async () => {
   // A later checkout keeps and counts the nights.
   mockPicked = { Çıkış: '2027-01-03' };
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
-  expect(screen.getByText('3 gece')).toBeOnTheScreen();
+  expect(nightsNow()).toBe(3);
 });
 
 test('select several rooms opens form with all of them', async () => {
@@ -186,6 +197,30 @@ test('empty result shows no rooms message', async () => {
   await render(wrap(<OccupancySearch />));
   expect(await screen.findByText('Bu tarihlerde uygun oda yok')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Seç' })).toBeNull();
+});
+
+test('no room is big enough: says the pension has no such room', async () => {
+  availabilityResult = () => ok({ nights: 1, rooms: [] });
+  await render(wrap(<OccupancySearch />));
+  expect(await screen.findByText('Bu tarihlerde uygun oda yok')).toBeOnTheScreen();
+  const more = screen.getByRole('button', { name: 'Kişi artır' });
+  for (let i = 0; i < 4; i++) await fireEvent.press(more);
+  await settle();
+  expect(
+    await screen.findByText('Pansiyonda 6 kişilik oda yok (en büyük oda 5 kişilik).'),
+  ).toBeOnTheScreen();
+  expect(screen.queryByText('Bu tarihlerde uygun oda yok')).toBeNull();
+});
+
+test('nights chips set check-out to check-in plus the nights', async () => {
+  await render(wrap(<OccupancySearch />));
+  await screen.findByText('Oda 102');
+  await fireEvent.press(screen.getByRole('button', { name: '3' }));
+  expect(screen.getByText(`Çıkış=${addDays(today(), 3)}`)).toBeOnTheScreen();
+  mockPicked = { Geliş: addDays(today(), 2) };
+  await fireEvent.press(screen.getByRole('button', { name: 'Geliş' }));
+  await fireEvent.press(screen.getByRole('button', { name: '7' }));
+  expect(screen.getByText(`Çıkış=${addDays(today(), 9)}`)).toBeOnTheScreen();
 });
 
 test('refetches availability when the screen regains focus', async () => {
