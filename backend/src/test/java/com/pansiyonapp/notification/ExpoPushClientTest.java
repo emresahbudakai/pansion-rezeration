@@ -51,6 +51,8 @@ class ExpoPushClientTest {
                 .andExpect(jsonPath("$[0].body").value("B"))
                 .andExpect(jsonPath("$[0].data.k").value("v"))
                 .andExpect(jsonPath("$[0].sound").value("default"))
+                .andExpect(jsonPath("$[0].channelId").value("reservations"))
+                .andExpect(jsonPath("$[0].priority").value("high"))
                 .andRespond(withSuccess("""
                         {"data":[{"status":"ok","id":"t-1"},
                                  {"status":"error","message":"x","details":{"error":"DeviceNotRegistered"}}]}

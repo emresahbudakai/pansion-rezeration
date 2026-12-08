@@ -116,7 +116,7 @@ public class TeamService {
         }
         Role role = invite.getRole();
         Membership m = memberships.save(
-                new Membership(userId, pension.getId(), role, role == Role.EDITOR, now));
+                new Membership(userId, pension.getId(), role, true, now));
         invite.markUsed(userId, now);
         attempts.save(new InviteAttempt(userId, now, true));
         audit.record(pension.getId(), userId, "membership", m.getId(), "JOIN", null);

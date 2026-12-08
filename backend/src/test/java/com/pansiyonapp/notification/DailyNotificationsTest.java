@@ -85,7 +85,7 @@ class DailyNotificationsTest extends IntegrationTest {
         assertEquals("MORNING", m.data().get("type"));
         assertEquals(pensionId.toString(), m.data().get("pensionId"));
         assertEquals(ownerToken, m.to());
-        assertEquals("Oda 103 Mustafa Uçar, 3 kişi", m.body());
+        assertEquals("Oda 103 · Mustafa Uçar · 3 kişi", m.body());
     }
 
     @Test
@@ -118,7 +118,7 @@ class DailyNotificationsTest extends IntegrationTest {
         stay(pensionId, "102", "Today Guest", 2, day.plusDays(1), day.plusDays(3), "CONFIRMED");
         tickAt(day.plusDays(1), "08:00");
         assertEquals(1, sent().size());
-        assertEquals("Oda 102 Today Guest, 2 kişi", sent().get(0).body());
+        assertEquals("Oda 102 · Today Guest · 2 kişi", sent().get(0).body());
     }
 
     @Test
@@ -157,7 +157,7 @@ class DailyNotificationsTest extends IntegrationTest {
         stay(other, "105", "Other Guest", 2, day, day.plusDays(2), "CONFIRMED");
         tickAt(day, "08:00");
         assertEquals(1, sent().size());
-        assertEquals("Oda 103 Kept Guest, 2 kişi", sent().get(0).body());
+        assertEquals("Oda 103 · Kept Guest · 2 kişi", sent().get(0).body());
     }
 
     @Test

@@ -33,7 +33,7 @@ class NotificationTextsTest {
     void morningLines() {
         var text = texts.morning("Çamlık",
                 List.of(new StayLine("103", "Mustafa Uçar", 3, false), new StayLine("105", "Ali K.", 2, true)));
-        assertEquals("Oda 103 Mustafa Uçar, 3 kişi; Oda 105 Ali K., 2 kişi", text.body());
+        assertEquals("Oda 103 · Mustafa Uçar · 3 kişi\nOda 105 · Ali K. · 2 kişi", text.body());
     }
 
     @Test
@@ -58,8 +58,9 @@ class NotificationTextsTest {
     void longListTruncated() {
         List<StayLine> eight = IntStream.rangeClosed(101, 108).mapToObj(i -> line(String.valueOf(i))).toList();
         assertEquals("Oda 101, Oda 102, Oda 103, Oda 104, Oda 105 ve 3 oda daha", texts.evening("Çamlık", eight).body());
-        assertEquals("Oda 101 Guest, 2 kişi; Oda 102 Guest, 2 kişi; Oda 103 Guest, 2 kişi; Oda 104 Guest, 2 kişi; "
-                + "Oda 105 Guest, 2 kişi ve 3 oda daha", texts.morning("Çamlık", eight).body());
+        assertEquals("Oda 101 · Guest · 2 kişi\nOda 102 · Guest · 2 kişi\nOda 103 · Guest · 2 kişi\n"
+                + "Oda 104 · Guest · 2 kişi\nOda 105 · Guest · 2 kişi\n+3 oda daha",
+                texts.morning("Çamlık", eight).body());
     }
 
     @Test
