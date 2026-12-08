@@ -1,13 +1,14 @@
 # İlerleme
 
-Son güncelleme: 2026-12-08
+Son güncelleme: 2026-12-09
 
 ## Şu anki aşama
 
-Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Sırada canlıya alma (önce backend, sonra EAS Update), sonra Plan 9 (görsel tasarım).
+Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (grup 462df1c5). Sırada kullanıcının telefonda denemesi, sonra Plan 9 (görsel tasarım).
 
 Notlar:
-- Canlı sunucu bir kez `main`in gerisinde kaldı: Railway otomatik dağıtmadı, kullanıcı elle "Redeploy" yaptı (2026-12-07). Her backend değişikliğinden sonra Railway'de son dağıtımın commit'i kontrol edilir.
+- Railway otomatik dağıtmıyordu: Railway GitHub uygulaması depoda kurulu değildi ("Could not load branches"). Kullanıcı 2026-12-09'da bağlantıyı yeniledi ve dağıttı. Her backend değişikliğinden sonra Railway'de son dağıtımın commit'i yine kontrol edilir.
+- `eas update` komutu: `npx eas update --channel preview --environment preview --platform android --message "..."` (web paketi yok, `--platform android` şart).
 - **Dağıtım sırası:** önce backend (Railway), sonra mobil (EAS Update / APK). Eski backend, yeni uygulamanın oda başına tarihlerini sessizce yok sayar (Spring bilinmeyen alanı atar) ve her odayı ortak tarihe kaydeder.
 - Plan 8'deki mobil değişiklikler native değil (bildirim kanalı JS'te açılıyor), EAS Update ile gönderilebilir; yeni APK gerekmez.
 - Kullanıcı Plan 7 sonunda "katsız kurulum seçeneği istenir mi" sorusunu yanıtlamadı; tekrar sorma.
@@ -238,7 +239,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Plan 8'i canlıya al: Railway'de backend'in `main`in son commit'iyle dağıtıldığını kontrol et (V6 migration çalışır), smoke `OK`; sonra `eas update --channel preview` ile mobil; kullanıcı telefonda dener (bildirim titreşimi, saat, tablo, çok odalı rezervasyon).
+1. Kullanıcı Plan 8'i telefonda dener (uygulamayı iki kez kapatıp açınca güncelleme gelir): bildirim titreşimi/sesi, saat, doluluk tablosu, çok odalı farklı tarihli rezervasyon, arama geçmişi.
 2. Plan 9 (görsel tasarım): önce taslaklar (renkler, yazı, tablo, tam şerit kat başlığı, kutuda misafir adının ilk harfleri, durum renkleri + açıklama, sekme simgeleri, bugün sütunu sadece renkle değil işaretle), kullanıcı onayı, sonra uygulama.
 3. Babanın telefonuna APK.
 4. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
