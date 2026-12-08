@@ -60,30 +60,32 @@ export default function Rooms() {
       {move.isError ? <ErrorText message={errorMessage(move.error, t)} /> : null}
       {groups.map((g, index) => (
         <View key={g.id}>
-          {g.isDefault ? null : (
-            <View style={{ gap: 8, paddingVertical: 8 }}>
-              <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
-                {g.name}
-              </Text>
-              <Button
-                title={t('settings.editGroup')}
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/settings/group/[gid]', params: { gid: g.id } })}
-              />
-              <Button
-                title={t('settings.moveUpNamed', { name: g.name })}
-                variant="secondary"
-                disabled={index === 0 || move.isPending}
-                onPress={() => move.mutate(reorderPatches(groups, index, index - 1))}
-              />
-              <Button
-                title={t('settings.moveDownNamed', { name: g.name })}
-                variant="secondary"
-                disabled={index === groups.length - 1 || move.isPending}
-                onPress={() => move.mutate(reorderPatches(groups, index, index + 1))}
-              />
-            </View>
-          )}
+          <View style={{ gap: 8, paddingVertical: 8 }}>
+            <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
+              {g.isDefault ? t('settings.defaultGroup') : g.name}
+            </Text>
+            {g.isDefault ? null : (
+              <>
+                <Button
+                  title={t('settings.editGroup')}
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/settings/group/[gid]', params: { gid: g.id } })}
+                />
+                <Button
+                  title={t('settings.moveUpNamed', { name: g.name })}
+                  variant="secondary"
+                  disabled={index === 0 || move.isPending}
+                  onPress={() => move.mutate(reorderPatches(groups, index, index - 1))}
+                />
+                <Button
+                  title={t('settings.moveDownNamed', { name: g.name })}
+                  variant="secondary"
+                  disabled={index === groups.length - 1 || move.isPending}
+                  onPress={() => move.mutate(reorderPatches(groups, index, index + 1))}
+                />
+              </>
+            )}
+          </View>
           {g.rooms.map((r) => (
             <ListRow
               key={r.id}
@@ -92,12 +94,16 @@ export default function Rooms() {
               onPress={() => router.push({ pathname: '/settings/room/[rid]', params: { rid: r.id } })}
             />
           ))}
+          <Button
+            title={t('settings.addRoomToGroup')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/settings/room/new', params: { groupId: g.id } })}
+          />
         </View>
       ))}
       {groups.every((g) => g.rooms.length === 0) ? (
         <Text style={{ color: colors.textMuted }}>{t('settings.noRooms')}</Text>
       ) : null}
-      <Button title={t('settings.addRoom')} onPress={() => router.push('/settings/room/new')} />
       <Button
         title={t('settings.addGroup')}
         variant="secondary"

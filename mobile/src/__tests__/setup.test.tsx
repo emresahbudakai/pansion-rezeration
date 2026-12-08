@@ -127,11 +127,11 @@ test('presets already used by a group are hidden; Diğer normalizes the typed na
   expect(screen.queryByRole('button', { name: '1. Kat' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Zemin Kat' })).toBeOnTheScreen();
 
-  await fireEvent.changeText(screen.getByLabelText('Grup adı'), '1.kat');
-  expect(screen.getByText('Bu adla bir grup zaten var.')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Kat adı'), '1.kat');
+  expect(screen.getByText('Bu adla bir kat zaten var.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Devam' })).toBeDisabled();
 
-  await fireEvent.changeText(screen.getByLabelText('Grup adı'), 'bahçe evi');
+  await fireEvent.changeText(screen.getByLabelText('Kat adı'), 'bahçe evi');
   await fireEvent.press(screen.getByRole('button', { name: 'Devam' }));
   expect(screen.getByText('Bahçe Evi')).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('İlk oda numarası'), '1');

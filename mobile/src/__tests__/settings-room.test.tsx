@@ -14,6 +14,7 @@ const mockPush = jest.fn();
 const mockGet = jest.fn();
 const mockPatch = jest.fn();
 const mockPost = jest.fn();
+let mockParams: Record<string, string> = {};
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({ activePensionId: 'p-1' }),
@@ -21,7 +22,7 @@ jest.mock('@/session/SessionProvider', () => ({
 }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: mockBack, push: mockPush }),
-  useLocalSearchParams: () => ({ rid: 'r-1', gid: 'g-2' }),
+  useLocalSearchParams: () => ({ rid: 'r-1', gid: 'g-2', ...mockParams }),
   // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
   Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
@@ -59,6 +60,7 @@ function wrap(node: React.ReactNode) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = {};
   mockGet.mockResolvedValue(ok(structure));
   mockPatch.mockResolvedValue(ok({}));
   mockPost.mockResolvedValue(ok({}));
@@ -163,11 +165,13 @@ test('failed structure load shows retry, not a missing room', async () => {
   expect(screen.queryByText('Oda bulunamadı.')).toBeNull();
 });
 
-test('rooms list hides the default group header and moves a group', async () => {
+test('rooms list: every kat has a header with rename and add-room; kat can move', async () => {
   await render(wrap(<Rooms />));
   expect(await screen.findByText('Oda 101')).toBeOnTheScreen();
-  expect(screen.queryByText('Ana')).toBeNull();
+  expect(screen.getByText('Varsayılan kat')).toBeOnTheScreen();
   expect(screen.getByText('Bahçe')).toBeOnTheScreen();
+  expect(screen.getAllByRole('button', { name: 'Bu kata oda ekle' })).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: 'Adı düzenle' })).toHaveLength(1);
 
   await fireEvent.press(screen.getByRole('button', { name: 'Bahçe yukarı' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(2));
@@ -175,10 +179,28 @@ test('rooms list hides the default group header and moves a group', async () => 
   expect(bodies).toEqual(expect.arrayContaining([['g-2', { sortOrder: 0 }], ['g-1', { sortOrder: 1 }]]));
 });
 
+test('rooms list: Adı düzenle opens the kat, Bu kata oda ekle opens a new room with that kat', async () => {
+  await render(wrap(<Rooms />));
+  await screen.findByText('Oda 101');
+  await fireEvent.press(screen.getByRole('button', { name: 'Adı düzenle' }));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/settings/group/[gid]', params: { gid: 'g-2' } });
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Bu kata oda ekle' })[1]);
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/settings/room/new', params: { groupId: 'g-2' } });
+});
+
+test('new room: the kat from the route is preselected and saved', async () => {
+  mockParams = { groupId: 'g-2' };
+  await render(wrap(<NewRoom />));
+  await fireEvent.changeText(screen.getByLabelText('Oda adı / numarası'), '202');
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+  expect(mockPost.mock.calls[0][1].body).toEqual({ name: '202', beds: 2, groupId: 'g-2' });
+});
+
 test('add group goes to the setup screen in addGroup mode', async () => {
   await render(wrap(<Rooms />));
   await screen.findByText('Oda 101');
-  await fireEvent.press(screen.getByRole('button', { name: 'Grup ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kat ekle' }));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/setup', params: { mode: 'addGroup' } });
 });
 
@@ -196,11 +218,11 @@ test('group rename: a preset chip saves that name', async () => {
 test('group rename: Diğer is normalized and may not match another group', async () => {
   await render(wrap(<Group />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Diğer' }));
-  await fireEvent.changeText(screen.getByLabelText('Grup adı'), 'ana');
-  expect(screen.getByText('Bu adla bir grup zaten var.')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Kat adı'), 'ana');
+  expect(screen.getByText('Bu adla bir kat zaten var.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
 
-  await fireEvent.changeText(screen.getByLabelText('Grup adı'), '  bahçe   evi ');
+  await fireEvent.changeText(screen.getByLabelText('Kat adı'), '  bahçe   evi ');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
   expect(mockPatch.mock.calls[0][1].body).toEqual({ name: 'Bahçe Evi' });

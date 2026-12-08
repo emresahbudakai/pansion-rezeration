@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
@@ -26,11 +26,12 @@ export default function NewRoom() {
   const queryClient = useQueryClient();
   const structure = useStructure();
   const { pensionId } = structure;
+  const { groupId: presetGroupId } = useLocalSearchParams<{ groupId?: string }>();
 
   const [name, setName] = useState('');
   const [beds, setBeds] = useState(DEFAULT_BEDS);
-  // null = the default group (the backend decides).
-  const [groupId, setGroupId] = useState<string | null>(null);
+  // null = the default group (the backend decides). Until the user picks one, the kat from the route (if any) applies.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
 
   const save = useMutation({
     mutationFn: async () =>
@@ -47,7 +48,9 @@ export default function NewRoom() {
   });
 
   const groups = structure.data?.groups ?? [];
-  const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== null;
+  const presetId = groups.find((g) => g.id === presetGroupId && !g.isDefault)?.id ?? null;
+  const groupId = picked === undefined ? presetId : picked;
+  const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== presetId;
   return (
     <Screen scroll>
       <FormCancel dirty={dirty} />
@@ -62,7 +65,7 @@ export default function NewRoom() {
               key={g.id}
               title={g.name}
               variant={(groupId ?? groups.find((x) => x.isDefault)?.id) === g.id ? 'primary' : 'secondary'}
-              onPress={() => setGroupId(g.isDefault ? null : g.id)}
+              onPress={() => setPicked(g.isDefault ? null : g.id)}
             />
           ))}
         </>
