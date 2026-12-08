@@ -10,9 +10,9 @@ const MIN_CHARS = 2;
 const keyFor = (pensionId: string) => `${PREFIX}${pensionId}`;
 
 async function readList(key: string): Promise<string[]> {
-  const raw = await SecureStore.getItemAsync(key);
-  if (!raw) return [];
   try {
+    const raw = await SecureStore.getItemAsync(key);
+    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
   } catch {
@@ -20,12 +20,24 @@ async function readList(key: string): Promise<string[]> {
   }
 }
 
+// Writes are read-modify-write on shared keys: run them one after another so overlapping calls cannot lose an entry.
+let queue: Promise<unknown> = Promise.resolve();
+function serialized<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.catch(() => {});
+  return run;
+}
+
 export function loadHistory(pensionId: string): Promise<string[]> {
   return readList(keyFor(pensionId));
 }
 
 /** Trimmed, at least 2 characters, case-insensitive dedupe, newest first, at most 5. Returns the new list. */
-export async function addToHistory(pensionId: string, phrase: string): Promise<string[]> {
+export function addToHistory(pensionId: string, phrase: string): Promise<string[]> {
+  return serialized(() => add(pensionId, phrase));
+}
+
+async function add(pensionId: string, phrase: string): Promise<string[]> {
   const current = await loadHistory(pensionId);
   const trimmed = phrase.trim();
   if (trimmed.length < MIN_CHARS) return current;
@@ -37,7 +49,11 @@ export async function addToHistory(pensionId: string, phrase: string): Promise<s
   return next;
 }
 
-export async function clearHistory(pensionId: string): Promise<void> {
+export function clearHistory(pensionId: string): Promise<void> {
+  return serialized(() => clear(pensionId));
+}
+
+async function clear(pensionId: string): Promise<void> {
   await SecureStore.deleteItemAsync(keyFor(pensionId));
   const index = await readList(INDEX_KEY);
   if (index.includes(pensionId)) {
@@ -48,7 +64,11 @@ export async function clearHistory(pensionId: string): Promise<void> {
 }
 
 /** For sign-out: every pension's history, without needing to know the ids. */
-export async function clearAllHistory(): Promise<void> {
+export function clearAllHistory(): Promise<void> {
+  return serialized(clearAll);
+}
+
+async function clearAll(): Promise<void> {
   const index = await readList(INDEX_KEY);
   await Promise.all(index.map((id) => SecureStore.deleteItemAsync(keyFor(id))));
   await SecureStore.deleteItemAsync(INDEX_KEY);

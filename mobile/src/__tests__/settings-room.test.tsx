@@ -47,6 +47,7 @@ const structure = {
       rooms: [
         { id: 'r-1', name: '101', beds: 3, groupId: 'g-1', sortOrder: 0 },
         { id: 'r-2', name: '102', beds: 2, groupId: 'g-1', sortOrder: 1 },
+        { id: 'r-legacy', name: '999', beds: 25, groupId: 'g-1', sortOrder: 2 },
       ],
     },
     { id: 'g-2', name: 'Bahçe', isDefault: false, sortOrder: 1, rooms: [{ id: 'r-3', name: '201', beds: 2, groupId: 'g-2', sortOrder: 0 }] },
@@ -75,6 +76,20 @@ async function setBedsTo1() {
   await fireEvent.press(within(beds).getByRole('button', { name: 'Azalt' }));
   await fireEvent.press(within(beds).getByRole('button', { name: 'Azalt' }));
 }
+
+test('legacy room above the beds maximum: untouched sends nothing, first minus clamps to 20', async () => {
+  mockParams = { rid: 'r-legacy' };
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
+  const beds = screen.getByLabelText('Yatak sayısı');
+  expect(within(beds).getByText('25 kişilik')).toBeOnTheScreen();
+  await fireEvent.press(within(beds).getByRole('button', { name: 'Azalt' }));
+  expect(within(beds).getByText('20 kişilik')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ beds: 20 });
+});
 
 test('lower beds asks confirmation and resends with confirm', async () => {
   mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));

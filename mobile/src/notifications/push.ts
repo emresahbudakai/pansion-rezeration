@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { api } from '@/api/client';
 import { unwrap } from '@/api/errors';
+import i18n from '@/i18n';
 
 import { pushTokenStore } from './pushTokenStore';
 import { registerDevice } from './registerDevice';
@@ -28,7 +29,7 @@ async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   // Channel settings are immutable once created, hence a new id instead of changing 'default'. Matches the backend's channelId.
   await Notifications.setNotificationChannelAsync('reservations', {
-    name: 'Rezervasyonlar',
+    name: i18n.t('notifications.channelName'),
     importance: AndroidImportance.HIGH,
     sound: 'default',
     vibrationPattern: [0, 250, 250, 250],

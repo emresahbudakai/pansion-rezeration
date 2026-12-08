@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import '@/i18n';
+
 import { configureNotificationHandler, registerPush, unregisterPush } from './push';
 
 const mockEvents: string[] = [];
@@ -89,7 +91,7 @@ test('android registration creates the high-importance reservations channel', as
   }
   expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
     'reservations',
-    expect.objectContaining({ importance: 4, sound: 'default', vibrationPattern: expect.any(Array) }),
+    expect.objectContaining({ name: 'Rezervasyonlar', importance: 4, sound: 'default', vibrationPattern: expect.any(Array) }),
   );
   expect(Notifications.setNotificationChannelAsync).not.toHaveBeenCalledWith('default', expect.anything());
 });

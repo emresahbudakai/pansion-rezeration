@@ -134,3 +134,17 @@ test('sign-out clears the guest search history', async () => {
   });
   expect(mockClearHistory).toHaveBeenCalledTimes(1);
 });
+
+test('sign-out still ends signed out when clearing the guest history throws', async () => {
+  mockClearHistory.mockRejectedValueOnce(new Error('keystore invalidated'));
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  await act(async () => {
+    await latest.session!.signOut();
+  });
+  expect(latest.session?.status).toBe('signedOut');
+});

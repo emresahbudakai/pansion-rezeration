@@ -30,7 +30,7 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'increment' && canIncrement) onChange(value + 1);
-        if (event.nativeEvent.actionName === 'decrement' && canDecrement) onChange(value - 1);
+        if (event.nativeEvent.actionName === 'decrement' && canDecrement) onChange(Math.min(value - 1, max));
       }}
       style={compact ? styles.column : styles.row}>
       {compact ? valueText : null}
@@ -40,7 +40,7 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
           accessibilityLabel={t('inputs.less')}
           accessibilityState={{ disabled: !canDecrement }}
           disabled={!canDecrement}
-          onPress={() => onChange(value - 1)}
+          onPress={() => onChange(Math.min(value - 1, max))}
           style={[styles.button, { borderColor: colors.border, backgroundColor: colors.surface }, !canDecrement && styles.inactive]}>
           <Text style={[styles.symbol, { color: colors.primary }]}>{t('inputs.minusSign')}</Text>
         </Pressable>

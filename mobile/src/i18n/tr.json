@@ -408,6 +408,9 @@
     "guests": "Misafirler",
     "settings": "Ayarlar"
   },
+  "notifications": {
+    "channelName": "Rezervasyonlar"
+  },
   "offline": {
     "banner": "İnternet bağlantısı yok"
   },

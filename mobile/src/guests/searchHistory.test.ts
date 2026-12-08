@@ -56,3 +56,15 @@ test('clearAllHistory wipes every pension without knowing ids', async () => {
   expect(await loadHistory('p2')).toEqual([]);
   expect([...mockStore.keys()]).toEqual([]);
 });
+
+test('overlapping adds both persist, with the index intact', async () => {
+  await Promise.all([addToHistory('p1', 'Ali'), addToHistory('p1', 'Veli'), addToHistory('p2', 'Ayse')]);
+  expect((await loadHistory('p1')).sort()).toEqual(['Ali', 'Veli']);
+  expect(JSON.parse(mockStore.get('guestSearchHistory.index')!).sort()).toEqual(['p1', 'p2']);
+});
+
+test('a SecureStore read failure is treated as empty history', async () => {
+  const SecureStore = jest.requireMock('expo-secure-store');
+  SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keystore invalidated'));
+  expect(await loadHistory('p1')).toEqual([]);
+});

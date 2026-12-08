@@ -177,7 +177,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     await tokenStore.clear();
     await activePension.clear();
-    await clearAllHistory(); // guest names are personal data: nothing stays on the device
+    try {
+      await clearAllHistory(); // guest names are personal data: nothing stays on the device
+    } catch {
+      // A failing keystore must not leave the UI signed in with the tokens already gone.
+    }
     markSignedOut();
     await googleSignOut();
   }, [markSignedOut]);
