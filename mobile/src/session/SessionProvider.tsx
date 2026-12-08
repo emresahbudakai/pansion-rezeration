@@ -7,6 +7,7 @@ import { queryClient } from '@/api/queryClient';
 import type { components } from '@/api/schema';
 import { googleIdToken, googleSignOut } from '@/auth/google';
 import { tokenStore, type Tokens } from '@/auth/tokenStore';
+import { clearAllHistory } from '@/guests/searchHistory';
 
 import { registerPush, unregisterPush } from '@/notifications/push';
 
@@ -176,6 +177,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     await tokenStore.clear();
     await activePension.clear();
+    await clearAllHistory(); // guest names are personal data: nothing stays on the device
     markSignedOut();
     await googleSignOut();
   }, [markSignedOut]);
