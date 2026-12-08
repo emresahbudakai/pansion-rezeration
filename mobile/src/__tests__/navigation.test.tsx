@@ -1,5 +1,5 @@
 import { router, Stack, useNavigationContainerRef } from 'expo-router';
-import { act, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 
@@ -234,4 +234,35 @@ test('a Bugün notification while a form is open closes the form and shows Bugü
   await open(morningTap?.href);
   expectTodayRootOnly(r, 'arrivals');
   expect(appStack(r)).toEqual(['(tabs)']);
+});
+
+/** Taps a tab in the tab bar. The stack pops to its first screen a frame later (fake timers). */
+const tapTab = async (label: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getByText(label));
+    await jest.advanceTimersByTimeAsync(50);
+  });
+};
+
+test('switching tabs keeps each tab where it was; tapping the active tab again goes to its first screen', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/settings' });
+  await go('/settings/pension');
+  await tapTab('Doluluk');
+  expect(r.getPathname()).toBe('/occupancy');
+  await tapTab('Ayarlar');
+  expect(r.getPathname()).toBe('/settings/pension');
+  await tapTab('Ayarlar');
+  expect(r.getPathname()).toBe('/settings');
+  expect(tabStack(r, 'settings').map((x) => x.name)).toEqual(['index']);
+});
+
+test('tapping the active Doluluk tab with a stay open goes back to the occupancy screen', async () => {
+  const r = await renderRouter(routes, { initialUrl: '/occupancy' });
+  await go('/stays/S1');
+  await tapTab('Bugün');
+  await tapTab('Doluluk');
+  expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(occupancy)', 'stays', '[sid]']);
+  await tapTab('Doluluk');
+  expect(r.getPathname()).toBe('/occupancy');
+  expect(tabStack(r, '(occupancy)').map((x) => x.name)).toEqual(['occupancy']);
 });
