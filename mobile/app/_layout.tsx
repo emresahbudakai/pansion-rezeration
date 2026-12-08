@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import '@/i18n';
+import { errorMessage } from '@/api/errors';
 import { queryClient } from '@/api/queryClient';
 import { configureNotificationHandler } from '@/notifications/push';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
@@ -29,12 +30,12 @@ const GROUP: Record<Exclude<StartRoute, 'loading'>, string> = {
 function Loading() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { startFailed, retryStart } = useSession();
+  const { startError, retryStart } = useSession();
   return (
     <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]}>
-      {startFailed ? (
+      {startError != null ? (
         <>
-          <Text style={{ color: colors.text }}>{t('errors.NETWORK')}</Text>
+          <Text style={{ color: colors.text }}>{errorMessage(startError, t)}</Text>
           <Button title={t('common.retry')} onPress={retryStart} />
         </>
       ) : (

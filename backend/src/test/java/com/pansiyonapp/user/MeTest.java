@@ -54,6 +54,16 @@ class MeTest extends IntegrationTest {
     }
 
     @Test
+    void deletedUserWithValidTokenIsUnauthenticated() throws Exception {
+        UUID user = newUser();
+        String token = tokenFor(user);
+        jdbc.update("delete from app_user where id = ?", user);
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
     void requiresAuthentication() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
     }

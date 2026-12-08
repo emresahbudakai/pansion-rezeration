@@ -24,8 +24,8 @@ type Session = {
   activeMembership: MembershipView | null;
   /** App version vs the server's minimum; 'unknown' when /api/config is unreachable (does not block). */
   versionOk: boolean | 'unknown';
-  /** Startup could not reach the server with a stored session; `retryStart` tries again. */
-  startFailed: boolean;
+  /** Why startup with a stored session failed (network or server error), null otherwise; `retryStart` tries again. */
+  startError: unknown;
   retryStart(): void;
   /** Re-reads /api/config and updates `versionOk`; throws when the server is unreachable. Resolves true when supported. */
   recheckVersion(): Promise<boolean>;
@@ -58,7 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MeDto | null>(null);
   const [activePensionId, setActivePensionId] = useState<string | null>(null);
   const [versionOk, setVersionOk] = useState<boolean | 'unknown'>('unknown');
-  const [startFailed, setStartFailed] = useState(false);
+  const [startError, setStartError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const generation = useRef(0);
 
@@ -101,14 +101,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setStartFailed(false);
+      setStartError(null);
       const tokens = await tokenStore.load();
+      let failure: unknown = null;
       // Config and /me run in parallel and are applied together, so a too-old version never flashes the app.
       const meResult = tokens
         ? fetchMe().then(
             (applied) => (applied ? ('ok' as const) : ('stale' as const)),
-            (e: unknown) =>
-              e instanceof ApiError && e.kind === 'http' && e.status === 401 ? ('expired' as const) : ('failed' as const),
+            (e: unknown) => {
+              if (e instanceof ApiError && e.kind === 'http' && e.status === 401) return 'expired' as const;
+              failure = e;
+              return 'failed' as const;
+            },
           )
         : Promise.resolve('none' as const);
       const [version, result] = await Promise.all([fetchVersionOk(), meResult]);
@@ -118,7 +122,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (result === 'ok') {
         setStatus('signedIn');
         void registerPush(); // cold start with a stored session: fire-and-forget
-      } else if (result === 'failed') setStartFailed(true);
+      } else if (result === 'failed') setStartError(failure);
       else setStatus('signedOut');
     })();
     return () => {
@@ -194,7 +198,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       activePensionId,
       activeMembership,
       versionOk,
-      startFailed,
+      startError,
       retryStart: () => setAttempt((n) => n + 1),
       recheckVersion,
       signInWithGoogle,
@@ -203,7 +207,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshMe: loadMe,
     };
-  }, [status, me, activePensionId, versionOk, startFailed, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+  }, [status, me, activePensionId, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -148,3 +148,17 @@ test('sign-out still ends signed out when clearing the guest history throws', as
   });
   expect(latest.session?.status).toBe('signedOut');
 });
+
+test('a server error at start is kept as the start error, not shown as a network failure', async () => {
+  const { api } = jest.requireMock('@/api/client');
+  api.GET.mockImplementationOnce(async () => ({
+    error: { code: 'INTERNAL_ERROR' },
+    response: { ok: false, status: 500 },
+  }));
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.startError).toMatchObject({ kind: 'http', code: 'INTERNAL_ERROR' }));
+});

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.pansiyonapp.common.ApiException;
 import com.pansiyonapp.common.CurrentUser;
 import com.pansiyonapp.team.MembershipRepository;
 import com.pansiyonapp.team.MembershipRepository.MembershipView;
@@ -36,7 +37,8 @@ public class MeController {
     @Transactional(readOnly = true)
     MeDto me() {
         UUID id = CurrentUser.id();
-        AppUser user = users.findById(id).orElseThrow();
+        // A valid token can outlive its user (account deleted): report a dead session, not a server error.
+        AppUser user = users.findById(id).orElseThrow(() -> new ApiException(401, "UNAUTHENTICATED"));
         return new MeDto(user.getId(), user.getName(), user.getEmail(), memberships.findViewsByUserId(id));
     }
 }
