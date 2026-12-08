@@ -58,6 +58,7 @@
     "DUPLICATE_ROOM": "Aynı oda birden fazla kez girilmiş.",
     "ROOM_NAME_TAKEN": "Bu oda adları zaten kullanılıyor: {{names}}",
     "ROOM_ARCHIVED": "Bu oda arşivde. Önce arşivden çıkarın.",
+    "ROOM_LIMIT": "Bir pansiyonda en fazla 500 oda olabilir.",
     "ROOM_HAS_FUTURE_STAYS": "Bu odada ileri tarihli rezervasyonlar var. Önce onları taşıyın ya da iptal edin.",
     "BEDS_BELOW_GUEST_COUNT": "Yatak sayısı, ileri tarihli rezervasyonlardaki kişi sayısından az olamaz.",
     "NOT_RESTORABLE": "Bu kayıt geri getirilemez.",

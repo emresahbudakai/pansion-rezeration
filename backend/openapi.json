@@ -2231,7 +2231,7 @@
           "beds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "groupId" : {
@@ -2383,7 +2383,7 @@
           "defaultBeds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "bedOverrides" : {
@@ -2708,7 +2708,7 @@
           "beds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "groupId" : {

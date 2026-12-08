@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { BEDS_MAX } from '@/stays/limits';
 import { useTheme } from '@/theme/useTheme';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { Stepper } from '@/ui/Stepper';
-
-import { MAX_BEDS } from './setupMachine';
 
 type Props = {
   names: string[];
@@ -14,23 +13,41 @@ type Props = {
   onBedsChange: (name: string, beds: number) => void;
 };
 
-/** One card per room with its label and a bed count stepper. */
+export const TILES_PER_ROW = 3;
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+  return rows;
+}
+
+/** Rooms as tiles, three to a row; a short last row is centred. Each tile has its label and a bed count stepper. */
 export function RoomTiles({ names, beds, onBedsChange }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
-      {names.map((name) => (
-        <View key={name} style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.name, { color: colors.text }]}>{roomLabel(name)}</Text>
-          <Stepper
-            value={beds[name]}
-            min={1}
-            max={MAX_BEDS}
-            onChange={(n) => onBedsChange(name, n)}
-            label={t('setup.bedsFor', { room: roomLabel(name) })}
-            format={bedsLabel}
-          />
+      {chunk(names, TILES_PER_ROW).map((row) => (
+        <View
+          key={row[0]}
+          testID="room-tile-row"
+          style={[styles.row, row.length < TILES_PER_ROW ? styles.shortRow : styles.fullRow]}>
+          {row.map((name) => (
+            <View key={name} style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+                {roomLabel(name)}
+              </Text>
+              <Stepper
+                compact
+                value={beds[name]}
+                min={1}
+                max={BEDS_MAX}
+                onChange={(n) => onBedsChange(name, n)}
+                label={t('setup.bedsFor', { room: roomLabel(name) })}
+                format={bedsLabel}
+              />
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -38,14 +55,18 @@ export function RoomTiles({ names, beds, onBedsChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  wrap: { gap: 8 },
+  row: { flexDirection: 'row', gap: 8 },
+  fullRow: { justifyContent: 'space-between' },
+  shortRow: { justifyContent: 'center' },
   tile: {
-    paddingHorizontal: 10,
+    width: '32%',
+    paddingHorizontal: 4,
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     gap: 6,
   },
-  name: { fontSize: 16, fontWeight: '600' },
+  name: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
 });

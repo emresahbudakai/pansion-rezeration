@@ -1,5 +1,7 @@
 import type { components } from '@/api/schema';
 
+import { BEDS_MAX } from '@/stays/limits';
+
 import { groupNameTaken, normalizeGroupName } from './groupNames';
 
 export type CreateGroupRequest = components['schemas']['CreateGroupRequest'];
@@ -33,7 +35,6 @@ export const ERR_GROUP_TAKEN = 'GROUP_TAKEN';
 export const MAX_ROOMS_PER_RANGE = 100;
 export const DEFAULT_ROOM_COUNT = 10;
 export const DEFAULT_BEDS = 2;
-export const MAX_BEDS = 50;
 /** Digits without a leading zero, at most 9 of them (stays inside int32 with up to 100 rooms). */
 const FIRST_NUMBER = /^(0|[1-9]\d{0,8})$/;
 
@@ -156,7 +157,7 @@ function transition(s: SetupState, a: SetupAction): SetupState {
     }
     case 'setBeds':
       if (s.step !== 'beds') return s;
-      return { ...s, beds: { ...s.beds, [a.name]: clamp(a.beds, 1, MAX_BEDS) }, error: null };
+      return { ...s, beds: { ...s.beds, [a.name]: clamp(a.beds, 1, BEDS_MAX) }, error: null };
     case 'saved':
       return {
         ...s,

@@ -7,7 +7,8 @@ import { Text } from 'react-native';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useStructure } from '@/settings/useStructure';
-import { DEFAULT_BEDS, MAX_BEDS } from '@/setup/setupMachine';
+import { BEDS_MAX } from '@/stays/limits';
+import { DEFAULT_BEDS } from '@/setup/setupMachine';
 import { structureQueryKey } from '@/setup/structure';
 import { bedsLabel } from '@/stays/roomLabel';
 import { useTheme } from '@/theme/useTheme';
@@ -52,7 +53,7 @@ export default function NewRoom() {
       <FormCancel dirty={dirty} />
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
       <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
-      <Stepper value={beds} min={1} max={MAX_BEDS} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />
+      <Stepper value={beds} min={1} max={BEDS_MAX} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />
       {groups.length > 1 ? (
         <>
           <Text style={{ color: colors.textMuted }}>{t('settings.roomGroup')}</Text>

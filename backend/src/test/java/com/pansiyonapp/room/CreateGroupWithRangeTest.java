@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
 class CreateGroupWithRangeTest extends RoomTestBase {
@@ -203,5 +205,40 @@ class CreateGroupWithRangeTest extends RoomTestBase {
         assertThat(jdbc.queryForObject(
                 "select count(*) from audit_log where pension_id = ? and entity_type = 'room_group'",
                 Integer.class, s.pensionId())).isEqualTo(1);
+    }
+
+    /** Fills the pension with {@code n} rooms (the first {@code archived} of them archived) straight in the database. */
+    private void fillRooms(Setup s, int n, int archived) {
+        jdbc.update("""
+                insert into room (pension_id, group_id, name, bed_count, sort_order, archived_at)
+                select ?, ?, 'F' || g, 2, g, case when g <= ? then now() end from generate_series(1, ?) g
+                """, s.pensionId(), defaultGroupId(s.pensionId()), archived, n);
+    }
+
+    @Test
+    void rangeOverRoomLimitRejectedAndCreatesNothing() throws Exception {
+        Setup s = newPension();
+        fillRooms(s, 450, 30);
+        createGroup(s, "G", 1, 51, 2, "{}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ROOM_LIMIT"));
+        assertThat(roomCount(s.pensionId())).isEqualTo(450);
+        createGroup(s, "G", 1, 50, 2, "{}").andExpect(status().isCreated());
+        assertThat(roomCount(s.pensionId())).isEqualTo(500);
+        postJson(s.token(), "/api/pensions/" + s.pensionId() + "/rooms", "{\"name\":\"Z\",\"beds\":2}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ROOM_LIMIT"));
+        assertThat(roomCount(s.pensionId())).isEqualTo(500);
+    }
+
+    @Test
+    void bedsOverTwentyRejectedButOldRoomsStayEditable() throws Exception {
+        Setup s = newPension();
+        createGroup(s, "G", 1, 2, 21, "{}").andExpect(status().isBadRequest());
+        createGroup(s, "G", 1, 2, 2, "{\"1\":21}").andExpect(status().isBadRequest());
+        UUID room = createRoom(s, "Eski", 2);
+        jdbc.update("update room set bed_count = 30 where id = ?", room);
+        String url = "/api/pensions/" + s.pensionId() + "/rooms/" + room;
+        patchJson(s.token(), url, "{\"name\":\"Yeni\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.beds").value(30));
+        patchJson(s.token(), url, "{\"beds\":21}").andExpect(status().isBadRequest());
     }
 }

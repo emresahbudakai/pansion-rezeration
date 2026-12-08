@@ -17,7 +17,6 @@ import {
   ERR_RANGE_CLASH,
   ERR_RANGE_INVALID,
   initialSetupState,
-  MAX_BEDS,
   MAX_ROOMS_PER_RANGE,
   rangeClashes,
   rangeNames,
@@ -25,6 +24,7 @@ import {
   toCreateGroupRequest,
 } from '@/setup/setupMachine';
 import { fetchStructure, structureQueryKey } from '@/setup/structure';
+import { BEDS_MAX } from '@/stays/limits';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
@@ -271,7 +271,7 @@ export default function Setup() {
           <Stepper
             value={roomBeds}
             min={1}
-            max={MAX_BEDS}
+            max={BEDS_MAX}
             onChange={(beds) => {
               setRoomBeds(beds);
               dispatch({ type: 'clearError' });
