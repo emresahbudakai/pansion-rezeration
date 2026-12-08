@@ -17,7 +17,7 @@ export function configureNotificationHandler(): void {
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: true,
       shouldSetBadge: false,
     }),
   });
@@ -26,9 +26,12 @@ export function configureNotificationHandler(): void {
 /** Android channel; idempotent. Must complete before the permission prompt and the token request. */
 async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', {
-    name: 'default',
-    importance: AndroidImportance.DEFAULT,
+  // Channel settings are immutable once created, hence a new id instead of changing 'default'. Matches the backend's channelId.
+  await Notifications.setNotificationChannelAsync('reservations', {
+    name: 'Rezervasyonlar',
+    importance: AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 250, 250, 250],
   });
 }
 

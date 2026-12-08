@@ -329,7 +329,6 @@
     }
   },
   "personal": {
-    "notifyMe": "Bana bildirim gönder",
     "permissionOff": "Bildirim izni kapalı",
     "openSystemSettings": "Sistem ayarlarını aç",
     "switchPension": "Çalışılan pansiyonu değiştir",
