@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki aşama
 
-Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (grup 462df1c5). Sırada kullanıcının telefonda denemesi, sonra Plan 9 (görsel tasarım).
+Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (son grup 57d17cb0). Canlı veritabanı kullanıcı tarafından `TRUNCATE app_user, pension, push_ticket RESTART IDENTITY CASCADE` ile sıfırlandı (2026-12-09); pansiyon baştan kurulacak. Ardından düzeltme (03b1a8e): silinmiş kullanıcının token`ı `/api/me`de 401 alır (önce 500 → "sunucuya ulaşılamadı" döngüsü), açılış ekranı gerçek hata mesajını gösterir. Sırada kullanıcının telefonda denemesi, sonra Plan 9 (görsel tasarım).
 
 Notlar:
 - Railway otomatik dağıtmıyordu: Railway GitHub uygulaması depoda kurulu değildi ("Could not load branches"). Kullanıcı 2026-12-09'da bağlantıyı yeniledi ve dağıttı. Her backend değişikliğinden sonra Railway'de son dağıtımın commit'i yine kontrol edilir.
