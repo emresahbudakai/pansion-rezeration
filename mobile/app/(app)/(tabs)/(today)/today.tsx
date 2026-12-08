@@ -94,7 +94,7 @@ export default function Today() {
     else checkInStays([item.stayId]);
   };
 
-  const row = (item: Item, buttons: { title: string; onPress: () => void }[] = [], showUnpaid = false, note?: string) => {
+  const row = (item: Item, buttons: { title: string; onPress: () => void }[] = [], showPayment = false, note?: string) => {
     const people = t('stays.guestsValue', { count: item.guestCount });
     const nights = t('stays.nights', { count: item.nights });
     const kind = stayKind(item, data?.date ?? '', new Date());
@@ -106,10 +106,12 @@ export default function Today() {
         onPress={() => router.push(`/stays/${item.stayId}`)}
         right={
           <View style={styles.right}>
-            {kind !== 'confirmed' ? <StatusBadge kind={kind} /> : null}
-            {showUnpaid && !item.paymentReceived ? (
-              <Text accessibilityLabel={t('today.unpaid')} style={[styles.unpaid, { color: colors.status.unpaid.color }]}>
-                {colors.status.unpaid.icon}
+            {/* A departing guest has obviously arrived: the "Geldi ✓" badge is replaced by the payment state. */}
+            {kind !== 'confirmed' && !(showPayment && kind === 'checkedIn') ? <StatusBadge kind={kind} /> : null}
+            {showPayment ? (
+              <Text
+                style={[styles.payment, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
+                {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
               </Text>
             ) : null}
             {note ? <Text style={[styles.note, { color: colors.status.attention.color }]}>{note}</Text> : null}
@@ -252,5 +254,5 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 16 },
   tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 8 },
   tabText: { fontSize: 16, fontWeight: '600' },
-  unpaid: { fontSize: 20, fontWeight: '700' },
+  payment: { fontSize: 14, fontWeight: '700' },
 });

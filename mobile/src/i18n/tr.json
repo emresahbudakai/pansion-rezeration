@@ -358,7 +358,8 @@
     "noDepartures": "Yarın çıkacak misafir yok",
     "checkIn": "Geldi",
     "paymentReceived": "Ödeme alındı",
-    "unpaid": "Ödeme alınmadı",
+    "paid": "✓ Ödendi",
+    "unpaid": "₺ Ödenmedi",
     "rowTitle": "{{room}} · {{guest}}",
     "rowSubtitle": "{{people}} · {{nights}}",
     "buttonLabel": "{{action}}, {{room}}, {{guest}}"
