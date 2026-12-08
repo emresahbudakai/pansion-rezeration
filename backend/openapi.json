@@ -2231,7 +2231,7 @@
           "beds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "groupId" : {
@@ -2383,7 +2383,7 @@
           "defaultBeds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "bedOverrides" : {
@@ -2443,6 +2443,14 @@
             "format" : "int32",
             "maximum" : 50,
             "minimum" : 1
+          },
+          "checkIn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
           }
         },
         "required" : [ "guestCount", "roomId" ]
@@ -2708,7 +2716,7 @@
           "beds" : {
             "type" : "integer",
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 20,
             "minimum" : 1
           },
           "groupId" : {

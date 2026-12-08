@@ -2,10 +2,11 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
+import { addToHistory, clearHistory, loadHistory } from '@/guests/searchHistory';
 import { useSession } from '@/session/SessionProvider';
 import { guestSearchKey } from '@/stays/keys';
 import { GUEST_SEARCH_MAX } from '@/stays/limits';
@@ -28,6 +29,28 @@ export default function Guests() {
   const pensionId = activePensionId ?? '';
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (pensionId === '') return;
+    let cancelled = false;
+    void loadHistory(pensionId).then((list) => {
+      if (!cancelled) setHistory(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pensionId]);
+
+  // A phrase is saved when the user submits the search or taps a result, never on every debounce.
+  const remember = (phrase: string) => {
+    if (pensionId === '') return;
+    void addToHistory(pensionId, phrase).then(setHistory);
+  };
+  const forget = () => {
+    setHistory([]);
+    void clearHistory(pensionId);
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(text.trim()), SEARCH_DELAY_MS);
@@ -52,15 +75,38 @@ export default function Guests() {
 
   return (
     <Screen>
-      <TextField
-        label={t('guests.search')}
-        value={text}
-        onChangeText={setText}
-        placeholder={t('guests.searchPlaceholder')}
-        autoCorrect={false}
-        returnKeyType="search"
-        maxLength={GUEST_SEARCH_MAX}
-      />
+      <View>
+        <TextField
+          label={t('guests.search')}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={() => remember(text)}
+          placeholder={t('guests.searchPlaceholder')}
+          autoCorrect={false}
+          returnKeyType="search"
+          maxLength={GUEST_SEARCH_MAX}
+        />
+        {text !== '' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('guests.clearSearch')}
+            hitSlop={8}
+            onPress={() => setText('')}
+            style={styles.clear}>
+            <Text style={{ color: colors.textMuted, fontSize: 18 }}>{t('guests.clearSearchGlyph')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {text.trim() === '' && history.length > 0 ? (
+        <View>
+          {history.map((phrase) => (
+            <ListRow key={phrase} title={phrase} onPress={() => setText(phrase)} />
+          ))}
+          <Pressable accessibilityRole="button" onPress={forget} style={styles.clearHistory}>
+            <Text style={{ color: colors.textMuted }}>{t('guests.clearHistory')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {tooShort ? <Text style={{ color: colors.textMuted }}>{t('guests.searchHint')}</Text> : null}
       {!tooShort && ready && !search.data && search.isFetching ? (
         <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
@@ -68,7 +114,7 @@ export default function Guests() {
       {!tooShort && search.error ? <ErrorText message={errorMessage(search.error, t)} /> : null}
       {results && results.length === 0 ? <Text style={{ color: colors.text }}>{t('guests.noResults')}</Text> : null}
       {results && results.length > 0 ? (
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.list}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
           <View>
             {results.map((g) => {
               const visits = t('stays.visits', { count: g.visitCount });
@@ -77,7 +123,10 @@ export default function Guests() {
                   key={g.id}
                   title={g.name}
                   subtitle={g.phone ? t('guests.resultLine', { phone: g.phone, visits }) : visits}
-                  onPress={() => router.push(`/guests/${g.id}`)}
+                  onPress={() => {
+                    remember(text);
+                    router.push(`/guests/${g.id}`);
+                  }}
                 />
               );
             })}
@@ -90,4 +139,6 @@ export default function Guests() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
+  clear: { position: 'absolute', right: 0, bottom: 0, height: 48, width: 44, alignItems: 'center', justifyContent: 'center' },
+  clearHistory: { alignSelf: 'flex-start', paddingVertical: 12 },
 });

@@ -816,6 +816,10 @@ export interface components {
             roomId: string;
             /** Format: int32 */
             guestCount: number;
+            /** Format: date */
+            checkIn?: string | null;
+            /** Format: date */
+            checkOut?: string | null;
         };
         CreateBookingRequest: {
             phone: string;

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
@@ -24,7 +24,6 @@ export default function Personal() {
   const { me, activePensionId, activeMembership, refreshMe, signOut } = useSession();
   const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
-  const [enabled, setEnabled] = useState(activeMembership?.notificationsEnabled ?? false);
   const [signingOut, setSigningOut] = useState(false);
   // A second tap while signing out must not run signOut twice.
   const onSignOut = async () => {
@@ -35,18 +34,6 @@ export default function Personal() {
       setSigningOut(false);
     }
   };
-
-  const notify = useMutation({
-    mutationFn: async (value: boolean) =>
-      unwrap(
-        await api.PATCH('/api/pensions/{pid}/me', {
-          params: { path: { pid: pensionId } },
-          body: { notificationsEnabled: value },
-        }),
-      ),
-    onMutate: (value) => setEnabled(value),
-    onError: (_e, value) => setEnabled(!value),
-  });
 
   const testPush = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/me/devices/test')),
@@ -87,15 +74,6 @@ export default function Personal() {
 
   return (
     <Screen scroll>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{t('personal.notifyMe')}</Text>
-        <Switch
-          accessibilityLabel={t('personal.notifyMe')}
-          value={enabled}
-          onValueChange={(v) => notify.mutate(v)}
-        />
-      </View>
-      {notify.isError ? <ErrorText message={errorMessage(notify.error, t)} /> : null}
       {pushDenied ? (
         <>
           <Text style={{ color: colors.textMuted }}>{t('personal.permissionOff')}</Text>

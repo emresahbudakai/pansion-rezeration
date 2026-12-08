@@ -45,6 +45,12 @@ class CreateBookingTest extends ApiTestBase {
         return "{\"roomId\":\"%s\",\"guestCount\":%d}".formatted(id, guests);
     }
 
+    /** A room with its own dates; {@code null} leaves that member out. */
+    static String room(UUID id, int guests, LocalDate in, LocalDate out) {
+        return "{\"roomId\":\"%s\",\"guestCount\":%d%s%s}".formatted(id, guests,
+                in == null ? "" : ",\"checkIn\":\"" + in + "\"", out == null ? "" : ",\"checkOut\":\"" + out + "\"");
+    }
+
     private int count(String sql, Object... args) {
         return jdbc.queryForObject(sql, Integer.class, args);
     }
@@ -92,6 +98,61 @@ class CreateBookingTest extends ApiTestBase {
         UUID bookingId = UUID.fromString(JsonPath.read(json, "$.bookingId"));
         assertEquals(bookingId.toString(), JsonPath.read(json, "$.stays[1].bookingId"));
         assertEquals(2, count("select count(*) from stay where booking_id = ?", bookingId));
+    }
+
+    @Test
+    void roomOwnDatesSavedPerStay() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2", "102:2");
+        LocalDate d = today();
+        String json = postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(6),
+                "[" + room(r.get("101"), 2) + "," + room(r.get("102"), 2, d.plusDays(1), d.plusDays(3)) + "]", ""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stays[0].checkIn").value(d.plusDays(1).toString()))
+                .andExpect(jsonPath("$.stays[0].checkOut").value(d.plusDays(6).toString()))
+                .andExpect(jsonPath("$.stays[1].checkIn").value(d.plusDays(1).toString()))
+                .andExpect(jsonPath("$.stays[1].checkOut").value(d.plusDays(3).toString()))
+                .andReturn().getResponse().getContentAsString();
+        UUID bookingId = UUID.fromString(JsonPath.read(json, "$.bookingId"));
+        assertEquals(d.plusDays(3), jdbc.queryForObject(
+                "select check_out from stay where booking_id = ? and room_id = ?", LocalDate.class, bookingId,
+                r.get("102")));
+    }
+
+    @Test
+    void roomOwnDatesNeedBothAndValidRange() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2");
+        LocalDate d = today();
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3),
+                "[" + room(r.get("101"), 2, d.plusDays(1), null) + "]", ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_DATES"));
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3),
+                "[" + room(r.get("101"), 2, null, d.plusDays(3)) + "]", ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_DATES"));
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3),
+                "[" + room(r.get("101"), 2, d.plusDays(2), d.plusDays(2)) + "]", ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_DATES"));
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3),
+                "[" + room(r.get("101"), 2, d, d.plusDays(366)) + "]", ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("STAY_TOO_LONG"));
+        assertEquals(0, count("select count(*) from booking where pension_id = ?", s.pensionId()));
+    }
+
+    @Test
+    void roomOwnDatesFollowStatusRules() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2", "102:2");
+        LocalDate d = today();
+        String rooms = "[" + room(r.get("101"), 2) + "," + room(r.get("102"), 2, d.minusDays(1), d.plusDays(2)) + "]";
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3), rooms, ""))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("GUEST_PRESENT_REQUIRED"));
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3), rooms, "\"option\":true"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OPTION_IN_PAST"));
+        postJson(s.token(), url(s), body("Ali", d.plusDays(1), d.plusDays(3), rooms, "\"guestPresent\":true"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stays[0].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.stays[1].status").value("CHECKED_IN"));
     }
 
     @Test

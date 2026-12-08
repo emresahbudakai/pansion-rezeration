@@ -128,7 +128,7 @@ test('viewer never sees pension settings row', async () => {
   mockRole = 'VIEWER';
   await render(<Settings />);
   expect(screen.queryByText('Pansiyon')).toBeNull();
-  expect(screen.queryByText('Odalar ve gruplar')).toBeNull();
+  expect(screen.queryByText('Odalar')).toBeNull();
   expect(screen.getByRole('button', { name: 'Çıkış yap' })).toBeOnTheScreen();
 });
 
@@ -136,5 +136,5 @@ test('owner sees pension and rooms rows', async () => {
   await render(<Settings />);
   await fireEvent.press(screen.getByText('Pansiyon'));
   expect(mockPush).toHaveBeenCalledWith('/settings/pension');
-  expect(screen.getByText('Odalar ve gruplar')).toBeOnTheScreen();
+  expect(screen.getByText('Odalar')).toBeOnTheScreen();
 });

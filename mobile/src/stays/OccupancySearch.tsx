@@ -8,12 +8,15 @@ import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
+import { useStructure } from '@/settings/useStructure';
 import { addDays, nightsBetween, todayIn } from '@/stays/dates';
+import { STAY_NIGHTS_MAX } from '@/stays/limits';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { NightsPicker } from '@/ui/NightsPicker';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 const MIN_GUESTS = 1;
@@ -62,6 +65,7 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     guests: DEFAULT_GUESTS,
   });
   const [selected, setSelected] = useState<string[]>([]);
+  const structure = useStructure();
 
   useEffect(() => {
     const timer = setTimeout(
@@ -102,6 +106,10 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     edited();
     setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
   };
+  const changeNights = (n: number) => {
+    edited();
+    setCheckOut(addDays(checkIn, n));
+  };
   const changeGuests = (n: number) => {
     edited();
     setGuests(Math.min(MAX_GUESTS, Math.max(MIN_GUESTS, n)));
@@ -111,6 +119,11 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
 
   const nights = nightsBetween(checkIn, checkOut);
   const rooms = availability.data ? availability.data.rooms : null;
+  // The availability endpoint counts a room as fitting when beds >= guests (no extra beds), so the same rule here.
+  const largestRoom = structure.data
+    ? Math.max(0, ...structure.data.groups.flatMap((g) => g.rooms.map((room) => room.beds)))
+    : 0;
+  const noSuchRoom = largestRoom > 0 && searched.guests > largestRoom;
   // The list on screen answers older inputs: it may be shown, but not picked from.
   const stale =
     availability.isPlaceholderData ||
@@ -122,7 +135,7 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <DateField label={t('stays.checkIn')} value={checkIn} minimumDay={today} onChange={changeCheckIn} />
       <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
-      <Text style={{ color: colors.text }}>{t('stays.nights', { count: nights })}</Text>
+      <NightsPicker checkIn={checkIn} nights={nights} onChange={changeNights} max={STAY_NIGHTS_MAX} />
 
       <View style={styles.stepper}>
         <Text style={[styles.stepperLabel, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
@@ -148,7 +161,13 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
       {availability.error ? <ErrorText message={errorMessage(availability.error, t)} /> : null}
       {!rooms && !availability.error ? <Text style={{ color: colors.text }}>{t('common.loading')}</Text> : null}
 
-      {rooms && rooms.length === 0 ? <Text style={{ color: colors.text }}>{t('stays.noRoomsFree')}</Text> : null}
+      {rooms && rooms.length === 0 ? (
+        <Text style={{ color: colors.text }}>
+          {noSuchRoom
+            ? t('stays.noRoomThatBig', { count: searched.guests, max: largestRoom })
+            : t('stays.noRoomsFree')}
+        </Text>
+      ) : null}
 
       {rooms && rooms.length > 0 ? (
         <View style={styles.results}>

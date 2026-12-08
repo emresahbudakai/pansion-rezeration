@@ -100,6 +100,8 @@ public class ExpoPushClient implements PushSender {
         p.put("body", m.body());
         p.put("data", m.data() == null ? Map.of() : m.data());
         p.put("sound", "default");
+        p.put("channelId", "reservations");
+        p.put("priority", "high");
         return p;
     }
 }

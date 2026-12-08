@@ -46,16 +46,16 @@ final class RoomDtos {
 
     /** Blank/missing {@code name}: the range goes into the pension's default group, no new group. */
     record CreateGroupRequest(@Nullable String name, @NotNull @PositiveOrZero Integer rangeStart,
-            @NotNull @PositiveOrZero Integer rangeEnd, @NotNull @Min(1) @Max(50) Integer defaultBeds,
+            @NotNull @PositiveOrZero Integer rangeEnd, @NotNull @Min(1) @Max(20) Integer defaultBeds,
             java.util.Map<String, Integer> bedOverrides) {
     }
 
-    record CreateRoomRequest(@NotNull String name, @NotNull @Min(1) @Max(50) Integer beds, UUID groupId) {
+    record CreateRoomRequest(@NotNull String name, @NotNull @Min(1) @Max(20) Integer beds, UUID groupId) {
     }
 
     record UpdateGroupRequest(String name, @PositiveOrZero Integer sortOrder) {
     }
 
-    record UpdateRoomRequest(String name, @Min(1) @Max(50) Integer beds, UUID groupId, @PositiveOrZero Integer sortOrder) {
+    record UpdateRoomRequest(String name, @Min(1) @Max(20) Integer beds, UUID groupId, @PositiveOrZero Integer sortOrder) {
     }
 }

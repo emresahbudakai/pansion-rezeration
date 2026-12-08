@@ -138,9 +138,9 @@ test('unpaid departures first with payment button', async () => {
 
   const titles = screen.getAllByText(/^Oda 20\d · /).map((n) => n.props.children);
   expect(titles).toEqual(['Oda 202 · Ödemeyen Kişi', 'Oda 201 · Ödenmiş Kişi']);
-  // The red ₺ is not the only signal: it carries a text label.
-  expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
-  expect(screen.getAllByLabelText('Ödeme alınmadı')).toHaveLength(1);
+  // Payment state is symbol + text, never colour alone.
+  expect(screen.getAllByText('₺ Ödenmedi')).toHaveLength(1);
+  expect(screen.getAllByText('✓ Ödendi')).toHaveLength(1);
   expect(screen.queryByLabelText('Ödeme alındı, Oda 201, Ödenmiş Kişi')).toBeNull();
 
   await fireEvent.press(screen.getByLabelText('Ödeme alındı, Oda 202, Ödemeyen Kişi'));
@@ -150,6 +150,33 @@ test('unpaid departures first with payment button', async () => {
       body: { received: true },
     }),
   );
+});
+
+test('departures: checked-in guest shows payment state instead of Geldi', async () => {
+  data.departuresTomorrow = [
+    item('S3', '201', 'Ödemeyen Kişi', { status: 'CHECKED_IN', paymentReceived: false }),
+    item('S4', '202', 'Ödeyen Kişi', { status: 'CHECKED_IN', paymentReceived: true }),
+  ];
+  await render(wrap(<Today />));
+  await openDepartures();
+  await screen.findByText('Oda 201 · Ödemeyen Kişi');
+  expect(screen.queryByLabelText('Geldi')).toBeNull();
+  expect(screen.queryByText('Geldi')).toBeNull();
+  expect(screen.getAllByText('₺ Ödenmedi')).toHaveLength(1);
+  expect(screen.getAllByText('✓ Ödendi')).toHaveLength(1);
+  expect(screen.getByLabelText('Ödeme alındı, Oda 201, Ödemeyen Kişi')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Ödeme alındı, Oda 202, Ödeyen Kişi')).toBeNull();
+  expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
+});
+
+test('departures: not checked in keeps the warning and Geldi next to the payment state', async () => {
+  data.departuresTomorrow = [item('S3', '201', 'Gelmemiş Kişi', { paymentReceived: true })];
+  await render(wrap(<Today />));
+  await openDepartures();
+  await screen.findByText('Oda 201 · Gelmemiş Kişi');
+  expect(screen.getByText('⚠ Geldi olarak işaretlenmemiş')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Geldi, Oda 201, Gelmemiş Kişi')).toBeOnTheScreen();
+  expect(screen.getByText('✓ Ödendi')).toBeOnTheScreen();
 });
 
 test('defaults to Gelecekler and switches to Çıkacaklar', async () => {
@@ -262,7 +289,7 @@ test('viewerSeesNoTodayButtons', async () => {
   expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
   expect(screen.queryByLabelText(/^Ödeme alındı,/)).toBeNull();
   // Still shows the unpaid marker and the rows.
-  expect(screen.getByLabelText('Ödeme alınmadı')).toBeOnTheScreen();
+  expect(screen.getByText('₺ Ödenmedi')).toBeOnTheScreen();
   // The warning is information, so a viewer sees it too (just no button).
   expect(screen.getByText('⚠ Geldi olarak işaretlenmemiş')).toBeOnTheScreen();
 });

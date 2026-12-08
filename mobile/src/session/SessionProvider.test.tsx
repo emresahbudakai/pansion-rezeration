@@ -42,6 +42,9 @@ jest.mock('@/notifications/push', () => ({
   unregisterPush: () => mockUnregister(),
 }));
 
+const mockClearHistory = jest.fn(async () => {});
+jest.mock('@/guests/searchHistory', () => ({ clearAllHistory: () => mockClearHistory() }));
+
 const mockSet = jest.fn();
 jest.mock('./activePension', () => ({
   activePension: {
@@ -116,4 +119,32 @@ test('sign-out while the start fetch is still persisting the pension keeps the s
   });
   expect(latest.session?.status).toBe('signedOut');
   expect(latest.session?.me).toBeNull();
+});
+
+test('sign-out clears the guest search history', async () => {
+  mockClearHistory.mockClear();
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  await act(async () => {
+    await latest.session!.signOut();
+  });
+  expect(mockClearHistory).toHaveBeenCalledTimes(1);
+});
+
+test('sign-out still ends signed out when clearing the guest history throws', async () => {
+  mockClearHistory.mockRejectedValueOnce(new Error('keystore invalidated'));
+  await render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  await act(async () => {
+    await latest.session!.signOut();
+  });
+  expect(latest.session?.status).toBe('signedOut');
 });

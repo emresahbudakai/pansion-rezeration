@@ -25,13 +25,13 @@ public class NotificationTexts {
         this.messages = messages;
     }
 
-    /** "Oda 103 Mustafa Uçar, 3 kişi; Oda 105 Ali K., 2 kişi" */
+    /** One "Oda 103 · Mustafa Uçar · 3 kişi" line per stay. */
     public Text morning(String pension, List<StayLine> lines) {
         List<String> items = lines.stream()
                 .map(l -> msg("morning.line", RoomLabels.label(l.room()), l.guest(),
                         String.valueOf(l.guestCount())))
                 .toList();
-        return new Text(msg("morning.title", pension), join(items, "; "));
+        return new Text(msg("morning.title", pension), join(items, "\n"));
     }
 
     /** "Oda 101, Oda 105" */
@@ -63,13 +63,15 @@ public class NotificationTexts {
         return lines.stream().map(l -> RoomLabels.label(l.room())).toList();
     }
 
-    /** At most {@link #MAX_ITEMS} items, then "ve N oda daha". */
+    /** At most {@link #MAX_ITEMS} items, then "ve N oda daha" (or "+N oda daha" on its own line). */
     private String join(List<String> items, String separator) {
         if (items.size() <= MAX_ITEMS) {
             return String.join(separator, items);
         }
-        return String.join(separator, items.subList(0, MAX_ITEMS)) + " "
-                + msg("list.more", String.valueOf(items.size() - MAX_ITEMS));
+        String more = String.valueOf(items.size() - MAX_ITEMS);
+        String head = String.join(separator, items.subList(0, MAX_ITEMS));
+        return "\n".equals(separator) ? head + "\n" + msg("list.moreLine", more)
+                : head + " " + msg("list.more", more);
     }
 
     private String msg(String key, Object... args) {

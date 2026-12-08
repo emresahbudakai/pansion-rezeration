@@ -22,6 +22,8 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
     @Query("select coalesce(max(r.sortOrder), -1) from Room r where r.groupId = :groupId")
     int maxSortOrder(@Param("groupId") UUID groupId);
 
+    long countByPensionId(UUID pensionId);
+
     List<Room> findByPensionIdAndArchivedAtIsNullOrderBySortOrderAscNameAsc(UUID pensionId);
 
     List<Room> findByPensionIdAndArchivedAtIsNotNullOrderByArchivedAtDesc(UUID pensionId);

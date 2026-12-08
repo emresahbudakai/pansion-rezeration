@@ -30,3 +30,27 @@ export function phoneProblem(text: string, countryCode: string): PhoneProblem | 
 export function formatPhoneInput(text: string, countryCode: string): string {
   return new AsYouType(countryCode as CountryCode).input(text);
 }
+
+/** Longest digit count the typed number may have: 0-prefixed 11, +90/90 12, other + prefix 15, else 10. */
+function maxDigits(text: string): number {
+  const digits = text.replace(/\D/g, '');
+  if (text.trim().startsWith('+')) return digits.startsWith('90') ? 12 : 15;
+  if (digits.startsWith('0')) return 11;
+  if (digits.startsWith('90')) return 12;
+  return 10;
+}
+
+/** Cuts the text after the maximum digit count; separators after the cut are dropped too. */
+export function limitPhoneDigits(text: string): string {
+  const max = maxDigits(text);
+  let count = 0;
+  let out = '';
+  for (const ch of text) {
+    if (/\d/.test(ch)) {
+      if (count === max) return out.replace(/\D+$/, '');
+      count++;
+    }
+    out += ch;
+  }
+  return out;
+}

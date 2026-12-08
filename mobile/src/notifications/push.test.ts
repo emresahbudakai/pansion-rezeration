@@ -1,4 +1,9 @@
-import { registerPush, unregisterPush } from './push';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import '@/i18n';
+
+import { configureNotificationHandler, registerPush, unregisterPush } from './push';
 
 const mockEvents: string[] = [];
 let mockStored: string | null = null;
@@ -7,7 +12,7 @@ let mockReleasePut: () => void = () => {};
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(),
-  AndroidImportance: { DEFAULT: 3 },
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
   getPermissionsAsync: jest.fn(async () => ({ status: 'granted' })),
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[x]' })),
@@ -65,4 +70,28 @@ test('sign-out waits for an in-flight registration, then unregisters its token',
     'store.clear',
   ]);
   expect(mockStored).toBeNull();
+});
+
+test('foreground handler plays the notification sound', async () => {
+  configureNotificationHandler();
+  const { handleNotification } = (Notifications.setNotificationHandler as jest.Mock).mock.calls[0][0];
+  expect(await handleNotification()).toMatchObject({ shouldPlaySound: true });
+});
+
+test('android registration creates the high-importance reservations channel', async () => {
+  const original = Platform.OS;
+  Platform.OS = 'android';
+  try {
+    const registration = registerPush();
+    await new Promise((r) => setTimeout(r, 0));
+    mockReleasePut();
+    await registration;
+  } finally {
+    Platform.OS = original;
+  }
+  expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+    'reservations',
+    expect.objectContaining({ name: 'Rezervasyonlar', importance: 4, sound: 'default', vibrationPattern: expect.any(Array) }),
+  );
+  expect(Notifications.setNotificationChannelAsync).not.toHaveBeenCalledWith('default', expect.anything());
 });

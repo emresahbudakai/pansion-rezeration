@@ -45,6 +45,9 @@ public class RoomService {
 
     static final int MAX_RANGE = 100;
     static final int MAX_NAME = 40;
+    static final int MAX_BEDS = 20;
+    /** Active and archived rooms of one pension together. */
+    static final int MAX_ROOMS = 500;
 
     private final PensionAccess access;
     private final AuditLogger audit;
@@ -88,7 +91,7 @@ public class RoomService {
     /**
      * Creates a group with rooms named after each number of the range. Check order: validation (400
      * VALIDATION_FAILED), 400 INVALID_RANGE, 400 RANGE_TOO_LARGE, 400 OVERRIDE_OUT_OF_RANGE, 409
-     * ROOM_NAME_TAKEN (properties.names). All or nothing. A blank name adds the rooms to the default group
+     * ROOM_NAME_TAKEN (properties.names), 409 ROOM_LIMIT. All or nothing. A blank name adds the rooms to the default group
      * instead (after its existing rooms; no group is created or audited).
      */
     @Transactional
@@ -98,7 +101,7 @@ public class RoomService {
         String name = intoDefault ? null : validName(r.name());
         Map<String, Integer> overrides = r.bedOverrides() == null ? Map.of() : r.bedOverrides();
         for (Integer beds : overrides.values()) {
-            if (beds == null || beds < 1 || beds > 50) {
+            if (beds == null || beds < 1 || beds > MAX_BEDS) {
                 throw validationFailed();
             }
         }
@@ -124,6 +127,7 @@ public class RoomService {
         if (!clashes.isEmpty()) {
             throw new ApiException(409, "ROOM_NAME_TAKEN", Map.of("names", clashes));
         }
+        requireRoomCapacity(pensionId, names.size());
 
         var now = clock.instant();
         RoomGroup group = intoDefault ? groups.findByPensionIdAndIsDefaultTrue(pensionId)
@@ -174,6 +178,13 @@ public class RoomService {
         return GroupDto.of(group);
     }
 
+    /** 409 ROOM_LIMIT when {@code adding} more rooms would take the pension past {@link #MAX_ROOMS}. */
+    private void requireRoomCapacity(UUID pensionId, int adding) {
+        if (rooms.countByPensionId(pensionId) + adding > MAX_ROOMS) {
+            throw new ApiException(409, "ROOM_LIMIT");
+        }
+    }
+
     @Transactional
     public RoomDto createRoom(UUID pensionId, CreateRoomRequest r) {
         Membership m = access.require(pensionId, Role.OWNER);
@@ -184,6 +195,7 @@ public class RoomService {
         if (!rooms.findTakenLowerNames(pensionId, List.of(name.toLowerCase(Locale.ROOT))).isEmpty()) {
             throw new ApiException(409, "ROOM_NAME_TAKEN", Map.of("names", List.of(name)));
         }
+        requireRoomCapacity(pensionId, 1);
         Room room = new Room(pensionId, group.getId(), name, r.beds(), rooms.maxSortOrder(group.getId()) + 1,
                 clock.instant());
         room = saveRoom(room);

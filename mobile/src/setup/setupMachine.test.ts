@@ -82,9 +82,9 @@ test('beds default to 2; only rooms that differ become overrides', () => {
   expect(toCreateGroupRequest(s).bedOverrides).toEqual({});
 });
 
-test('bed counts stay inside 1..50', () => {
-  const s = run([...firstFloor, { type: 'setBeds', name: '101', beds: 0 }, { type: 'setBeds', name: '102', beds: 51 }]);
-  expect(s.beds).toEqual({ '101': 1, '102': 50 });
+test('bed counts stay inside 1..20', () => {
+  const s = run([...firstFloor, { type: 'setBeds', name: '101', beds: 0 }, { type: 'setBeds', name: '102', beds: 21 }]);
+  expect(s.beds).toEqual({ '101': 1, '102': 20 });
 });
 
 test('a shorter range drops overrides of rooms that are no longer in it', () => {

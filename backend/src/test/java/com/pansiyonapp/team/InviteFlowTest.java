@@ -44,14 +44,25 @@ class InviteFlowTest extends TeamTestBase {
     }
 
     @Test
-    void viewerDefaultsNotificationsOff() throws Exception {
+    void viewerJoinsWithNotificationsOn() throws Exception {
         Setup s = newPension();
         String code = createInvite(s, "VIEWER");
         UUID user = newUser();
         accept(tokenFor(user), code).andExpect(status().isOk()).andExpect(jsonPath("$.role").value("VIEWER"));
         assertThat(jdbc.queryForObject(
                 "select notifications_enabled from membership where user_id = ? and pension_id = ?",
-                Boolean.class, user, s.pensionId())).isFalse();
+                Boolean.class, user, s.pensionId())).isTrue();
+    }
+
+    @Test
+    void migrationV6EnablesNotificationsForEveryone() throws Exception {
+        Setup s = newPension();
+        jdbc.update("update membership set notifications_enabled = false where pension_id = ?", s.pensionId());
+        jdbc.execute(new String(new org.springframework.core.io.ClassPathResource(
+                "db/migration/V6__notify_everyone.sql").getInputStream().readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(jdbc.queryForObject("select count(*) from membership where not notifications_enabled",
+                Long.class)).isZero();
     }
 
     @Test

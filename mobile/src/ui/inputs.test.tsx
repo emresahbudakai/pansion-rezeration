@@ -1,12 +1,13 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Keyboard, Platform, Text } from 'react-native';
 
 import '@/i18n';
 
+import { DismissKeyboard } from './Screen';
 import { NightsPicker } from './NightsPicker';
 import { Stepper } from './Stepper';
-import { TimeField } from './TimeField';
+import { pickerDateToTime, timeToPickerDate, TimeField } from './TimeField';
 
 describe('Stepper', () => {
   test('plus raises the value by one', async () => {
@@ -46,6 +47,28 @@ describe('NightsPicker', () => {
   });
 });
 
+describe('NightsPicker chips', () => {
+  test('shows the 10 chip only when max allows it', async () => {
+    const { rerender } = await render(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={30} />);
+    expect(screen.getByRole('button', { name: '10' })).toBeOnTheScreen();
+    await rerender(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={9} />);
+    expect(screen.queryByRole('button', { name: '10' })).toBeNull();
+  });
+});
+
+describe('time picker date', () => {
+  test('uses today with the given local hour and minute', () => {
+    const now = new Date();
+    const d = timeToPickerDate('08:30');
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([now.getFullYear(), now.getMonth(), now.getDate()]);
+    expect([d.getHours(), d.getMinutes()]).toEqual([8, 30]);
+  });
+
+  test('round trips', () => {
+    for (const t of ['00:00', '08:00', '23:59']) expect(pickerDateToTime(timeToPickerDate(t))).toBe(t);
+  });
+});
+
 describe('TimeField', () => {
   const originalOs = Platform.OS;
   afterEach(() => {
@@ -67,5 +90,19 @@ describe('TimeField', () => {
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ mode: 'time', is24Hour: true }));
     open.mock.calls[0][0].onValueChange?.({} as never, new Date(2026, 0, 1, 9, 5));
     expect(onChange).toHaveBeenCalledWith('09:05');
+  });
+});
+
+describe('DismissKeyboard', () => {
+  test('pressing it closes the keyboard', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    await render(
+      <DismissKeyboard>
+        <Text testID="inner" />
+      </DismissKeyboard>,
+    );
+    await fireEvent.press(screen.getByTestId('inner'));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 });

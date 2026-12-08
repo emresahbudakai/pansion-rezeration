@@ -1,4 +1,4 @@
-import { callUrl, formatPhoneInput, phoneProblem, whatsAppUrl } from './phone';
+import { callUrl, formatPhoneInput, limitPhoneDigits, phoneProblem, whatsAppUrl } from './phone';
 
 test('whatsapp url drops plus sign', () => {
   expect(whatsAppUrl('+905321234567')).toBe('https://wa.me/905321234567');
@@ -26,4 +26,14 @@ test('formatPhoneInput groups the digits as typed', () => {
   expect(formatPhoneInput('0532 12', 'TR')).toBe('0532 12');
   // A deleted digit right after a space does not leave the space behind.
   expect(formatPhoneInput('0532 ', 'TR')).toBe('0532');
+});
+
+test('limitPhoneDigits caps the digit count by prefix', () => {
+  const digits = (s: string) => s.replace(/\D/g, '');
+  expect(digits(limitPhoneDigits('053212345678'))).toHaveLength(11);
+  expect(digits(limitPhoneDigits('+90 532 123 45 678'))).toHaveLength(12);
+  expect(digits(limitPhoneDigits('+49 1512 3456 78901'))).toHaveLength(15);
+  expect(digits(limitPhoneDigits('5321234567890'))).toHaveLength(10);
+  expect(limitPhoneDigits('0532-123-45-67-8')).toBe('0532-123-45-67');
+  expect(limitPhoneDigits('0532 123')).toBe('0532 123');
 });

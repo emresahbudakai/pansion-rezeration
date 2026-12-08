@@ -10,7 +10,7 @@ import type { components } from '@/api/schema';
 import { reorderPatches } from '@/settings/reorder';
 import { StayList } from '@/settings/StayList';
 import { useStructure } from '@/settings/useStructure';
-import { MAX_BEDS } from '@/setup/setupMachine';
+import { BEDS_MAX } from '@/stays/limits';
 import { structureQueryKey } from '@/setup/structure';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
@@ -189,7 +189,7 @@ function RoomForm({
       <Stepper
         value={beds}
         min={1}
-        max={MAX_BEDS}
+        max={BEDS_MAX}
         onChange={(b) => {
           save.reset();
           setBeds(b);

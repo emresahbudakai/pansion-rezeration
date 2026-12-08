@@ -29,6 +29,7 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { StatusBadge } from '@/ui/StatusBadge';
+import { DismissKeyboard } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
 import { UndoBar } from '@/ui/UndoBar';
@@ -252,7 +253,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={stay.guest.name}
@@ -470,10 +471,10 @@ function DepositEditor({ visible, onClose, ...rest }: DepositEditorProps) {
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.sheetRoot}>
         <Pressable style={styles.backdrop} onPress={onClose} accessible={false} />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <DismissKeyboard style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           {/* Mounted per opening, so it starts from the stay every time. */}
           {visible ? <DepositForm onClose={onClose} {...rest} /> : null}
-        </View>
+        </DismissKeyboard>
       </View>
     </Modal>
   );

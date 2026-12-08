@@ -11,7 +11,7 @@ import { pensionQueryKey } from '@/settings/keys';
 import { useStructure } from '@/settings/useStructure';
 import { addDays, formatDay, todayIn } from '@/stays/dates';
 import { occupancyKey } from '@/stays/keys';
-import { OccupancyGrid } from '@/stays/OccupancyGrid';
+import { OccupancyGrid, type OccupancyGridHandle } from '@/stays/OccupancyGrid';
 import { OccupancySearch } from '@/stays/OccupancySearch';
 import { occupancyView, type OccupancyView } from '@/stays/occupancyView';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
@@ -20,7 +20,8 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 
-const DAYS = 7;
+// The window loaded at once (backend max 31); five days fit on screen, the rest scroll sideways.
+const DAYS = 30;
 
 export default function Occupancy() {
   const { t } = useTranslation();
@@ -95,8 +96,9 @@ function WeekTable() {
   });
   const timezone = pension.data?.timezone;
   const today = timezone ? todayIn(timezone) : null;
-  // null = "this week, starting today"; stays correct if the app is open past midnight.
+  // null = "the window starting today"; stays correct if the app is open past midnight.
   const [shifted, setShifted] = useState<string | null>(null);
+  const grid = useRef<OccupancyGridHandle>(null);
   const from = shifted ?? today;
 
   const occupancy = useQuery({
@@ -132,7 +134,14 @@ function WeekTable() {
     );
   }
 
-  const shift = (days: number) => setShifted(addDays(from, days));
+  const shift = (days: number) => {
+    setShifted(addDays(from, days));
+    grid.current?.scrollToStart();
+  };
+  const goToday = () => {
+    setShifted(null);
+    grid.current?.scrollToStart();
+  };
 
   return (
     <View style={styles.fill}>
@@ -140,12 +149,13 @@ function WeekTable() {
         {`${formatDay(from)} – ${formatDay(addDays(from, DAYS - 1))}`}
       </Text>
       <View style={styles.weekBar}>
-        <Button title="‹" variant="secondary" accessibilityLabel={t('occupancy.prevWeek')} onPress={() => shift(-DAYS)} />
-        <Button title="›" variant="secondary" accessibilityLabel={t('occupancy.nextWeek')} onPress={() => shift(DAYS)} />
-        <Button title={t('occupancy.today')} variant="secondary" onPress={() => setShifted(null)} />
+        <Button title="‹" variant="secondary" accessibilityLabel={t('occupancy.prevPeriod')} onPress={() => shift(-DAYS)} />
+        <Button title="›" variant="secondary" accessibilityLabel={t('occupancy.nextPeriod')} onPress={() => shift(DAYS)} />
+        <Button title={t('occupancy.today')} variant="secondary" onPress={goToday} />
       </View>
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
       <OccupancyGrid
+        ref={grid}
         groups={structure.data.groups}
         stays={occupancy.data.stays}
         from={from}

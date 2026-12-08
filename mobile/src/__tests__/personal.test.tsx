@@ -67,12 +67,10 @@ beforeEach(() => {
   mockRefreshMe.mockResolvedValue(undefined);
 });
 
-test('notification switch sends notificationsEnabled', async () => {
+test('personal notification switch is gone', async () => {
   await render(wrap(<Personal />));
-  await fireEvent(screen.getByLabelText('Bana bildirim gönder'), 'valueChange', true);
-  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
-  expect(mockPatch.mock.calls[0][1].body).toEqual({ notificationsEnabled: true });
-  expect(mockPatch.mock.calls[0][1].params.path).toEqual({ pid: 'p-1' });
+  expect(screen.queryByLabelText('Bana bildirim gönder')).toBeNull();
+  expect(screen.queryByText('Bana bildirim gönder')).toBeNull();
 });
 
 test('leavingClearsActivePension', async () => {
