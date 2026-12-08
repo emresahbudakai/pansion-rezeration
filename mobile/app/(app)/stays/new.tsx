@@ -15,8 +15,8 @@ import {
   anyNeedsGuestPresent,
   anyPastArrival,
   buildBookingRequest,
+  firstArrival,
   liraToMinor,
-  roomRange,
   type BookingForm,
   type CreateBookingRequest,
   type RoomLine,
@@ -154,8 +154,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [depositReceived, setDepositReceived] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
   const [optionOpen, setOptionOpen] = useState(false);
-  // The default end follows the arrival until the owner picks a day or time.
   const [optionTouched, setOptionTouched] = useState(false);
+  const [expiryArrival, setExpiryArrival] = useState(initial.checkIn);
   const [initialExpiry] = useState(() => defaultOptionExpiry(tz, initial.checkIn));
   const [optionDay, setOptionDay] = useState(() => dayIn(initialExpiry, tz));
   const [optionTime, setOptionTime] = useState(() => timeIn(initialExpiry, tz));
@@ -289,8 +289,17 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const nights = nightsBetween(checkIn, checkOut);
   const pastArrival = anyPastArrival({ today, checkIn, checkOut, rooms: lines });
   const askPresent = anyNeedsGuestPresent({ today, checkIn, checkOut, rooms: lines });
-  // The option warning is about the first guest to arrive.
-  const firstArrival = lines.map((l) => roomRange(l, checkIn, checkOut).checkIn).reduce((a, b) => (b < a ? b : a), checkIn);
+  // The option should end before the first guest arrives, whichever room that is.
+  const arrival = firstArrival({ today, checkIn, checkOut, rooms: lines });
+  // The default end follows that arrival until the owner picks a day or time (adjusted while rendering).
+  if (arrival !== expiryArrival) {
+    setExpiryArrival(arrival);
+    if (!optionTouched) {
+      const expiry = defaultOptionExpiry(tz, arrival);
+      setOptionDay(dayIn(expiry, tz));
+      setOptionTime(timeIn(expiry, tz));
+    }
+  }
   const depositOk = !pension.depositTracking || !depositReceived || depositAmount.trim() === '' || liraToMinor(depositAmount) !== null;
 
   const missing: string[] = [];
@@ -330,11 +339,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const changeCheckIn = (day: string) => {
     setCheckIn(day);
     if (nightsBetween(day, checkOut) < 1) setCheckOut(addDays(day, 1));
-    if (!optionTouched) {
-      const expiry = defaultOptionExpiry(tz, day);
-      setOptionDay(dayIn(expiry, tz));
-      setOptionTime(timeIn(expiry, tz));
-    }
   };
   const changeCheckOut = (day: string) => setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
   const changeOptionDay = (day: string) => {
@@ -542,7 +546,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               <>
                 <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={changeOptionDay} />
                 <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={changeOptionTime} />
-                {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), firstArrival, tz) ? (
+                {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), arrival, tz) ? (
                   <Text style={{ color: colors.status.attention.color }}>{t('stays.optionAfterArrival')}</Text>
                 ) : null}
               </>

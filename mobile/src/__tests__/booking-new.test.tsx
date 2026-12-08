@@ -858,3 +858,24 @@ test('a conflict on one room shows on that room card only', async () => {
   expect(within(screen.getByTestId('room-card-r-2')).getByText(line)).toBeOnTheScreen();
   expect(mockPush).not.toHaveBeenCalled();
 });
+
+test('the option default follows the earliest room arrival', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-07T07:00:00Z') }); // 7 Dec 10:00 local
+  mockParams = { roomId: 'r-2', checkIn: '2026-12-10', checkOut: '2026-12-13' };
+  mockPicked = { 'Oda 102 geliş': '2026-12-08' };
+  await render(wrap(<NewStay />));
+  await screen.findByText('Geliş=2026-12-10');
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
+
+  // Room 102 now arrives tomorrow: the option ends at tomorrow noon, before that guest comes.
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 geliş' }));
+  expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();
+  expect(screen.getByText('Opsiyon bitiş saati=12:00')).toBeOnTheScreen();
+
+  // Back on the common dates: back to tomorrow evening.
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
+});

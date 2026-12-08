@@ -44,18 +44,26 @@ export function roomRange(line: RoomLine, checkIn: string, checkOut: string): { 
 
 type Ranges = Pick<BookingForm, 'checkIn' | 'checkOut' | 'rooms' | 'today'>;
 
+/** Each room's range, as the backend judges them; with no room yet, the common range. */
 function ranges(form: Ranges) {
-  return [{ checkIn: form.checkIn, checkOut: form.checkOut }, ...form.rooms.map((r) => roomRange(r, form.checkIn, form.checkOut))];
+  return form.rooms.length > 0
+    ? form.rooms.map((r) => roomRange(r, form.checkIn, form.checkOut))
+    : [{ checkIn: form.checkIn, checkOut: form.checkOut }];
 }
 
-/** Any room (or the common range) is in the house right now: the presence question is asked once for all. */
+/** Any room is in the house right now: the presence question is asked once for all. */
 export function anyNeedsGuestPresent(form: Ranges): boolean {
   return ranges(form).some((r) => needsGuestPresent(r.checkIn, r.checkOut, form.today));
 }
 
-/** Any room (or the common range) arrived before today: the booking cannot be an option. */
+/** Any room arrived before today: the booking cannot be an option. */
 export function anyPastArrival(form: Ranges): boolean {
   return ranges(form).some((r) => isPastArrival(r.checkIn, form.today));
+}
+
+/** The earliest arrival among the rooms: the option should end before that guest comes. */
+export function firstArrival(form: Ranges): string {
+  return ranges(form).reduce((day, r) => (r.checkIn < day ? r.checkIn : day), ranges(form)[0].checkIn);
 }
 
 const LIRA_RE = /^(\d+)(?:[.,](\d{1,2}))?$/;

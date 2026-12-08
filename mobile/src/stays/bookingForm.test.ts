@@ -1,4 +1,4 @@
-import { anyNeedsGuestPresent, anyPastArrival, buildBookingRequest, liraToMinor, needsGuestPresent, type BookingForm } from './bookingForm';
+import { anyNeedsGuestPresent, anyPastArrival, buildBookingRequest, firstArrival, liraToMinor, needsGuestPresent, type BookingForm } from './bookingForm';
 
 const base: BookingForm = {
   today: '2026-12-05',
@@ -116,4 +116,23 @@ test('past-arrival rules look at every room range', () => {
   expect(req).not.toHaveProperty('optionExpiresAt');
   expect(anyNeedsGuestPresent(base)).toBe(false);
   expect(anyPastArrival(base)).toBe(false);
+});
+
+test('when every room has its own dates, the common range does not count', () => {
+  // The common range started yesterday, but both rooms arrive later: no presence question, option allowed.
+  const form = {
+    ...base,
+    checkIn: '2026-12-04',
+    checkOut: '2026-12-08',
+    rooms: [
+      { roomId: 'r-1', guestCount: 2, ownDates: { checkIn: '2026-12-09', nights: 2 } },
+      { roomId: 'r-3', guestCount: 4, ownDates: { checkIn: '2026-12-07', nights: 1 } },
+    ],
+  };
+  expect(anyNeedsGuestPresent(form)).toBe(false);
+  expect(anyPastArrival(form)).toBe(false);
+  expect(firstArrival(form)).toBe('2026-12-07');
+  expect(buildBookingRequest({ ...form, option: true, optionExpiresAt: 'x' }).option).toBe(true);
+  // With no room yet, the common range is all there is.
+  expect(firstArrival({ ...base, rooms: [] })).toBe('2026-12-10');
 });
