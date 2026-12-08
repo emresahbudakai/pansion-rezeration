@@ -31,7 +31,6 @@ export function formatPhoneInput(text: string, countryCode: string): string {
   return new AsYouType(countryCode as CountryCode).input(text);
 }
 
-
 /** Longest digit count the typed number may have: 0-prefixed 11, +90/90 12, other + prefix 15, else 10. */
 function maxDigits(text: string): number {
   const digits = text.replace(/\D/g, '');

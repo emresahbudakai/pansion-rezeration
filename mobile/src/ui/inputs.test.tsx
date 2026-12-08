@@ -1,9 +1,10 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Keyboard, Platform, Text } from 'react-native';
 
 import '@/i18n';
 
+import { DismissKeyboard } from './Screen';
 import { NightsPicker } from './NightsPicker';
 import { Stepper } from './Stepper';
 import { pickerDateToTime, timeToPickerDate, TimeField } from './TimeField';
@@ -89,5 +90,19 @@ describe('TimeField', () => {
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ mode: 'time', is24Hour: true }));
     open.mock.calls[0][0].onValueChange?.({} as never, new Date(2026, 0, 1, 9, 5));
     expect(onChange).toHaveBeenCalledWith('09:05');
+  });
+});
+
+describe('DismissKeyboard', () => {
+  test('pressing it closes the keyboard', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    await render(
+      <DismissKeyboard>
+        <Text testID="inner" />
+      </DismissKeyboard>,
+    );
+    await fireEvent.press(screen.getByTestId('inner'));
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
   });
 });

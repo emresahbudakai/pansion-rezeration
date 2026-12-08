@@ -21,6 +21,7 @@ import { stayKind } from '@/stays/visual';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
+import { DismissKeyboard } from '@/ui/Screen';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
 import { roomLabel } from '@/stays/roomLabel';
@@ -123,64 +124,66 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-          {editing ? (
-            <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
-          ) : (
-            <>
-              <Text style={[styles.name, { color: colors.text }]}>{guest.name}</Text>
-              {phone ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={phone}
-                  accessibilityHint={t('stays.phoneHint')}
-                  onPress={askPhone}
-                  style={styles.phone}>
-                  <Text style={[styles.phoneText, { color: colors.primary }]}>{phone}</Text>
-                </Pressable>
-              ) : null}
-              {guest.note ? <Text style={{ color: colors.textMuted }}>{guest.note}</Text> : null}
-              <Text style={{ color: colors.textMuted }}>{t('stays.visits', { count: guest.visitCount })}</Text>
-              {canEdit ? <Button title={t('guests.edit')} variant="secondary" onPress={() => setEditing(true)} /> : null}
-            </>
-          )}
+        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+          <DismissKeyboard style={styles.content}>
+            {editing ? (
+              <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
+            ) : (
+              <>
+                <Text style={[styles.name, { color: colors.text }]}>{guest.name}</Text>
+                {phone ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={phone}
+                    accessibilityHint={t('stays.phoneHint')}
+                    onPress={askPhone}
+                    style={styles.phone}>
+                    <Text style={[styles.phoneText, { color: colors.primary }]}>{phone}</Text>
+                  </Pressable>
+                ) : null}
+                {guest.note ? <Text style={{ color: colors.textMuted }}>{guest.note}</Text> : null}
+                <Text style={{ color: colors.textMuted }}>{t('stays.visits', { count: guest.visitCount })}</Text>
+                {canEdit ? <Button title={t('guests.edit')} variant="secondary" onPress={() => setEditing(true)} /> : null}
+              </>
+            )}
 
-          {stays.length === 0 ? <Text style={{ color: colors.textMuted }}>{t('guests.noStays')}</Text> : null}
-          {sections.map((section) =>
-            groups[section].length > 0 ? (
-              <View key={section} testID={`section-${section}`} style={styles.section}>
-                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                  {t(`guests.${section}`)}
-                </Text>
-                {groups[section].map((s) => {
-                  const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
-                  const line = t('guests.stayLine', {
-                    range: formatRange(s.checkIn, s.checkOut),
-                    people: t('stays.guestsValue', { count: s.guestCount }),
-                  });
-                  const state =
-                    s.status === 'CANCELLED'
-                      ? t(`guests.reason.${s.cancelReason ?? 'CANCELLED'}`, { defaultValue: t('stays.kind.cancelled') })
-                      : null;
-                  return (
-                    <Pressable
-                      key={s.stayId}
-                      accessibilityRole="button"
-                      onPress={() => router.push(`/stays/${s.stayId}`)}
-                      style={[styles.stay, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                      <Text style={[styles.stayTitle, { color: colors.text }]}>{title}</Text>
-                      <Text style={{ color: colors.textMuted }}>{line}</Text>
-                      {state ? (
-                        <Text style={{ color: colors.textMuted }}>{state}</Text>
-                      ) : (
-                        <StatusBadge kind={stayKind({ status: s.status as Status, checkIn: s.checkIn }, today, now)} />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null,
-          )}
+            {stays.length === 0 ? <Text style={{ color: colors.textMuted }}>{t('guests.noStays')}</Text> : null}
+            {sections.map((section) =>
+              groups[section].length > 0 ? (
+                <View key={section} testID={`section-${section}`} style={styles.section}>
+                  <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textMuted }]}>
+                    {t(`guests.${section}`)}
+                  </Text>
+                  {groups[section].map((s) => {
+                    const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
+                    const line = t('guests.stayLine', {
+                      range: formatRange(s.checkIn, s.checkOut),
+                      people: t('stays.guestsValue', { count: s.guestCount }),
+                    });
+                    const state =
+                      s.status === 'CANCELLED'
+                        ? t(`guests.reason.${s.cancelReason ?? 'CANCELLED'}`, { defaultValue: t('stays.kind.cancelled') })
+                        : null;
+                    return (
+                      <Pressable
+                        key={s.stayId}
+                        accessibilityRole="button"
+                        onPress={() => router.push(`/stays/${s.stayId}`)}
+                        style={[styles.stay, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                        <Text style={[styles.stayTitle, { color: colors.text }]}>{title}</Text>
+                        <Text style={{ color: colors.textMuted }}>{line}</Text>
+                        {state ? (
+                          <Text style={{ color: colors.textMuted }}>{state}</Text>
+                        ) : (
+                          <StatusBadge kind={stayKind({ status: s.status as Status, checkIn: s.checkIn }, today, now)} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null,
+            )}
+          </DismissKeyboard>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -290,6 +293,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: 16, gap: 12 },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
+  grow: { flexGrow: 1 },
   name: { fontSize: 22, fontWeight: '700' },
   phone: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
   phoneText: { fontSize: 18, textDecorationLine: 'underline' },
