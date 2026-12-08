@@ -237,7 +237,8 @@ test('prefilled from search with several rooms', async () => {
   expect(screen.getByText('3 gece')).toBeOnTheScreen();
   // 5 guests spread over the picked rooms, filling beds in order.
   expectGuests('101', 3);
-  expectGuests('201', 2);
+  // Only the first card is open; the other is one summary line.
+  expect(screen.getByRole('button', { name: 'Oda 201 · 2 kişi · 3 gece' })).toBeOnTheScreen();
 
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -262,6 +263,7 @@ test('add room offers only rooms not picked, remove takes it out', async () => {
   expect(screen.queryByRole('button', { name: 'Oda 102 (2 kişilik)' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' })).toBeOnTheScreen();
 
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 1 gece' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
   expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
 });
@@ -424,7 +426,7 @@ test('a huge searched head count is capped at beds + 2', async () => {
   await render(wrap(<NewStay />));
   // The first room takes the overflow, but never more than its beds + 2.
   await findGuests('101', 5);
-  expectGuests('102', 2);
+  expect(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 1 gece' })).toBeOnTheScreen();
 });
 
 test('an arrival today gets an option until today 18:00, not tomorrow', async () => {
@@ -759,4 +761,100 @@ test('Vazgeç closes an untouched form, and asks first once something is typed',
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
   expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+test('adding a room collapses the others to one line; tapping a line opens it', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { roomId: 'r-1', checkIn, checkOut: addDays(checkIn, 3) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  expect(screen.queryByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' })).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 (2 kişilik)' }));
+  expectGuests('102', 2);
+  expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' }));
+  expectGuests('101', 2);
+  expect(screen.queryByLabelText('Oda 102 kişi sayısı')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' })).toBeOnTheScreen();
+});
+
+test('a room with its own dates sends its own range, the other the common one', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, checkOut: addDays(checkIn, 3), rooms: 'r-1,r-2' };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  const own = screen.getByLabelText('Oda 102 tarihleri');
+  await fireEvent.press(within(own).getByRole('button', { name: '2' }));
+  // Another room's line shows its own nights.
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' }));
+  expect(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 2 gece' })).toBeOnTheScreen();
+
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  const body = bookingCalls()[0][1].body;
+  expect(body.checkIn).toBe(checkIn);
+  expect(body.checkOut).toBe(addDays(checkIn, 3));
+  expect(body.rooms).toEqual([
+    { roomId: 'r-1', guestCount: 2 },
+    { roomId: 'r-2', guestCount: 2, checkIn, checkOut: addDays(checkIn, 2) },
+  ]);
+});
+
+test('a room own arrival moves its range', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { roomId: 'r-2', checkIn, checkOut: addDays(checkIn, 3) };
+  mockPicked = { 'Oda 102 geliş': addDays(checkIn, 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('102', 2);
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 geliş' }));
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  expect(bookingCalls()[0][1].body.rooms).toEqual([
+    { roomId: 'r-2', guestCount: 2, checkIn: addDays(checkIn, 1), checkOut: addDays(checkIn, 4) },
+  ]);
+
+  // Unticking goes back to the common dates.
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  expect(screen.queryByLabelText('Oda 102 tarihleri')).toBeNull();
+});
+
+test('a conflict on one room shows on that room card only', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, checkOut: addDays(checkIn, 3), rooms: 'r-1,r-2' };
+  bookingResults = [
+    () =>
+      conflict({
+        code: 'STAY_CONFLICT',
+        conflicts: [
+          { roomId: 'r-2', roomName: '102', stayId: 'X1', guestName: 'Fatma Yılmaz', checkIn, checkOut: addDays(checkIn, 1), status: 'CONFIRMED' },
+        ],
+        freeRooms: [{ roomId: 'r-3', name: '201', beds: 4, groupId: 'g-1' }],
+      }),
+  ];
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
+  await fireEvent.press(within(screen.getByLabelText('Oda 102 tarihleri')).getByRole('button', { name: '2' }));
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+
+  const line = `Oda 102, ${formatDayLocative(checkIn)} Fatma Y. için dolu.`;
+  expect(await within(screen.getByTestId('room-card-r-2')).findByText(line)).toBeOnTheScreen();
+  expect(within(screen.getByTestId('room-card-r-2')).getByText('Boş odalar: Oda 201.')).toBeOnTheScreen();
+  expect(within(screen.getByTestId('room-card-r-1')).queryByText(/için dolu/)).toBeNull();
+  expect(screen.getAllByText(line)).toHaveLength(1);
+  // Still on the card once it is collapsed; nothing saved, the form stays.
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' }));
+  expect(within(screen.getByTestId('room-card-r-2')).getByText(line)).toBeOnTheScreen();
+  expect(mockPush).not.toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import { buildBookingRequest, liraToMinor, needsGuestPresent, type BookingForm } from './bookingForm';
+import { anyNeedsGuestPresent, anyPastArrival, buildBookingRequest, liraToMinor, needsGuestPresent, type BookingForm } from './bookingForm';
 
 const base: BookingForm = {
   today: '2026-12-05',
@@ -8,8 +8,8 @@ const base: BookingForm = {
   checkIn: '2026-12-10',
   checkOut: '2026-12-12',
   rooms: [
-    { roomId: 'r-1', guestCount: 2 },
-    { roomId: 'r-3', guestCount: 4 },
+    { roomId: 'r-1', guestCount: 2, ownDates: null },
+    { roomId: 'r-3', guestCount: 4, ownDates: null },
   ],
   option: false,
   optionExpiresAt: undefined,
@@ -78,4 +78,42 @@ test('guestPresent required only when today is inside the stay', () => {
   expect(req).not.toHaveProperty('guestPresent');
   expect(req.option).toBe(false);
   expect(req).not.toHaveProperty('optionExpiresAt');
+});
+
+test('a room with its own dates sends its own range, the others none', () => {
+  const req = buildBookingRequest({
+    ...base,
+    rooms: [
+      { roomId: 'r-1', guestCount: 2, ownDates: null },
+      { roomId: 'r-3', guestCount: 4, ownDates: { checkIn: '2026-12-10', nights: 5 } },
+    ],
+  });
+  expect(req.checkIn).toBe('2026-12-10');
+  expect(req.checkOut).toBe('2026-12-12');
+  expect(req.rooms).toEqual([
+    { roomId: 'r-1', guestCount: 2 },
+    { roomId: 'r-3', guestCount: 4, checkIn: '2026-12-10', checkOut: '2026-12-15' },
+  ]);
+});
+
+test('past-arrival rules look at every room range', () => {
+  // The common range is ahead, but room r-3 arrived two days ago and is still in the house.
+  const form = {
+    ...base,
+    rooms: [
+      { roomId: 'r-1', guestCount: 2, ownDates: null },
+      { roomId: 'r-3', guestCount: 4, ownDates: { checkIn: '2026-12-03', nights: 4 } },
+    ],
+    option: true,
+    optionExpiresAt: 'x',
+    guestPresent: true,
+  };
+  expect(anyNeedsGuestPresent(form)).toBe(true);
+  expect(anyPastArrival(form)).toBe(true);
+  const req = buildBookingRequest(form);
+  expect(req.guestPresent).toBe(true);
+  expect(req.option).toBe(false);
+  expect(req).not.toHaveProperty('optionExpiresAt');
+  expect(anyNeedsGuestPresent(base)).toBe(false);
+  expect(anyPastArrival(base)).toBe(false);
 });

@@ -12,10 +12,11 @@ import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { useStructure } from '@/settings/useStructure';
 import {
+  anyNeedsGuestPresent,
+  anyPastArrival,
   buildBookingRequest,
-  isPastArrival,
   liraToMinor,
-  needsGuestPresent,
+  roomRange,
   type BookingForm,
   type CreateBookingRequest,
   type RoomLine,
@@ -43,10 +44,10 @@ import { ErrorText } from '@/ui/ErrorText';
 import { DismissKeyboard } from '@/ui/Screen';
 import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
-import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { RoomCard } from '@/stays/RoomCard';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
@@ -54,7 +55,6 @@ type Guest = components['schemas']['GuestSummary'];
 type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MIN_GUESTS = 1;
 const DEFAULT_GUESTS = 2;
 const LOOKUP_DIGITS = 10;
 const LOOKUP_DELAY_MS = 400;
@@ -85,9 +85,9 @@ function initialValues(params: Params, rooms: Room[], today: string) {
     });
     // Overflow lands on the first room (over-beds warning), but never past the stepper's limit.
     if (left > 0 && counts.length > 0) counts[0] = Math.min(maxGuests(picked[0].beds), counts[0] + left);
-    lines = picked.map((room, i) => ({ roomId: room.id, guestCount: counts[i] }));
+    lines = picked.map((room, i) => ({ roomId: room.id, guestCount: counts[i], ownDates: null }));
   } else {
-    lines = picked.map((room) => ({ roomId: room.id, guestCount: defaultGuests(room) }));
+    lines = picked.map((room) => ({ roomId: room.id, guestCount: defaultGuests(room), ownDates: null }));
   }
   return { checkIn, checkOut, lines };
 }
@@ -149,6 +149,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [checkOut, setCheckOut] = useState(initial.checkOut);
   const [lines, setLines] = useState<RoomLine[]>(initial.lines);
   const [adding, setAdding] = useState(false);
+  const [openRoom, setOpenRoom] = useState<string | undefined>(initial.lines[0]?.roomId);
   const [guestPresent, setGuestPresent] = useState<boolean | null>(null);
   const [depositReceived, setDepositReceived] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
@@ -286,8 +287,10 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const roomsById = new Map(rooms.map((r) => [r.id, r]));
   const roomName = (id: string) => roomLabel(roomsById.get(id)?.name ?? '');
   const nights = nightsBetween(checkIn, checkOut);
-  const pastArrival = isPastArrival(checkIn, today);
-  const askPresent = needsGuestPresent(checkIn, checkOut, today);
+  const pastArrival = anyPastArrival({ today, checkIn, checkOut, rooms: lines });
+  const askPresent = anyNeedsGuestPresent({ today, checkIn, checkOut, rooms: lines });
+  // The option warning is about the first guest to arrive.
+  const firstArrival = lines.map((l) => roomRange(l, checkIn, checkOut).checkIn).reduce((a, b) => (b < a ? b : a), checkIn);
   const depositOk = !pension.depositTracking || !depositReceived || depositAmount.trim() === '' || liraToMinor(depositAmount) !== null;
 
   const missing: string[] = [];
@@ -344,14 +347,22 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   };
   const setGuests = (roomId: string, n: number) =>
     setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, guestCount: n } : l)));
+  const setOwnDates = (roomId: string, ownDates: RoomLine['ownDates']) =>
+    setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, ownDates } : l)));
   const removeLine = (roomId: string) => setLines((ls) => ls.filter((l) => l.roomId !== roomId));
   const addLine = (room: Room) => {
-    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room) }]));
+    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }]));
+    setOpenRoom(room.id);
     setAdding(false);
   };
+  // One card is open at a time; when the open one is removed, the first card opens.
+  const openId = lines.some((l) => l.roomId === openRoom) ? openRoom : lines[0]?.roomId;
 
   const freeIds = availability.data ? new Set(availability.data.rooms.map((r) => r.roomId)) : null;
-  const busy = freeIds ? lines.filter((l) => !freeIds.has(l.roomId)).map((l) => roomName(l.roomId)) : [];
+  // Rooms with their own dates check them on their own card.
+  const busy = freeIds
+    ? lines.filter((l) => l.ownDates === null && !freeIds.has(l.roomId)).map((l) => roomName(l.roomId))
+    : [];
   const addable = rooms.filter((r) => !lines.some((l) => l.roomId === r.id));
 
   // A refusal only explains the body that was sent. Once the owner edits the form, the old
@@ -362,8 +373,15 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const error = unchanged ? save.error : null;
   const apiError = error instanceof ApiError ? error : null;
   let notice: string[] = [];
+  // STAY_CONFLICT is shown on the card of each blocked room; only a conflict naming none of them stays below.
+  const cardNotice = new Map<string, string[]>();
   if (apiError?.problem && apiError.code === 'STAY_CONFLICT') {
-    notice = conflictLines(apiError.problem, t, sent?.checkIn ?? checkIn);
+    const problem = apiError.problem;
+    for (const room of sent?.rooms ?? []) {
+      const mine = (problem.conflicts ?? []).filter((c) => c.roomId === room.roomId);
+      if (mine.length > 0) cardNotice.set(room.roomId, conflictLines({ ...problem, conflicts: mine }, t, room.checkIn ?? sent?.checkIn));
+    }
+    if (cardNotice.size === 0) notice = conflictLines(problem, t, sent?.checkIn ?? checkIn);
   } else if (apiError?.problem && apiError.code === 'OPTION_HELD') {
     notice = [...optionHeldLines(apiError.problem, t, tz), t('stays.overrideWarning')];
   }
@@ -406,32 +424,20 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               const room = roomsById.get(line.roomId);
               if (!room) return null;
               return (
-                <View key={line.roomId} style={[styles.line, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                  <Text style={[styles.lineTitle, { color: colors.text }]}>
-                    {t('stays.roomLine', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
-                  </Text>
-                  <View style={styles.stepper}>
-                    <Stepper
-                      value={line.guestCount}
-                      min={MIN_GUESTS}
-                      max={maxGuests(room.beds)}
-                      onChange={(n) => setGuests(line.roomId, n)}
-                      label={t('stays.roomGuests', { room: roomLabel(room.name) })}
-                      format={(n) => t('stays.guestsValue', { count: n })}
-                    />
-                    <Button
-                      title={t('stays.removeRoom')}
-                      variant="secondary"
-                      accessibilityLabel={t('stays.removeRoomLabel', { room: roomLabel(room.name) })}
-                      onPress={() => removeLine(line.roomId)}
-                    />
-                  </View>
-                  {line.guestCount > room.beds ? (
-                    <Text style={{ color: colors.status.attention.color }}>
-                      {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: line.guestCount })}
-                    </Text>
-                  ) : null}
-                </View>
+                <RoomCard
+                  key={line.roomId}
+                  pensionId={pensionId}
+                  room={room}
+                  line={line}
+                  open={line.roomId === openId}
+                  onOpen={() => setOpenRoom(line.roomId)}
+                  checkIn={checkIn}
+                  checkOut={checkOut}
+                  onGuests={(n) => setGuests(line.roomId, n)}
+                  onRemove={() => removeLine(line.roomId)}
+                  onOwnDates={(own) => setOwnDates(line.roomId, own)}
+                  notice={cardNotice.get(line.roomId) ?? []}
+                />
               );
             })}
             <Button title={t('stays.addRoom')} variant="secondary" onPress={() => setAdding((a) => !a)} />
@@ -512,7 +518,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             ) : null}
 
             {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-            {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
+            {error && notice.length === 0 && cardNotice.size === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
             {lookupError ? <ErrorText message={errorMessage(lookupError, t)} /> : null}
             {overrideBody ? (
               <Button
@@ -536,7 +542,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               <>
                 <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={changeOptionDay} />
                 <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={changeOptionTime} />
-                {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), checkIn, tz) ? (
+                {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), firstArrival, tz) ? (
                   <Text style={{ color: colors.status.attention.color }}>{t('stays.optionAfterArrival')}</Text>
                 ) : null}
               </>
@@ -563,9 +569,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 32 },
   grow: { flexGrow: 1 },
   section: { fontSize: 14 },
-  line: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 8 },
-  lineTitle: { fontSize: 16, fontWeight: '600' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { fontSize: 16, textDecorationLine: 'underline' },
   addList: { gap: 8 },
