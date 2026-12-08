@@ -63,6 +63,25 @@ class BookingConflictTest extends ApiTestBase {
     }
 
     @Test
+    void roomOwnRangeConflictSavesNothing() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2", "102:2");
+        LocalDate d = today();
+        UUID blocker = testDb().insertStay(s.pensionId(), testDb().insertBooking(s.pensionId()), r.get("102"),
+                d.plusDays(1), d.plusDays(2), "CONFIRMED", null);
+        // The common range (from day 3) is free in 102; only its own range (days 1-3) hits the blocker.
+        postJson(s.token(), url(s), body("Ali", d.plusDays(3), d.plusDays(5), "[" + room(r.get("101"), 2) + ","
+                + CreateBookingTest.room(r.get("102"), 2, d.plusDays(1), d.plusDays(3)) + "]", ""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("STAY_CONFLICT"))
+                .andExpect(jsonPath("$.conflicts.length()").value(1))
+                .andExpect(jsonPath("$.conflicts[0].roomId").value(r.get("102").toString()))
+                .andExpect(jsonPath("$.conflicts[0].stayId").value(blocker.toString()));
+        assertEquals(1, count("select count(*) from booking where pension_id = ?", s.pensionId()));
+        assertEquals(1, count("select count(*) from stay where pension_id = ?", s.pensionId()));
+    }
+
+    @Test
     void cancelledStayDoesNotBlock() throws Exception {
         Setup s = newPension();
         Map<String, UUID> r = rooms(s, "101:2");

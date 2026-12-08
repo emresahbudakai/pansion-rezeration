@@ -68,15 +68,25 @@ public class BookingService {
     }
 
     /**
-     * Creates a booking with one stay per requested room, all on the same dates. Check order: dates, duplicate
-     * room, room ownership (404) and archive (409), phone, status rules, conflicts. The status follows the
-     * pension's today: finished stays are CHECKED_OUT, ongoing ones need {@code guestPresent}, and an option
-     * cannot lie in the past.
+     * Creates a booking with one stay per requested room, on the booking's dates unless the room gives its own.
+     * Check order: dates (common, then each room's), duplicate room, room ownership (404) and archive (409),
+     * phone, status rules, conflicts. Each stay's status follows its own range and the pension's today: finished
+     * stays are CHECKED_OUT, ongoing ones need {@code guestPresent}, and an option cannot lie in the past.
      */
     @Transactional
     public CreateBookingResponse create(UUID pensionId, CreateBookingRequest r) {
         Membership m = access.require(pensionId, Role.EDITOR);
         requireValidDates(r.checkIn(), r.checkOut());
+        List<RoomRange> wanted = new ArrayList<>();
+        for (BookingRoom room : r.rooms()) {
+            if ((room.checkIn() == null) != (room.checkOut() == null)) {
+                throw new ApiException(400, "INVALID_DATES");
+            }
+            LocalDate in = room.checkIn() != null ? room.checkIn() : r.checkIn();
+            LocalDate out = room.checkOut() != null ? room.checkOut() : r.checkOut();
+            requireValidDates(in, out);
+            wanted.add(new RoomRange(room.roomId(), in, out, room.guestCount()));
+        }
         Set<UUID> roomIds = new HashSet<>();
         for (BookingRoom room : r.rooms()) {
             if (!roomIds.add(room.roomId())) {
@@ -98,9 +108,10 @@ public class BookingService {
         Pension pension = pensions.findById(pensionId).orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
         String phone = PhoneNumbers.toE164(r.phone(), pension.getCountryCode());
 
-        StayStatus status = initialStatus(pensionId, r);
+        LocalDate today = pensionTime.today(pensionId);
+        List<StayStatus> statuses = wanted.stream().map(range -> initialStatus(today, r, range)).toList();
         Instant optionExpiresAt = null;
-        if (status == StayStatus.OPTION) {
+        if (statuses.contains(StayStatus.OPTION)) {
             optionExpiresAt = r.optionExpiresAt() != null ? r.optionExpiresAt()
                     : pensionTime.defaultOptionExpiry(pensionId);
             if (!optionExpiresAt.isAfter(clock.instant())) {
@@ -108,8 +119,6 @@ public class BookingService {
             }
         }
 
-        List<RoomRange> wanted = r.rooms().stream()
-                .map(room -> new RoomRange(room.roomId(), r.checkIn(), r.checkOut(), room.guestCount())).toList();
         List<UUID> overridden = conflicts.resolve(pensionId, m.getUserId(), wanted, Set.of(), r.overrideOptions());
 
         Guest guest = guests.findOrCreate(pensionId, m.getUserId(), phone, r.name(), r.note());
@@ -117,9 +126,10 @@ public class BookingService {
         Booking booking = bookings.save(new Booking(pensionId, guest.getId(), m.getUserId(), now));
 
         List<Stay> created = new ArrayList<>();
-        for (BookingRoom room : r.rooms()) {
-            created.add(new Stay(pensionId, booking.getId(), room.roomId(), r.checkIn(), r.checkOut(),
-                    room.guestCount(), status, optionExpiresAt, now, m.getUserId()));
+        for (int i = 0; i < wanted.size(); i++) {
+            RoomRange range = wanted.get(i);
+            created.add(new Stay(pensionId, booking.getId(), range.roomId(), range.checkIn(), range.checkOut(),
+                    range.guestCount(), statuses.get(i), optionExpiresAt, now, m.getUserId()));
         }
         Stay first = created.get(0);
         first.setDepositReceived(r.depositReceived());
@@ -149,15 +159,15 @@ public class BookingService {
         }
     }
 
-    private StayStatus initialStatus(UUID pensionId, CreateBookingRequest r) {
-        LocalDate today = pensionTime.today(pensionId);
-        if (!r.checkOut().isAfter(today)) {
+    /** The status of one room's stay, from that room's own range. */
+    private static StayStatus initialStatus(LocalDate today, CreateBookingRequest r, RoomRange range) {
+        if (!range.checkOut().isAfter(today)) {
             if (r.option()) {
                 throw new ApiException(400, "OPTION_IN_PAST");
             }
             return StayStatus.CHECKED_OUT;
         }
-        if (r.checkIn().isBefore(today)) {
+        if (range.checkIn().isBefore(today)) {
             if (r.option()) {
                 throw new ApiException(400, "OPTION_IN_PAST");
             }

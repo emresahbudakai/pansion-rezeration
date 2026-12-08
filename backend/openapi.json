@@ -2443,6 +2443,14 @@
             "format" : "int32",
             "maximum" : 50,
             "minimum" : 1
+          },
+          "checkIn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
           }
         },
         "required" : [ "guestCount", "roomId" ]

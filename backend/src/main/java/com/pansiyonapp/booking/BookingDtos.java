@@ -58,8 +58,11 @@ public final class BookingDtos {
             LocalDate checkOut, StayStatus status) {
     }
 
+    /** {@code checkIn}/{@code checkOut}: this room's own dates, both or neither; absent means the booking's dates. */
     public record BookingRoom(@NotNull UUID roomId,
-            @Schema(requiredMode = REQUIRED) @Min(1) @Max(50) int guestCount) {
+            @Schema(requiredMode = REQUIRED) @Min(1) @Max(50) int guestCount,
+            @Nullable LocalDate checkIn,
+            @Nullable LocalDate checkOut) {
     }
 
     /**
