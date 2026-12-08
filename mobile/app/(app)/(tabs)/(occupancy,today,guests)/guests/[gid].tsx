@@ -14,7 +14,7 @@ import { formatRange, todayIn } from '@/stays/dates';
 import { buildGuestPatch, type UpdateGuestRequest } from '@/stays/editStay';
 import { guestKey, invalidateStays } from '@/stays/keys';
 import { GUEST_NAME_MAX, GUEST_NOTE_MAX } from '@/stays/limits';
-import { callUrl, formatPhoneInput, whatsAppUrl } from '@/stays/phone';
+import { callUrl, formatPhoneInput, limitPhoneDigits, whatsAppUrl } from '@/stays/phone';
 import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { stayKind } from '@/stays/visual';
@@ -123,7 +123,7 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
           {editing ? (
             <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
           ) : (
@@ -263,7 +263,7 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
       <TextField
         label={t('stays.phone')}
         value={phone}
-        onChangeText={(text) => setPhone(formatPhoneInput(text, countryCode))}
+        onChangeText={(text) => setPhone(formatPhoneInput(limitPhoneDigits(text), countryCode))}
         onBlur={phoneCheck.onBlur}
         error={phoneCheck.error}
         keyboardType="phone-pad"

@@ -6,7 +6,7 @@ import '@/i18n';
 
 import { NightsPicker } from './NightsPicker';
 import { Stepper } from './Stepper';
-import { TimeField } from './TimeField';
+import { pickerDateToTime, timeToPickerDate, TimeField } from './TimeField';
 
 describe('Stepper', () => {
   test('plus raises the value by one', async () => {
@@ -43,6 +43,28 @@ describe('NightsPicker', () => {
     expect(screen.getByRole('button', { name: '5', selected: true })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: '3' }));
     expect(onChange).toHaveBeenCalledWith(3);
+  });
+});
+
+describe('NightsPicker chips', () => {
+  test('shows the 10 chip only when max allows it', async () => {
+    const { rerender } = await render(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={30} />);
+    expect(screen.getByRole('button', { name: '10' })).toBeOnTheScreen();
+    await rerender(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={9} />);
+    expect(screen.queryByRole('button', { name: '10' })).toBeNull();
+  });
+});
+
+describe('time picker date', () => {
+  test('uses today with the given local hour and minute', () => {
+    const now = new Date();
+    const d = timeToPickerDate('08:30');
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([now.getFullYear(), now.getMonth(), now.getDate()]);
+    expect([d.getHours(), d.getMinutes()]).toEqual([8, 30]);
+  });
+
+  test('round trips', () => {
+    for (const t of ['00:00', '08:00', '23:59']) expect(pickerDateToTime(timeToPickerDate(t))).toBe(t);
   });
 });
 

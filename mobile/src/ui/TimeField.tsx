@@ -12,13 +12,16 @@ type Props = {
   error?: string;
 };
 
-// Same approach as DateField: the picker speaks device-local Date, and we only read back the local hour/minute we put in.
-function timeToPickerDate(time: string): Date {
+// The picker speaks device-local Date, and we only read back the local hour/minute we put in. Use today's date:
+// a fixed historic date (2000-01-01) has a different UTC offset in Turkey, which shifted the time by an hour on Android.
+export function timeToPickerDate(time: string): Date {
   const [h, m] = time.split(':').map(Number);
-  return new Date(2000, 0, 1, h, m);
+  const date = new Date();
+  date.setHours(h, m, 0, 0);
+  return date;
 }
 
-function pickerDateToTime(date: Date): string {
+export function pickerDateToTime(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

@@ -26,7 +26,7 @@ import {
 } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
 import { GUEST_NAME_MAX, GUEST_NOTE_MAX, STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
-import { formatPhoneInput } from '@/stays/phone';
+import { formatPhoneInput, limitPhoneDigits } from '@/stays/phone';
 import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { useTheme } from '@/theme/useTheme';
@@ -34,6 +34,7 @@ import { Button } from '@/ui/Button';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { DismissKeyboard } from '@/ui/Screen';
 import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
@@ -215,120 +216,122 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <FormCancel dirty={dirty} />
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.room')}</Text>
-          <View style={styles.rooms}>
-            {rooms.map((r) => {
-              const picked = r.id === values.roomId;
-              const label = t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) });
-              return (
+        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+          <DismissKeyboard style={styles.content}>
+            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.room')}</Text>
+            <View style={styles.rooms}>
+              {rooms.map((r) => {
+                const picked = r.id === values.roomId;
+                const label = t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) });
+                return (
+                  <Pressable
+                    key={r.id}
+                    accessibilityRole="radio"
+                    accessibilityLabel={label}
+                    accessibilityState={{ checked: picked }}
+                    onPress={() => set('roomId', r.id)}
+                    style={[
+                      styles.roomChip,
+                      { borderColor: colors.primary, backgroundColor: picked ? colors.primary : colors.surface },
+                    ]}>
+                    <Text style={{ color: picked ? colors.onPrimary : colors.text }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {values.roomId !== stay.roomId ? <Text style={{ color: colors.textMuted }}>{t('stays.roomMoveHint')}</Text> : null}
+
+            <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
+            <NightsPicker
+              checkIn={values.checkIn}
+              nights={nightsBetween(values.checkIn, values.checkOut)}
+              onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
+              max={STAY_NIGHTS_MAX}
+            />
+            <Pressable accessibilityRole="button" onPress={() => setPickingCheckOut((p) => !p)} style={styles.link}>
+              <Text style={[styles.linkText, { color: colors.primary }]}>{t('stays.pickCheckOut')}</Text>
+            </Pressable>
+            {pickingCheckOut ? (
+              <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+            ) : null}
+
+            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
+            <Stepper
+              value={values.guestCount}
+              min={MIN_GUESTS}
+              max={room ? maxGuests(room.beds) : MAX_GUESTS}
+              onChange={(n) => set('guestCount', n)}
+              label={t('stays.guests')}
+              format={(n) => t('stays.guestsValue', { count: n })}
+            />
+            {room && values.guestCount > room.beds ? (
+              <Text style={{ color: colors.status.attention.color }}>
+                {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
+              </Text>
+            ) : null}
+
+            {pension.depositTracking ? (
+              <>
                 <Pressable
-                  key={r.id}
-                  accessibilityRole="radio"
-                  accessibilityLabel={label}
-                  accessibilityState={{ checked: picked }}
-                  onPress={() => set('roomId', r.id)}
-                  style={[
-                    styles.roomChip,
-                    { borderColor: colors.primary, backgroundColor: picked ? colors.primary : colors.surface },
-                  ]}>
-                  <Text style={{ color: picked ? colors.onPrimary : colors.text }}>{label}</Text>
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={t('stays.depositReceived')}
+                  accessibilityState={{ checked: values.depositReceived }}
+                  onPress={() => set('depositReceived', !values.depositReceived)}
+                  style={styles.checkRow}>
+                  <View
+                    style={[
+                      styles.box,
+                      { borderColor: colors.primary, backgroundColor: values.depositReceived ? colors.primary : colors.surface },
+                    ]}
+                  />
+                  <Text style={{ color: colors.text }}>{t('stays.depositReceived')}</Text>
                 </Pressable>
-              );
-            })}
-          </View>
-          {values.roomId !== stay.roomId ? <Text style={{ color: colors.textMuted }}>{t('stays.roomMoveHint')}</Text> : null}
+                {values.depositReceived ? (
+                  <TextField
+                    label={t('stays.depositAmount')}
+                    value={values.depositAmount}
+                    onChangeText={(v) => set('depositAmount', v)}
+                    keyboardType="decimal-pad"
+                    maxLength={12}
+                    error={depositOk ? undefined : t('stays.depositInvalid')}
+                  />
+                ) : null}
+              </>
+            ) : null}
 
-          <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
-          <NightsPicker
-            checkIn={values.checkIn}
-            nights={nightsBetween(values.checkIn, values.checkOut)}
-            onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
-            max={STAY_NIGHTS_MAX}
-          />
-          <Pressable accessibilityRole="button" onPress={() => setPickingCheckOut((p) => !p)} style={styles.link}>
-            <Text style={[styles.linkText, { color: colors.primary }]}>{t('stays.pickCheckOut')}</Text>
-          </Pressable>
-          {pickingCheckOut ? (
-            <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
-          ) : null}
+            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guestSection')}</Text>
+            <TextField
+              label={t('stays.guestName')}
+              value={values.name}
+              onChangeText={(v) => set('name', v)}
+              autoCapitalize="words"
+              maxLength={GUEST_NAME_MAX}
+            />
+            <TextField
+              label={t('stays.phone')}
+              value={values.phone}
+              onChangeText={(v) => set('phone', formatPhoneInput(limitPhoneDigits(v), pension.countryCode))}
+              onBlur={phoneCheck.onBlur}
+              error={phoneCheck.error}
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              autoComplete="tel"
+              maxLength={30}
+            />
+            <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
-          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
-          <Stepper
-            value={values.guestCount}
-            min={MIN_GUESTS}
-            max={room ? maxGuests(room.beds) : MAX_GUESTS}
-            onChange={(n) => set('guestCount', n)}
-            label={t('stays.guests')}
-            format={(n) => t('stays.guestsValue', { count: n })}
-          />
-          {room && values.guestCount > room.beds ? (
-            <Text style={{ color: colors.status.attention.color }}>
-              {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
-            </Text>
-          ) : null}
+            {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+            {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}
+            {guestMessage ? <ErrorText message={guestMessage} /> : null}
+            {overrideBody ? (
+              <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
+            ) : null}
 
-          {pension.depositTracking ? (
-            <>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={t('stays.depositReceived')}
-                accessibilityState={{ checked: values.depositReceived }}
-                onPress={() => set('depositReceived', !values.depositReceived)}
-                style={styles.checkRow}>
-                <View
-                  style={[
-                    styles.box,
-                    { borderColor: colors.primary, backgroundColor: values.depositReceived ? colors.primary : colors.surface },
-                  ]}
-                />
-                <Text style={{ color: colors.text }}>{t('stays.depositReceived')}</Text>
-              </Pressable>
-              {values.depositReceived ? (
-                <TextField
-                  label={t('stays.depositAmount')}
-                  value={values.depositAmount}
-                  onChangeText={(v) => set('depositAmount', v)}
-                  keyboardType="decimal-pad"
-                  maxLength={12}
-                  error={depositOk ? undefined : t('stays.depositInvalid')}
-                />
-              ) : null}
-            </>
-          ) : null}
-
-          <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guestSection')}</Text>
-          <TextField
-            label={t('stays.guestName')}
-            value={values.name}
-            onChangeText={(v) => set('name', v)}
-            autoCapitalize="words"
-            maxLength={GUEST_NAME_MAX}
-          />
-          <TextField
-            label={t('stays.phone')}
-            value={values.phone}
-            onChangeText={(v) => set('phone', formatPhoneInput(v, pension.countryCode))}
-            onBlur={phoneCheck.onBlur}
-            error={phoneCheck.error}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel"
-            maxLength={30}
-          />
-          <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
-
-          {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-          {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}
-          {guestMessage ? <ErrorText message={guestMessage} /> : null}
-          {overrideBody ? (
-            <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
-          ) : null}
-
-          {missing.length > 0 ? (
-            <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
-          ) : null}
-          <Button title={t('common.save')} disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+            {missing.length > 0 ? (
+              <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
+            ) : null}
+            <Button title={t('common.save')} disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+          </DismissKeyboard>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -339,6 +342,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: 16, gap: 12 },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
+  grow: { flexGrow: 1 },
   section: { fontSize: 14 },
   rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   roomChip: { minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center' },

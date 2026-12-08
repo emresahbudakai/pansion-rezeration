@@ -6,7 +6,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { Stepper } from './Stepper';
 
-const CHIPS = [1, 2, 3, 5, 7];
+const CHIPS = [1, 2, 3, 5, 7, 10];
 
 type Props = {
   checkIn: string; // 'YYYY-MM-DD'
