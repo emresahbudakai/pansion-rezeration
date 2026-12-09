@@ -358,7 +358,8 @@ describe.each([
 
   test('ListRow takes an accessibility label', async () => {
     await render(<ListRow title="Oda 102" subtitle="2 kişi" accessibilityLabel="Oda 102, 2 kişi, Geldi" onPress={jest.fn()} />);
-    expect(screen.getByRole('button', { name: 'Oda 102, 2 kişi, Geldi' })).toBeOnTheScreen();
+    // No margin of its own: the list around the rows sets the 8 dp gap, so spacing never doubles.
+    expect(flat(screen.getByRole('button', { name: 'Oda 102, 2 kişi, Geldi' })).marginBottom).toBeUndefined();
   });
 });
 

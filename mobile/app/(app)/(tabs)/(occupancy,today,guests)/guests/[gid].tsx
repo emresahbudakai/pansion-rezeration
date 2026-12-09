@@ -131,7 +131,7 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
         groups[section].length > 0 ? (
           <View key={section} testID={`section-${section}`} style={styles.section}>
             <SectionHeader title={t(`guests.${section}`)} />
-            <View>
+            <View style={styles.rows}>
               {groups[section].map((s) => {
                 const state =
                   s.status === 'CANCELLED'
@@ -309,4 +309,5 @@ const styles = StyleSheet.create({
   padded: { padding: space.lg, gap: space.md },
   form: { gap: space.md },
   section: { gap: space.sm },
+  rows: { gap: space.sm },
 });

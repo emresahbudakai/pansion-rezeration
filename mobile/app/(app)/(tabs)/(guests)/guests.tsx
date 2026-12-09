@@ -98,7 +98,7 @@ export default function Guests() {
         }
       />
       {text.trim() === '' && history.length > 0 ? (
-        <View>
+        <View style={styles.rows}>
           {history.map((phrase) => (
             <ListRow key={phrase} title={phrase} onPress={() => setText(phrase)} />
           ))}
@@ -115,7 +115,7 @@ export default function Guests() {
       {results && results.length === 0 ? <Text style={[type.body, { color: colors.text }]}>{t('guests.noResults')}</Text> : null}
       {results && results.length > 0 ? (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
-          <View>
+          <View style={styles.rows}>
             {results.map((g) => {
               const visits = t('stays.visits', { count: g.visitCount });
               return (
@@ -140,6 +140,7 @@ export default function Guests() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
+  rows: { gap: space.sm },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   clearHistory: { alignSelf: 'flex-start', paddingVertical: space.md },
 });

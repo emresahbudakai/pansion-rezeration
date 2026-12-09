@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -8,7 +8,7 @@ import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { structureQueryKey } from '@/setup/structure';
 import { dayIn } from '@/stays/dates';
-import { type } from '@/theme/tokens';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
@@ -83,22 +83,28 @@ export default function ArchivedRooms() {
   return (
     <Screen scroll>
       {unarchive.isError ? <ErrorText message={errorMessage(unarchive.error, t)} /> : null}
-      {rooms.data.map((r) => (
-        <ListRow
-          key={r.id}
-          title={roomLabel(r.name)}
-          subtitle={t('settings.archivedRoomLine', { beds: bedsLabel(r.beds), date: dayMonthYear(dayIn(r.archivedAt, timeZone)) })}
-          right={
-            <Button
-              title={t('settings.unarchiveNamed', { name: roomLabel(r.name) })}
-              variant="secondary"
-              disabled={unarchive.isPending}
-              onPress={() => unarchive.mutate(r.id)}
-            />
-          }
-        />
-      ))}
+      <View style={styles.rows}>
+        {rooms.data.map((r) => (
+          <ListRow
+            key={r.id}
+            title={roomLabel(r.name)}
+            subtitle={t('settings.archivedRoomLine', { beds: bedsLabel(r.beds), date: dayMonthYear(dayIn(r.archivedAt, timeZone)) })}
+            right={
+              <Button
+                title={t('settings.unarchiveNamed', { name: roomLabel(r.name) })}
+                variant="secondary"
+                disabled={unarchive.isPending}
+                onPress={() => unarchive.mutate(r.id)}
+              />
+            }
+          />
+        ))}
+      </View>
       {rooms.data.length === 0 ? <Text style={[type.body, { color: colors.textMuted }]}>{t('settings.noArchivedRooms')}</Text> : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  rows: { gap: space.sm },
+});

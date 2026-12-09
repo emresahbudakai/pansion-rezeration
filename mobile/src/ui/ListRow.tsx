@@ -17,7 +17,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** One card per row (rows are spaced apart, not hairline-separated). */
+/** One card per row; the list around the rows spaces them (gap: space.sm), no hairlines. */
 export function ListRow({ title, subtitle, onPress, right, left, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const card = useCardStyle();
@@ -46,7 +46,6 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    marginBottom: space.sm,
   },
   texts: { flex: 1 },
 });

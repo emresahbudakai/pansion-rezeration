@@ -163,7 +163,7 @@ export default function Team() {
           <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void members.refetch()} />
         </>
       ) : members.data ? (
-        <View>
+        <View style={styles.rows}>
           {members.data.map((m) => (
             <ListRow
               key={m.userId}
@@ -191,4 +191,5 @@ const styles = StyleSheet.create({
   code: { letterSpacing: 4 },
   actions: { flexDirection: 'row', gap: space.sm },
   action: { flex: 1 },
+  rows: { gap: space.sm },
 });
