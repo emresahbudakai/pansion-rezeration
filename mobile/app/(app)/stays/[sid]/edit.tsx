@@ -44,7 +44,6 @@ import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
-import { TextLink } from '@/ui/TextLink';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
@@ -265,7 +264,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
           max={STAY_NIGHTS_MAX}
         />
-        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
         {pickingCheckOut ? (
           <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
         ) : null}

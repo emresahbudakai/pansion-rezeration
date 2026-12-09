@@ -19,7 +19,7 @@ export const type = {
   small: { fontSize: 11, fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
 
-export const hit = { min: 48 } as const;
+export const hit = { min: 44 } as const;
 
 export function elevation(colors: Palette): ViewStyle {
   return {

@@ -9,7 +9,7 @@ type Props = {
   title: string;
   onPress: () => void;
   /**
-   * primary: the one filled action; secondary: outlined; danger: red text button for destructive acts (cancel a
+   * primary: the one filled action; secondary: outlined; danger: outlined red button for destructive acts (cancel a
    * booking, delete, archive); quiet: muted text button that only dismisses a form or sheet ("Vazgeç").
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
@@ -31,7 +31,9 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       ? { backgroundColor: colors.primary, ...(inactive ? null : elevation(colors)) }
       : variant === 'secondary'
         ? { borderColor: colors.primary, borderWidth: 1.5 }
-        : null;
+        : variant === 'danger'
+          ? { borderColor: colors.danger, borderWidth: 1.5 }
+          : null;
 
   return (
     <Pressable
@@ -57,18 +59,18 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
 const styles = StyleSheet.create({
   base: {
     minHeight: hit.min,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // A text button: less side padding, so it also fits a header; still 48 dp tall.
+  // A text button: less side padding, so it also fits a header; still 44 dp tall.
   quiet: { paddingHorizontal: space.sm },
   fullWidth: { alignSelf: 'stretch' },
   inactive: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
-  title: { ...type.subheading, textAlign: 'center', flexShrink: 1 },
+  title: { ...type.bodyStrong, textAlign: 'center', flexShrink: 1 },
   hidden: { opacity: 0 },
   spinner: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

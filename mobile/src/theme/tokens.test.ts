@@ -19,6 +19,6 @@ test('elevation gives an Android elevation', () => {
   expect(elevation(light).elevation).toBeGreaterThan(0);
 });
 
-test('hit target minimum is 48', () => {
-  expect(hit.min).toBe(48);
+test('hit target minimum is 44', () => {
+  expect(hit.min).toBe(44);
 });

@@ -51,7 +51,6 @@ import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
-import { TextLink } from '@/ui/TextLink';
 import { TimeField } from '@/ui/TimeField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { RoomCard } from '@/stays/RoomCard';
@@ -494,7 +493,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         <SectionHeader title={t('stays.dates')} />
         <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
         <NightsPicker checkIn={checkIn} nights={nights} onChange={(n) => setCheckOut(addDays(checkIn, n))} max={STAY_NIGHTS_MAX} />
-        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
         {pickingCheckOut ? (
           <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
         ) : null}

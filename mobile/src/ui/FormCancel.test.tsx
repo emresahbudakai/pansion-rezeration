@@ -4,6 +4,7 @@ import { Alert, BackHandler, StyleSheet } from 'react-native';
 
 import '@/i18n';
 import { dark, light } from '@/theme/colors';
+import { hit } from '@/theme/tokens';
 
 import { FormCancel } from './FormCancel';
 
@@ -33,13 +34,13 @@ const confirm = () => {
 
 describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
   afterEach(() => jest.restoreAllMocks());
-  test('Vazgeç is the quiet button: muted text, no fill, 48 dp', async () => {
+  test('Vazgeç is the quiet button: muted text, no fill, 44 dp', async () => {
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
     await render(<FormCancel dirty={false} />);
     const button = screen.getByRole('button', { name: 'Vazgeç' });
     const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {};
     expect(flat(button).backgroundColor).toBeUndefined();
-    expect(flat(button).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByText('Vazgeç')).color).toBe((scheme === 'dark' ? dark : light).textMuted);
   });
 });

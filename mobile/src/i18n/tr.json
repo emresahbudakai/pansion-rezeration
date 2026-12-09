@@ -392,7 +392,6 @@
     "noStays": "Kayıtlı kalış yok.",
     "stayLine": "{{range}} · {{people}}",
     "edit": "Düzenle",
-    "cancelEdit": "Vazgeç",
     "reason": {
       "CANCELLED": "İptal edildi",
       "NO_SHOW": "Gelmedi",

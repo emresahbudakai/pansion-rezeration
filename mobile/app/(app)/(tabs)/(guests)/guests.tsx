@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -14,6 +14,7 @@ import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Avatar } from '@/ui/Avatar';
+import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
@@ -102,9 +103,7 @@ export default function Guests() {
           {history.map((phrase) => (
             <ListRow key={phrase} title={phrase} onPress={() => setText(phrase)} />
           ))}
-          <Pressable accessibilityRole="button" onPress={forget} style={styles.clearHistory}>
-            <Text style={[type.bodyStrong, { color: colors.textMuted }]}>{t('guests.clearHistory')}</Text>
-          </Pressable>
+          <Button title={t('guests.clearHistory')} variant="secondary" onPress={forget} />
         </View>
       ) : null}
       {tooShort ? <Text style={[type.body, { color: colors.textMuted }]}>{t('guests.searchHint')}</Text> : null}
@@ -142,5 +141,4 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   rows: { gap: space.sm },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  clearHistory: { alignSelf: 'flex-start', paddingVertical: space.md },
 });

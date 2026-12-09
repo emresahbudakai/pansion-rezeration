@@ -16,7 +16,7 @@ export function Fab({ onPress, accessibilityLabel }: Props) {
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={[styles.fab, { backgroundColor: colors.primary }, elevation(colors)]}>
-      <Icon name="add" size={28} color={colors.onPrimary} />
+      <Icon name="add" size={24} color={colors.onPrimary} />
     </Pressable>
   );
 }
@@ -26,8 +26,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: space.lg,
     bottom: space.lg,
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',
