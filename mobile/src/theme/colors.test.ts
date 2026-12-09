@@ -25,6 +25,14 @@ const pairs: [string, (c: Palette) => [string, string]][] = [
   ['primary on background', (c) => [c.primary, c.background]],
   ['danger on background', (c) => [c.danger, c.background]],
   ['danger on surface', (c) => [c.danger, c.surface]],
+  ['text on surfaceAlt', (c) => [c.text, c.surfaceAlt]],
+  ['onPrimarySoft on primarySoft', (c) => [c.onPrimarySoft, c.primarySoft]],
+  ...(['option', 'confirmed', 'checkedIn', 'checkedOut', 'attention', 'unpaid'] as const).flatMap(
+    (kind): [string, (c: Palette) => [string, string]][] => [
+      [`${kind} onFill on fill`, (c) => [c.status[kind].onFill, c.status[kind].fill]],
+      [`${kind} color on surface`, (c) => [c.status[kind].color, c.surface]],
+    ],
+  ),
 ];
 
 describe.each([

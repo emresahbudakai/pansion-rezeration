@@ -1,15 +1,21 @@
-export type StatusStyle = { color: string; icon: string | null };
+// fill/onFill: bar, avatar and chip background with the text on it; color/icon: standalone tint and symbol.
+export type StatusStyle = { color: string; icon: string | null; fill: string; onFill: string };
 
 export type Palette = {
   background: string;
   surface: string;
+  surfaceAlt: string;
   text: string;
   textMuted: string;
   primary: string;
   onPrimary: string;
+  primarySoft: string;
+  onPrimarySoft: string;
   danger: string;
   onDanger: string;
   border: string;
+  shadow: string;
+  overlay: string;
   status: {
     option: StatusStyle;
     confirmed: StatusStyle;
@@ -23,41 +29,51 @@ export type Palette = {
 // Spec 5.3: opsiyon = çizgili desen + saat; bekleniyor = gri; geldi = yeşil + ✓;
 // çıktı = soluk + kesikli kenar; geliş günü geçti = turuncu + ⚠; ödeme alınmadı = kırmızı ₺.
 export const light: Palette = {
-  background: '#F7F7F5',
+  background: '#F4F6F3',
   surface: '#FFFFFF',
-  text: '#1B1B1B',
-  textMuted: '#5F6368',
-  primary: '#1A5FCC',
+  surfaceAlt: '#E3E8E4',
+  text: '#16251E',
+  textMuted: '#5E6D65',
+  primary: '#1F6B4A',
   onPrimary: '#FFFFFF',
+  primarySoft: '#DCEFE5',
+  onPrimarySoft: '#1F6B4A',
   danger: '#C62828',
   onDanger: '#FFFFFF',
-  border: '#D9D9D4',
+  border: '#E3E8E4',
+  shadow: 'rgba(22,37,30,0.10)',
+  overlay: 'rgba(15,20,25,0.45)',
   status: {
-    option: { color: '#8A6D3B', icon: 'clock' },
-    confirmed: { color: '#6B7280', icon: null },
-    checkedIn: { color: '#2E7D32', icon: '✓' },
-    checkedOut: { color: '#A0A4A8', icon: null },
-    attention: { color: '#E65100', icon: '⚠' },
-    unpaid: { color: '#C62828', icon: '₺' },
+    option: { color: '#8A5A12', icon: 'clock', fill: '#F6EBD7', onFill: '#7A4E0E' },
+    confirmed: { color: '#4B5563', icon: null, fill: '#C7CED3', onFill: '#2B3A33' },
+    checkedIn: { color: '#1F6B4A', icon: '✓', fill: '#2E7D52', onFill: '#FFFFFF' },
+    checkedOut: { color: '#6B7280', icon: null, fill: '#E5E7EB', onFill: '#4B5563' },
+    attention: { color: '#B23A1E', icon: '⚠', fill: '#B23A1E', onFill: '#FFFFFF' },
+    unpaid: { color: '#C62828', icon: '₺', fill: '#C62828', onFill: '#FFFFFF' },
   },
 };
 
 export const dark: Palette = {
-  background: '#121212',
-  surface: '#1E1E1E',
-  text: '#F2F2F2',
-  textMuted: '#A8ADB3',
-  primary: '#6EA8FF',
-  onPrimary: '#0B0B0B',
+  background: '#0F1419',
+  surface: '#1A2129',
+  surfaceAlt: '#2A333D',
+  text: '#F3F4F6',
+  textMuted: '#8B95A1',
+  primary: '#E8C27A',
+  onPrimary: '#0F1419',
+  primarySoft: '#3A2E16',
+  onPrimarySoft: '#E8C27A',
   danger: '#EF5350',
-  onDanger: '#0B0B0B',
-  border: '#3A3A3A',
+  onDanger: '#0F1419',
+  border: '#252E38',
+  shadow: 'transparent',
+  overlay: 'rgba(0,0,0,0.6)',
   status: {
-    option: { color: '#D9B36A', icon: 'clock' },
-    confirmed: { color: '#9AA0A6', icon: null },
-    checkedIn: { color: '#66BB6A', icon: '✓' },
-    checkedOut: { color: '#6B6F73', icon: null },
-    attention: { color: '#FFA040', icon: '⚠' },
-    unpaid: { color: '#EF5350', icon: '₺' },
+    option: { color: '#E8C27A', icon: 'clock', fill: '#3A2E16', onFill: '#E8C27A' },
+    confirmed: { color: '#AEB7C2', icon: null, fill: '#3A4450', onFill: '#F3F4F6' },
+    checkedIn: { color: '#5FD3A4', icon: '✓', fill: '#2F8F67', onFill: '#0F1419' },
+    checkedOut: { color: '#8B95A1', icon: null, fill: '#252E38', onFill: '#AEB7C2' },
+    attention: { color: '#FF8A7A', icon: '⚠', fill: '#D9772E', onFill: '#0F1419' },
+    unpaid: { color: '#EF5350', icon: '₺', fill: '#EF5350', onFill: '#0F1419' },
   },
 };
