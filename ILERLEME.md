@@ -4,7 +4,7 @@ Son güncelleme: 2026-12-09
 
 ## Şu anki aşama
 
-Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (son grup b88df465). Canlı veritabanı kullanıcı tarafından `TRUNCATE app_user, pension, push_ticket RESTART IDENTITY CASCADE` ile sıfırlandı (2026-12-09); pansiyon baştan kurulacak. Ardından düzeltme (03b1a8e): silinmiş kullanıcının token`ı `/api/me`de 401 alır (önce 500 → "sunucuya ulaşılamadı" döngüsü), açılış ekranı gerçek hata mesajını gösterir. "Bu odanın tarihleri farklı" artık sadece eklenen odalarda (ilk oda hep rezervasyon tarihlerinde). Sırada kullanıcının telefonda denemesi, sonra Plan 9 (görsel tasarım).
+Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (son grup b88df465). Canlı veritabanı kullanıcı tarafından `TRUNCATE app_user, pension, push_ticket RESTART IDENTITY CASCADE` ile sıfırlandı (2026-12-09); pansiyon baştan kurulacak. Ardından düzeltme (03b1a8e): silinmiş kullanıcının token`ı `/api/me`de 401 alır (önce 500 → "sunucuya ulaşılamadı" döngüsü), açılış ekranı gerçek hata mesajını gösterir. "Bu odanın tarihleri farklı" artık sadece eklenen odalarda (ilk oda hep rezervasyon tarihlerinde). Plan 9 (görsel tasarım) uygulandı, `main`e birleştirildi ve EAS Update ile gönderildi (2026-12-09, grup 444970fd). Sırada kullanıcının telefonda denemesi.
 
 Notlar:
 - Railway otomatik dağıtmıyordu: Railway GitHub uygulaması depoda kurulu değildi ("Could not load branches"). Kullanıcı 2026-12-09'da bağlantıyı yeniledi ve dağıttı. Her backend değişikliğinden sonra Railway'de son dağıtımın commit'i yine kontrol edilir.
@@ -12,7 +12,6 @@ Notlar:
 - **Dağıtım sırası:** önce backend (Railway), sonra mobil (EAS Update / APK). Eski backend, yeni uygulamanın oda başına tarihlerini sessizce yok sayar (Spring bilinmeyen alanı atar) ve her odayı ortak tarihe kaydeder.
 - Plan 8'deki mobil değişiklikler native değil (bildirim kanalı JS'te açılıyor), EAS Update ile gönderilebilir; yeni APK gerekmez.
 - Kullanıcı Plan 7 sonunda "katsız kurulum seçeneği istenir mi" sorusunu yanıtlamadı; tekrar sorma.
-- Alt menüde sekme simgeleri yok (kodda `tabBarIcon` yok) → Plan 9.
 
 Canlıya çıkışta nerede kaldık (2026-12-06):
 - Railway hesabı açıldı (GitHub ile), proje oluşturuldu.
@@ -55,6 +54,11 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Plan 8 (geri bildirim 2, 11 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-08): `docs/superpowers/plans/2026-12-08-plan-8-geri-bildirim-2.md`. Her task ve sonda tüm dal incelendi. Backend `mvnw verify` geçiyor, mobilde 455'ten fazla jest testi geçiyor. İçerik:
   - Backend: sabah bildirimi oda başına bir satır (`Oda 5 · Emre · 2 kişi`, 5'ten fazlası "+N oda daha"); push `channelId: reservations`, `priority: high`; herkese bildirim (V6 migration, davetle katılan herkes açık); oda başına yatak en fazla 20, pansiyonda en fazla 500 oda (409 `ROOM_LIMIT`); rezervasyonda odalar kendi geliş/çıkış tarihini taşıyabilir (`BookingRoom.checkIn/checkOut`, ikisi birden ya da hiçbiri; her oda ayrı doğrulanır, çakışma kontrol edilir, durum alır).
   - Mobil: Android kanalı `reservations` (yüksek öncelik, titreşim), uygulama açıkken ses; "Bana bildirim gönder" anahtarı kalktı; saat seçici 1 saat kayma hatası düzeldi; gece çiplerine 10 eklendi; telefon rakam sınırı; boş yere dokununca klavye kapanır; sekmeye tekrar dokununca köke döner (zaten çalışıyordu, testle sabitlendi); Çıkacaklar'da "Geldi" yerine ödeme durumu; doluluk tablosu hizalı, tarih satırı ve oda sütunu sabit, 30 gün sağa kaydırma, "Bugün" düğmesi; aramada "Pansiyonda N kişilik oda yok" ve gece çipleri; kurulumda oda kartları 3'lü ızgara; "Grup" → "Kat", tek Odalar ekranı (kat başlığında "Adı düzenle" / "Bu kata oda ekle"); yeni rezervasyonda kapanan oda kartları ve "Bu odanın tarihleri farklı"; paylaş mesajı farklı tarihli odaları ayrı yazar; misafir aramasında son 5 arama (sadece telefonda, çıkışta silinir), ✕ ve "Geçmişi temizle".
+- Plan 9 (görsel tasarım, 11 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-09): `docs/superpowers/plans/2026-12-09-plan-9-gorsel-tasarim.md`, spec ve taslaklar `docs/superpowers/specs/`. Her task ve sonda tüm dal incelendi. Mobil 642 jest testi geçiyor. İçerik:
+  - Açık tema yeşil (ferah), koyu tema altın (premium); renk, yazı ve boşluk değerleri `src/theme/tokens.ts`te; kontrast testi en az 4.5:1.
+  - Ortak parçalar `src/ui/`: Button (primary / secondary / danger = kırmızı yazı / quiet = gri "Vazgeç"), ActionBar (alttaki sabit şerit: sadece düğmeler + en fazla bir kısa mesaj), Screen (tek kaydırma + şerit iskeleti), Card, TextField, Avatar, PersonHeader, ActionTile (Ara / WhatsApp / Paylaş), ChoiceChip(+Group), Checkbox, Pill, IconButton, Stepper, Sheet, InfoRow, Fab, Segmented vb. Ekranlarda renk/boyut sayısı yazmak stil testiyle yasak (PENDING listesi boş).
+  - Sekme simgeleri (Ionicons). Bugün'de üstte küçük gün özeti. Doluluk: kat şeridinde tam ad, kutuda baş harfler, bugün sütunu işaretli, durum açıklaması. Formlar ve detaylar yeni düzende; her "Kaydet" aynı tam genişlik ana düğme, alttaki şeritte.
+  - Detayda ana düğme sadece ileri adım: Geldi, Kesinleştir ya da (ödenmemişse) Ödeme alındı.
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5. Mobil: Expo SDK 58, React Native 0.88.1, TypeScript 6, Expo Router, TanStack Query, i18next.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
@@ -128,7 +132,16 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Doluluk tablosunda önceki/sonraki okları kaldı, 30 gün atlar. Kat adı dar sütunda "…" ile kesilir (Plan 9'da bakılacak).
 - Arama geçmişi Enter'a basınca ya da sonuca dokununca kaydedilir; kutu boşken (odakta olmasa da) görünür. Sadece telefonda, pansiyon başına, çıkışta silinir.
 
+## Plan 9'da Claude'un verdiği kararlar
+
+- "Vazgeç" her yerde gri yazı (quiet); kırmızı sadece gerçekten iptal/silme işlerinde. "+" yuvarlak düğmesi sadece yeni rezervasyon için; ayarlardaki "ekle" düğmeleri çerçeveli.
+- Detayda alttaki şeritte sadece ana işlem + "İptal et"; diğer işlemler sayfanın içinde. Telefona dokununca çıkan Ara/WhatsApp penceresi yerine üstte Ara / WhatsApp / Paylaş düğmeleri.
+- Doluluk tablosunda oklar arasındaki yazı ay adı (tam aralık ekran okuyucuda). "+" düğmesi sadece tablo görünümünde.
+- Koyu temada kırmızının `surfaceAlt` üstündeki kontrastı 3.67 (şu an hiçbir yerde bu ikili yok, test kapsamı dışı).
+
 ## Sonraki planlara kalanlar
+
+- Plan 9'dan kalanlar (cihazda bakılacak): büyük yazı boyutunda tablo kutuları ve 3'lü düğme sıraları; Android'de klavye açıkken alttaki şerit; çakışma uyarısına kaydırma tam yetişiyor mu; kat şeridi taşması; sekme simgeleri yüklenirken boş ekran anı. Küçükler: Checkbox köşe yarıçapı sayı; 1 gecelik ödenmemiş kutuda ₺ kesilebilir.
 
 - Plan 8'den kalan küçükler: büyük yazı boyutunda oda adı tabloda kesilebiliyor; kat şeridinin rengi "bugün" vurgusuyla aynı; önceki/sonraki okların kaydırma testi yok; boş Odalar ekranı testi yok; boş oda önerileri bütün rezervasyon aralığına göre (kart başına değil, eksik olabilir, yanlış olmaz); kapalı oda kartı yatak aşımı / dolu uyarısını göstermiyor, kart özetinde sadece gece sayısı var; oturum süresi dolunca arama geçmişi silinmiyor; pansiyon değişince bir an eski pansiyonun geçmişi görünebilir; arama kutusundaki ✕ uzun yazının üstüne gelebilir.
 
@@ -239,8 +252,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı Plan 8'i telefonda dener (uygulamayı iki kez kapatıp açınca güncelleme gelir): bildirim titreşimi/sesi, saat, doluluk tablosu, çok odalı farklı tarihli rezervasyon, arama geçmişi.
-2. Plan 9 (görsel tasarım): önce taslaklar (renkler, yazı, tablo, tam şerit kat başlığı, kutuda misafir adının ilk harfleri, durum renkleri + açıklama, sekme simgeleri, bugün sütunu sadece renkle değil işaretle), kullanıcı onayı, sonra uygulama.
-3. Babanın telefonuna APK.
-4. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
+1. Kullanıcı Plan 8 + Plan 9'u telefonda dener (uygulamayı iki kez kapatıp açınca güncelleme gelir): yeni görünüm açık ve koyu temada, bildirim titreşimi/sesi, doluluk tablosu, çok odalı farklı tarihli rezervasyon, arama geçmişi. Beğenilmeyen yerler için geri bildirim.
+2. Babanın telefonuna APK.
+3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
