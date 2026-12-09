@@ -7,7 +7,7 @@ import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 // Which palette status carries the pill colours of each kind.
-const FILL: Record<StayKind, keyof Palette['status']> = {
+export const FILL: Record<StayKind, keyof Palette['status']> = {
   option: 'option',
   optionExpired: 'attention',
   confirmed: 'confirmed',

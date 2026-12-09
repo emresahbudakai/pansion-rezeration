@@ -53,6 +53,8 @@ type TodayData = {
   attention: { overdueArrivals: unknown[]; expiredOptions: unknown[] };
 };
 let data: TodayData;
+let freeRooms = 14;
+let availabilityFails = false;
 let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
@@ -68,6 +70,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockEdit = true;
   mockParams = {};
+  freeRooms = 14;
+  availabilityFails = false;
   data = {
     date: '2026-12-05',
     arrivals: [],
@@ -76,12 +80,17 @@ beforeEach(() => {
   };
   mockGet.mockImplementation(async (path: string) => {
     if (path === '/api/pensions/{pid}/today') return ok(JSON.parse(JSON.stringify(data)));
+    if (path === '/api/pensions/{pid}/availability') {
+      if (availabilityFails) throw new Error('boom');
+      return ok({ rooms: Array.from({ length: freeRooms }, (_, i) => ({ roomId: `r${i}`, name: `${i}` })) });
+    }
     throw new Error(`unexpected GET ${path}`);
   });
   mockPost.mockImplementation(async () => ok({}));
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   client?.clear();
   jest.restoreAllMocks();
 });
@@ -314,8 +323,9 @@ test('pull to refresh refetches today', async () => {
 
 test('shows loading, then the initial load error with a working retry', async () => {
   let fail = true;
-  mockGet.mockImplementation(async () => {
+  mockGet.mockImplementation(async (path: string) => {
     if (fail) throw new Error('boom');
+    if (path === '/api/pensions/{pid}/availability') return ok({ rooms: [] });
     return ok(JSON.parse(JSON.stringify(data)));
   });
   data.arrivals = [item('S1', '101', 'Ali Veli')];
@@ -342,4 +352,59 @@ test('a failed refetch shows the error and keeps the stale rows', async () => {
   });
   expect(await screen.findByRole('alert')).toBeOnTheScreen();
   expect(screen.getByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+});
+
+test('header shows the device date overline and the title', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 8, 12), advanceTimers: true });
+  await render(wrap(<Today />));
+  expect(await screen.findByText('Salı · 8 Aralık')).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Bugün' })).toBeOnTheScreen();
+});
+
+test('summary shows arrivals, departures and free rooms', async () => {
+  data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma'), item('S3', '103', 'Can Er')];
+  data.departuresTomorrow = [item('S4', '201', 'Çıkan Kişi')];
+  await render(wrap(<Today />));
+  expect(await screen.findByText('gelecek')).toBeOnTheScreen();
+  expect(screen.getByText('çıkacak')).toBeOnTheScreen();
+  expect(await screen.findByText('boş oda')).toBeOnTheScreen();
+  expect(screen.getByText('3')).toBeOnTheScreen();
+  expect(screen.getByText('1')).toBeOnTheScreen();
+  expect(screen.getByText('14')).toBeOnTheScreen();
+  expect(mockGet).toHaveBeenCalledWith('/api/pensions/{pid}/availability', {
+    params: { path: { pid: 'p-1' }, query: { checkIn: '2026-12-05', checkOut: '2026-12-06', guests: 1 } },
+  });
+});
+
+test('a failed availability query hides only the free-room box', async () => {
+  availabilityFails = true;
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  await render(wrap(<Today />));
+  expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+  expect(screen.getByText('gelecek')).toBeOnTheScreen();
+  await waitFor(() => expect(mockGet.mock.calls.some((c) => c[0] === '/api/pensions/{pid}/availability')).toBe(true));
+  expect(screen.queryByText('boş oda')).toBeNull();
+});
+
+test('segment labels carry no counts and rows show the guest initials', async () => {
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  await render(wrap(<Today />));
+  await screen.findByText('Oda 101 · Ali Veli');
+  expect(screen.getByText('Gelecekler')).toBeOnTheScreen();
+  expect(screen.getByText('Çıkacaklar')).toBeOnTheScreen();
+  // The avatar is decorative (hidden from accessibility); the guest name stays in the row text.
+  expect(screen.getByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+});
+
+test('editor sees the new-booking button, viewer does not', async () => {
+  const first = await render(wrap(<Today />));
+  await first.findByText('Bugün gelecek misafir yok');
+  await fireEvent.press(first.getByRole('button', { name: 'Yeni rezervasyon' }));
+  expect(mockPush).toHaveBeenCalledWith('/stays/new');
+  await first.unmount();
+
+  mockEdit = false;
+  const second = await render(wrap(<Today />));
+  await second.findByText('Bugün gelecek misafir yok');
+  expect(second.queryByRole('button', { name: 'Yeni rezervasyon' })).toBeNull();
 });

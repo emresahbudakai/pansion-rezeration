@@ -9,7 +9,6 @@ const PENDING: string[] = [
   'app/(app)/(tabs)/(occupancy)/occupancy.tsx',
   'app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid].tsx',
   'app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index.tsx',
-  'app/(app)/(tabs)/(today)/today.tsx',
   'app/(app)/(tabs)/settings/index.tsx',
   'app/(app)/(tabs)/settings/member/[uid].tsx',
   'app/(app)/(tabs)/settings/pension.tsx',

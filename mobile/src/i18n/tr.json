@@ -361,6 +361,11 @@
     "departures": "Yarın çıkacaklar",
     "segmentArrivals": "Gelecekler",
     "segmentDepartures": "Çıkacaklar",
+    "summary": {
+      "arrivals": "gelecek",
+      "departures": "çıkacak",
+      "freeRooms": "boş oda"
+    },
     "notCheckedIn": "⚠ Geldi olarak işaretlenmemiş",
     "attention": "Dikkat",
     "noArrivals": "Bugün gelecek misafir yok",
