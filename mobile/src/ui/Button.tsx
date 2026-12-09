@@ -24,7 +24,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
   const textColor = variant === 'primary' ? colors.onPrimary : variant === 'danger' ? colors.danger : colors.primary;
   const look =
     variant === 'primary'
-      ? { backgroundColor: colors.primary, ...elevation(colors) }
+      ? { backgroundColor: colors.primary, ...(inactive ? null : elevation(colors)) }
       : variant === 'secondary'
         ? { borderColor: colors.primary, borderWidth: 1.5 }
         : null;

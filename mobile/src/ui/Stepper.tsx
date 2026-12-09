@@ -15,9 +15,8 @@ type Props = {
   compact?: boolean;
 };
 
-// The buttons are drawn 36 dp; hitSlop grows the touch area to 48 dp.
+// Each button is a 48 dp touch area with a 36 dp square drawn inside (Android ignores hitSlop past the parent's bounds).
 const BUTTON = 36;
-const SLOP = (hit.min - BUTTON) / 2;
 
 export function Stepper({ value, min, max, onChange, label, format = String, compact = false }: Props) {
   const { t } = useTranslation();
@@ -39,16 +38,17 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
       }}
       style={compact ? styles.column : styles.row}>
       {compact ? valueText : null}
-      <View style={styles.row}>
+      <View style={compact ? styles.compactButtons : styles.row}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('inputs.less')}
           accessibilityState={{ disabled: !canDecrement }}
           disabled={!canDecrement}
-          hitSlop={SLOP}
           onPress={() => onChange(Math.min(value - 1, max))}
-          style={[styles.button, { backgroundColor: colors.surfaceAlt }, !canDecrement && styles.inactive]}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.symbol, { color: colors.text }]}>{t('inputs.minusSign')}</Text>
+          style={[styles.touch, !canDecrement && styles.inactive]}>
+          <View style={[styles.square, { backgroundColor: colors.surfaceAlt }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.symbol, { color: colors.text }]}>{t('inputs.minusSign')}</Text>
+          </View>
         </Pressable>
         {compact ? null : valueText}
         <Pressable
@@ -56,10 +56,11 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
           accessibilityLabel={t('inputs.more')}
           accessibilityState={{ disabled: !canIncrement }}
           disabled={!canIncrement}
-          hitSlop={SLOP}
           onPress={() => onChange(value + 1)}
-          style={[styles.button, { backgroundColor: colors.surfaceAlt }, !canIncrement && styles.inactive]}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.symbol, { color: colors.text }]}>{t('inputs.plusSign')}</Text>
+          style={[styles.touch, !canIncrement && styles.inactive]}>
+          <View style={[styles.square, { backgroundColor: colors.surfaceAlt }]}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.symbol, { color: colors.text }]}>{t('inputs.plusSign')}</Text>
+          </View>
         </Pressable>
       </View>
     </View>
@@ -67,10 +68,11 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
 }
 
 const styles = StyleSheet.create({
-  // gap md (12) keeps the two 6 dp hit slops from overlapping.
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  column: { alignItems: 'center', gap: space.sm },
-  button: {
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  column: { alignItems: 'center', gap: space.xs },
+  compactButtons: { flexDirection: 'row', alignItems: 'center' },
+  touch: { width: hit.min, height: hit.min, alignItems: 'center', justifyContent: 'center' },
+  square: {
     width: BUTTON,
     height: BUTTON,
     borderRadius: radius.sm,
