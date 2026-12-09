@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -27,7 +28,17 @@ export function ChoiceChip({ label, selected, onPress, disabled = false }: Props
   );
 }
 
+/** The pick-one group around ChoiceChips: a radiogroup that wraps its chips 8 dp apart. */
+export function ChoiceChipGroup({ children, accessibilityLabel }: { children: ReactNode; accessibilityLabel?: string }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={styles.group}>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  group: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
     minHeight: hit.min,
     borderWidth: 1,

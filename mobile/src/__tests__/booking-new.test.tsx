@@ -592,7 +592,11 @@ test('past arrival asks whether the guest is present', async () => {
 
   await fillContact();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Evet' }));
+  // Evet/Hayır is a pick-one group, like every other choice.
+  expect(screen.getByLabelText('Misafir şu an pansiyonda mı?').props.accessibilityRole).toBe('radiogroup');
+  expect(screen.getByRole('radio', { name: 'Hayır', checked: false })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Evet' }));
+  expect(screen.getByRole('radio', { name: 'Evet', checked: true })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(bookingCalls()).toHaveLength(1));

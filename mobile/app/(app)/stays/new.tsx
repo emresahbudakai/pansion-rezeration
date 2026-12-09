@@ -41,6 +41,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
@@ -544,18 +545,10 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         {askPresent ? (
           <View style={styles.question}>
             <Text style={[type.body, { color: colors.text }]}>{t('stays.guestPresentQuestion')}</Text>
-            <View style={styles.row}>
-              <Button
-                title={t('stays.yes')}
-                variant={guestPresent === true ? 'primary' : 'secondary'}
-                onPress={() => setGuestPresent(true)}
-              />
-              <Button
-                title={t('stays.no')}
-                variant={guestPresent === false ? 'primary' : 'secondary'}
-                onPress={() => setGuestPresent(false)}
-              />
-            </View>
+            <ChoiceChipGroup accessibilityLabel={t('stays.guestPresentQuestion')}>
+              <ChoiceChip label={t('stays.yes')} selected={guestPresent === true} onPress={() => setGuestPresent(true)} />
+              <ChoiceChip label={t('stays.no')} selected={guestPresent === false} onPress={() => setGuestPresent(false)} />
+            </ChoiceChipGroup>
           </View>
         ) : null}
 
@@ -595,5 +588,4 @@ const styles = StyleSheet.create({
   padded: { padding: space.lg, gap: space.md },
   addList: { gap: space.sm },
   question: { gap: space.sm },
-  row: { flexDirection: 'row', gap: space.md },
 });

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -34,7 +34,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
@@ -244,7 +244,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
       <FormCancel dirty={dirty} />
       <Screen scroll scrollRef={scroll} bar={bar}>
         <SectionHeader title={t('stays.room')} />
-        <View accessibilityRole="radiogroup" style={styles.rooms}>
+        <ChoiceChipGroup>
           {rooms.map((r) => (
             <ChoiceChip
               key={r.id}
@@ -253,7 +253,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
               onPress={() => set('roomId', r.id)}
             />
           ))}
-        </View>
+        </ChoiceChipGroup>
         {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
 
         <SectionHeader title={t('stays.dates')} />
@@ -333,5 +333,4 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
 const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
-  rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

@@ -1,18 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { membersQueryKey } from '@/settings/keys';
-import { space, type } from '@/theme/tokens';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { PersonHeader } from '@/ui/PersonHeader';
 import { Button } from '@/ui/Button';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
+import { PersonHeader } from '@/ui/PersonHeader';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 
@@ -85,7 +85,7 @@ export default function Member() {
       ) : (
         <>
           <SectionHeader title={t('team.role')} />
-          <View style={styles.chips}>
+          <ChoiceChipGroup>
             {(['EDITOR', 'VIEWER'] as const).map((r) => (
               <ChoiceChip
                 key={r}
@@ -96,7 +96,7 @@ export default function Member() {
                 }}
               />
             ))}
-          </View>
+          </ChoiceChipGroup>
           {changeRole.isError ? <ErrorText message={errorMessage(changeRole.error, t)} /> : null}
           <Button title={t('team.remove')} variant="danger" fullWidth loading={remove.isPending} onPress={confirmRemove} />
           {remove.isError ? <ErrorText message={errorMessage(remove.error, t)} /> : null}
@@ -105,7 +105,3 @@ export default function Member() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});

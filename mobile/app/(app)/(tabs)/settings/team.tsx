@@ -14,7 +14,7 @@ import { ActionBar } from '@/ui/ActionBar';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Icon } from '@/ui/Icon';
 import { ListRow } from '@/ui/ListRow';
@@ -100,11 +100,11 @@ export default function Team() {
       {manage ? (
         <>
           <SectionHeader title={t('team.inviteRole')} />
-          <View style={styles.chips}>
+          <ChoiceChipGroup>
             {(['EDITOR', 'VIEWER'] as const).map((r) => (
               <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
             ))}
-          </View>
+          </ChoiceChipGroup>
           <SectionHeader title={t('team.activeInvites')} />
           {invites.isError ? (
             <>
@@ -187,7 +187,6 @@ export default function Team() {
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   invite: { gap: space.sm },
   code: { letterSpacing: 4 },
   actions: { flexDirection: 'row', gap: space.sm },

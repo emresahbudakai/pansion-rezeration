@@ -12,7 +12,7 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Checkbox } from './Checkbox';
-import { ChoiceChip } from './ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from './ChoiceChip';
 import { Fab } from './Fab';
 import { IconButton } from './IconButton';
 import { InfoRow } from './InfoRow';
@@ -249,6 +249,22 @@ describe.each([
     expect(screen.getByRole('radio', { name: 'Oda 101' })).toBeChecked();
     expect(flat(screen.getByRole('radio', { name: 'Oda 101' })).backgroundColor).toBe(colors.primary);
     expect(flat(screen.getByText('Oda 101')).color).toBe(colors.onPrimary);
+  });
+
+  test('ChoiceChipGroup is a labelled, wrapping radiogroup with 8 dp gaps', async () => {
+    await render(
+      <ChoiceChipGroup accessibilityLabel="Misafir şu an pansiyonda mı?">
+        <ChoiceChip label="Evet" selected onPress={jest.fn()} />
+        <ChoiceChip label="Hayır" selected={false} onPress={jest.fn()} />
+      </ChoiceChipGroup>,
+    );
+    // Not itself focusable (that would hide the radios), so it is found by its label.
+    const group = screen.getByLabelText('Misafir şu an pansiyonda mı?');
+    expect(group.props.accessibilityRole).toBe('radiogroup');
+    expect(flat(group)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', gap: 8 });
+    expect(within(group).getByRole('radio', { name: 'Evet', checked: true })).toBeOnTheScreen();
+    expect(flat(within(group).getByText('Evet')).color).toBe(colors.onPrimary);
+    expect(flat(within(group).getByText('Hayır')).color).toBe(colors.text);
   });
 
   test('ChoiceChip can be disabled: not pressable, dimmed, reported disabled', async () => {

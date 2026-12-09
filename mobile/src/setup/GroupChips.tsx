@@ -1,8 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
-
-import { space } from '@/theme/tokens';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 
 type Props = {
   presets: string[];
@@ -18,15 +15,11 @@ type Props = {
 export function GroupChips({ presets, selected = null, otherSelected = false, onPreset, onOther, disabled = false }: Props) {
   const { t } = useTranslation();
   return (
-    <View style={styles.wrap}>
+    <ChoiceChipGroup>
       {presets.map((p) => (
         <ChoiceChip key={p} label={p} selected={!otherSelected && p === selected} disabled={disabled} onPress={() => onPreset(p)} />
       ))}
       <ChoiceChip key="other" label={t('setup.groupOther')} selected={otherSelected} disabled={disabled} onPress={onOther} />
-    </View>
+    </ChoiceChipGroup>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});
