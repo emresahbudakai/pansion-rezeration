@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
 
@@ -359,6 +360,18 @@ describe.each([
     expect(flat(screen.getByTestId('sheet')).backgroundColor).toBe(colors.surface);
     await fireEvent.press(screen.getByTestId('sheet-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('Sheet keeps its content above the system gesture bar: bottom inset plus space.lg', async () => {
+    const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Sheet visible onClose={jest.fn()}>
+          <Text>{BODY}</Text>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    expect(flat(screen.getByTestId('sheet')).paddingBottom).toBe(34 + space.lg);
   });
 
   test('ListRow takes an accessibility label', async () => {

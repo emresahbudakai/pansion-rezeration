@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { light } from '@/theme/colors';
 import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
@@ -24,7 +25,7 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockPush, back: mockBack, dismiss: mockDismiss }),
   useLocalSearchParams: () => mockParams,
-  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  // The header is drawn by the navigator; here the form's header-left (the back arrow) is rendered in place.
   Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -106,7 +107,11 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 function bookingCalls() {
@@ -761,19 +766,24 @@ test('guest fields stop at the backend limits', async () => {
   expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
 });
 
-test('Vazgeç closes an untouched form, and asks first once something is typed', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+test('Vazgeç (bottom) and the back arrow close an untouched form, and ask first once something is typed', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
   expect(mockBack).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  expect(mockBack).toHaveBeenCalledTimes(2);
 
   await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali');
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
-  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
+  expect(mockBack).toHaveBeenCalledTimes(2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(3));
 });
 
 test('adding a room collapses the others to one line; tapping a line opens it', async () => {

@@ -5,3 +5,13 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   Ionicons.font = { ionicons: 0 };
   return { __esModule: true, default: Ionicons };
 });
+
+// Screens and sheets read the insets without a SafeAreaProvider in most tests: zero insets unless a test provides some.
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context');
+  const { useContext } = require('react');
+  return {
+    ...actual,
+    useSafeAreaInsets: () => useContext(actual.SafeAreaInsetsContext) ?? { top: 0, right: 0, bottom: 0, left: 0 },
+  };
+});

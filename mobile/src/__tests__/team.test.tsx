@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, Share, StyleSheet } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { light } from '@/theme/colors';
 
 import Member from '../../app/(app)/(tabs)/settings/member/[uid]';
@@ -44,7 +45,11 @@ const pension = { id: 'p-1', name: 'Köy Pansiyon', timezone: 'Europe/Istanbul' 
 
 function wrap(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 beforeEach(() => {
@@ -97,15 +102,14 @@ test('choosing a role keeps the list; creating refetches it with the chosen role
 });
 
 test('revoking an invite asks first, then deletes and drops the row', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<Team />));
   await screen.findByText('AAAA1111');
   await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
-  expect(alert).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('dialog')).toBeOnTheScreen();
   expect(mockDelete).not.toHaveBeenCalled();
 
   invites = invites.slice(1);
-  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'İptal et' }));
   await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(1));
   expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', code: 'AAAA1111' });
   await waitFor(() => expect(screen.queryByText('AAAA1111')).toBeNull());
@@ -135,32 +139,29 @@ test('owner row has no role controls', async () => {
 });
 
 test('remove member asks confirmation first', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<Member />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Ekipten çıkar' }));
 
-  expect(alert).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('dialog')).toBeOnTheScreen();
   expect(mockDelete).not.toHaveBeenCalled();
 
-  const buttons = alert.mock.calls[0][2]!;
-  buttons.find((b) => b.style === 'destructive')!.onPress!();
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Ekipten çıkar' }));
   await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(1));
   expect(mockDelete.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', uid: 'u-2' });
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
 });
 
 test('revoke refreshes the list even when it fails, and a pending revoke blocks a second tap', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   let finish!: (v: unknown) => void;
   mockDelete.mockReturnValue(new Promise((r) => (finish = r)));
   await render(wrap(<Team />));
   await screen.findByText('AAAA1111');
   const before = inviteCalls().length;
   await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
-  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'İptal et' }));
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'İptal et' })[0]).toBeDisabled());
   await fireEvent.press(screen.getAllByRole('button', { name: 'İptal et' })[0]);
-  expect(alert).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('dialog')).toBeNull();
 
   finish({ error: { code: 'INVITE_NOT_FOUND' }, response: { ok: false, status: 404 } });
   await waitFor(() => expect(inviteCalls().length).toBeGreaterThan(before));

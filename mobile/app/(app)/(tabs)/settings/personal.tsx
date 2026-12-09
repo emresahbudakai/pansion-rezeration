@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
@@ -14,11 +14,13 @@ import { useCan, useSession } from '@/session/SessionProvider';
 import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Dialog';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 
 export default function Personal() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const { colors } = useTheme();
   const router = useRouter();
   const { manage } = useCan();
@@ -64,14 +66,15 @@ export default function Personal() {
   });
 
   const confirmLeave = () =>
-    Alert.alert(
-      t('personal.leaveTitle'),
-      t('personal.leaveMessage', { pension: activeMembership?.pensionName ?? '' }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('personal.leave'), style: 'destructive', onPress: () => leave.mutate() },
-      ],
-    );
+    void confirm({
+      title: t('personal.leaveTitle'),
+      message: t('personal.leaveMessage', { pension: activeMembership?.pensionName ?? '' }),
+      confirmLabel: t('personal.leave'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    }).then((yes) => {
+      if (yes) leave.mutate();
+    });
 
   return (
     <Screen scroll>

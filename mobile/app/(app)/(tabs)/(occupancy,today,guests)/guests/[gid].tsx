@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
 import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Dialog';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
@@ -201,6 +202,7 @@ type EditFormProps = { pensionId: string; countryCode: string; guest: Guest; onD
 
 function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormProps) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
@@ -242,11 +244,15 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
     onError: (error) => {
       const other = phoneOwner(error);
       if (!other) return;
-      Alert.alert(t('guests.mergeTitle'), t('guests.mergeQuestion', { otherGuestName: other.name }), [
-        // "No" keeps the form as typed.
-        { text: t('stays.no'), style: 'cancel' },
-        { text: t('stays.yes'), onPress: () => merge.mutate(other.id) },
-      ]);
+      // "No" keeps the form as typed.
+      void confirm({
+        title: t('guests.mergeTitle'),
+        message: t('guests.mergeQuestion', { otherGuestName: other.name }),
+        confirmLabel: t('stays.yes'),
+        cancelLabel: t('stays.no'),
+      }).then((yes) => {
+        if (yes) merge.mutate(other.id);
+      });
     },
   });
 

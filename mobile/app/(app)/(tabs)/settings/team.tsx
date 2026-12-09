@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -13,6 +13,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Dialog';
 import { Card } from '@/ui/Card';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
@@ -25,6 +26,7 @@ type InviteRole = 'EDITOR' | 'VIEWER';
 
 export default function Team() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const { colors } = useTheme();
   const router = useRouter();
   const { manage } = useCan();
@@ -73,10 +75,15 @@ export default function Team() {
     onSettled: refreshInvites,
   });
   const confirmRevoke = (code: string) =>
-    Alert.alert(t('team.revokeTitle'), t('team.revokeMessage', { code }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('team.revoke'), style: 'destructive', onPress: () => revoke.mutate(code) },
-    ]);
+    void confirm({
+      title: t('team.revokeTitle'),
+      message: t('team.revokeMessage', { code }),
+      confirmLabel: t('team.revoke'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    }).then((yes) => {
+      if (yes) revoke.mutate(code);
+    });
 
   const pensionName = pension.data?.name ?? '';
   // Shown in the pension's own timezone, not the phone's.

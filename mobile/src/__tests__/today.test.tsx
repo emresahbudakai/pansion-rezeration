@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 
 import Today from '../../app/(app)/(tabs)/(today)/today';
 
@@ -59,7 +60,11 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 const openDepartures = () => fireEvent.press(screen.getByRole('tab', { name: 'Çıkacaklar' }));

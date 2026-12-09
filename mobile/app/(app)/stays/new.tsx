@@ -46,7 +46,7 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
-import { FormCancel } from '@/ui/FormCancel';
+import { FormCancel, useFormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Tag } from '@/ui/Tag';
@@ -110,12 +110,13 @@ export default function NewStay() {
     enabled: pensionId !== '',
   });
   const structure = useStructure();
+  const cancelLoading = useFormCancel(false);
 
   if (!pension.data || !structure.data) {
     const error = pension.error ?? structure.error;
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
-        <FormCancel dirty={false} />
+        <FormCancel onCancel={cancelLoading} />
         {error ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
@@ -329,6 +330,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     depositReceived ||
     depositAmount !== '' ||
     optionTouched;
+  const cancel = useFormCancel(dirty);
 
   const form = (option: boolean): BookingForm => ({
     today,
@@ -458,12 +460,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           }}
         />
       ) : null}
+      <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
     </ActionBar>
   );
 
   return (
     <>
-      <FormCancel dirty={dirty} />
+      <FormCancel onCancel={cancel} />
       <Screen scroll scrollRef={scroll} onContentSizeChange={revealOnLayout} bar={bar}>
         <SectionHeader title={t('stays.guestSection')} />
         <TextField

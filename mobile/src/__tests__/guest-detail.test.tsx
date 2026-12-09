@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, Linking, type AlertButton } from 'react-native';
+import { Linking } from 'react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { addDays, formatRange, todayIn } from '@/stays/dates';
 
 import GuestDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid]';
@@ -54,19 +55,14 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 const guestGets = () => mockGet.mock.calls.filter((c) => c[0] === '/api/pensions/{pid}/guests/{gid}');
-
-function alertButtons(alert: jest.SpyInstance): AlertButton[] {
-  return alert.mock.calls[alert.mock.calls.length - 1][2] as AlertButton[];
-}
-function press(buttons: AlertButton[], text: string) {
-  const button = buttons.find((b) => b.text === text);
-  if (!button) throw new Error(`no alert button ${text}`);
-  button.onPress?.();
-}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -151,7 +147,6 @@ test('edit name saves and refreshes', async () => {
 });
 
 test('phone taken asks to merge and merges the other guest into this one', async () => {
-  const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
   );
@@ -170,11 +165,11 @@ test('phone taken asks to merge and merges the other guest into this one', async
   await fireEvent.changeText(screen.getByLabelText('Not'), 'Bursalı');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
-  await waitFor(() => expect(alert).toHaveBeenCalled());
+  await screen.findByTestId('dialog');
   expect(mockPatch.mock.calls[0][1].body).toEqual({ name: 'Ali Can', phone: '0532 999 88 77', note: 'Bursalı' });
-  expect(alert.mock.calls[0][1]).toBe('Bu numara Ayşe Demir adlı misafirde kayıtlı, iki kaydı birleştirelim mi?');
+  expect(within(screen.getByTestId('dialog')).getByText('Bu numara Ayşe Demir adlı misafirde kayıtlı, iki kaydı birleştirelim mi?')).toBeOnTheScreen();
   const invalidate = jest.spyOn(client, 'invalidateQueries');
-  press(alertButtons(alert), 'Evet');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Evet' }));
 
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
   expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/guests/{gid}/merge', {
@@ -194,7 +189,6 @@ test('phone taken asks to merge and merges the other guest into this one', async
 
 /** Edits the phone (and the note when given), saves, and says yes to the merge; returns the merge body. */
 async function mergeWith(note?: string) {
-  const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
   );
@@ -204,8 +198,8 @@ async function mergeWith(note?: string) {
   await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
   if (note !== undefined) await fireEvent.changeText(screen.getByLabelText('Not'), note);
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  await waitFor(() => expect(alert).toHaveBeenCalled());
-  press(alertButtons(alert), 'Evet');
+  await screen.findByTestId('dialog');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Evet' }));
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
   return mockPost.mock.calls[0][1].body;
 }
@@ -222,7 +216,6 @@ test('merge after clearing this guest note sends the clear', async () => {
 });
 
 test('merge returns to view without waiting for refreshes', async () => {
-  const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
   );
@@ -231,14 +224,14 @@ test('merge returns to view without waiting for refreshes', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
   await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  await waitFor(() => expect(alert).toHaveBeenCalled());
+  await screen.findByTestId('dialog');
 
   // From now on the guest refetch never answers (a weak link).
   const answer = mockGet.getMockImplementation() as (path: string) => Promise<unknown>;
   mockGet.mockImplementation((path: string) =>
     path === '/api/pensions/{pid}/guests/{gid}' ? new Promise(() => {}) : answer(path),
   );
-  press(alertButtons(alert), 'Evet');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Evet' }));
 
   expect(await screen.findByRole('button', { name: 'Düzenle' })).toBeOnTheScreen();
   expect(screen.queryByLabelText('Misafir adı')).toBeNull();
@@ -265,7 +258,6 @@ test('a wrong phone is flagged while typing, before saving', async () => {
 });
 
 test('declining merge keeps the form', async () => {
-  const alert = jest.spyOn(Alert, 'alert');
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),
   );
@@ -273,9 +265,9 @@ test('declining merge keeps the form', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
   await fireEvent.changeText(screen.getByLabelText('Telefon'), '0532 999 88 77');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
-  await waitFor(() => expect(alert).toHaveBeenCalled());
+  await screen.findByTestId('dialog');
 
-  press(alertButtons(alert), 'Hayır');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Hayır' }));
 
   expect(mockPost).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();

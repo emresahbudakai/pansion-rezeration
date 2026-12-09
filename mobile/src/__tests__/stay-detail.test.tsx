@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
-import { Alert, Linking, Share, StyleSheet, type AlertButton } from 'react-native';
+import { Linking, Share, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { addDays, formatDayLocative, formatRange, todayIn } from '@/stays/dates';
 import { dark, light } from '@/theme/colors';
 
@@ -95,20 +96,15 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 const stayGets = () => mockGet.mock.calls.filter((c) => c[0] === '/api/pensions/{pid}/stays/{sid}');
 const posts = (path: string) => mockPost.mock.calls.filter((c) => c[0] === path);
-
-function alertButtons(alert: jest.SpyInstance): AlertButton[] {
-  return alert.mock.calls[alert.mock.calls.length - 1][2] as AlertButton[];
-}
-function press(buttons: AlertButton[], text: string) {
-  const button = buttons.find((b) => b.text === text);
-  if (!button) throw new Error(`no alert button ${text}`);
-  button.onPress?.();
-}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -301,15 +297,13 @@ test('payment toggles received', async () => {
 test('cancel with siblings asks scope', async () => {
   stay.siblings = [sibling('S2', '102', 1)];
   postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => ok({ cancelledStayIds: ['S1', 'S2'] });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
 
-  expect(alert).toHaveBeenCalledTimes(1);
+  const dialog = within(screen.getByTestId('dialog'));
   expect(mockPost).not.toHaveBeenCalled();
-  const buttons = alertButtons(alert);
-  expect(buttons.map((b) => b.text)).toEqual(['Vazgeç', 'Sadece bu oda', 'Bütün rezervasyon']);
-  press(buttons, 'Bütün rezervasyon');
+  expect(dialog.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Sadece bu oda', 'Bütün rezervasyon', 'Vazgeç']);
+  await fireEvent.press(dialog.getByRole('button', { name: 'Bütün rezervasyon' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')).toHaveLength(1));
   expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')[0][1]).toEqual({
@@ -320,13 +314,11 @@ test('cancel with siblings asks scope', async () => {
 
 test('cancel without siblings asks only confirmation', async () => {
   postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => ok({ cancelledStayIds: ['S1'] });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
 
-  const buttons = alertButtons(alert);
-  expect(buttons.map((b) => b.text)).toEqual(['Vazgeç', 'İptal et']);
-  press(buttons, 'Vazgeç');
+  expect(within(screen.getByTestId('dialog')).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et', 'Vazgeç']);
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Vazgeç' }));
   expect(mockPost).not.toHaveBeenCalled();
 });
 
@@ -341,10 +333,9 @@ test('cancel then undo restores', async () => {
     stay.cancelReason = null;
     return ok([]);
   };
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
-  press(alertButtons(alert), 'İptal et');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'İptal et' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')).toHaveLength(1));
   expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')[0][1].body).toEqual({ reason: 'CANCELLED', scope: 'STAY' });
@@ -371,11 +362,10 @@ test('the scroll view survives cancel and undo (no jump to the top)', async () =
     stay.cancelReason = null;
     return ok([]);
   };
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
   const scroll = screen.getByTestId('screen-scroll');
-  press(alertButtons(alert), 'İptal et');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'İptal et' }));
   expect(await screen.findByText('Rezervasyon iptal edildi.')).toBeOnTheScreen();
   expect(screen.getByTestId('screen-scroll')).toBe(scroll);
   await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
@@ -398,10 +388,9 @@ test('undoAfterRoomTakenShowsConflict', async () => {
       ],
       freeRooms: [{ roomId: 'r-3', name: '103', beds: 2, groupId: 'g-1' }],
     });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
-  press(alertButtons(alert), 'İptal et');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'İptal et' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Geri al' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/restore')).toHaveLength(1));
@@ -582,10 +571,9 @@ test('release option cancels with OPTION_RELEASED', async () => {
   stay.status = 'OPTION';
   stay.optionExpiresAt = '2030-01-01T15:00:00Z';
   postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => ok({ cancelledStayIds: ['S1'] });
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Boşalt' }));
-  press(alertButtons(alert), 'Boşalt');
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Boşalt' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')).toHaveLength(1));
   expect(posts('/api/pensions/{pid}/stays/{sid}/cancel')[0][1].body).toEqual({ reason: 'OPTION_RELEASED', scope: 'STAY' });

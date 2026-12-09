@@ -49,3 +49,11 @@ test('no hand-made button Pressables outside src/ui', () => {
     .filter((f) => !(f in SURFACES));
   expect(found).toEqual([]);
 });
+
+// Confirmations use the app's own dialog (useConfirm / useChoice from src/ui/Dialog), never the system alert.
+test('no Alert.alert outside tests', () => {
+  const all = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, 'src'))]
+    .map((f) => ({ file: rel(f), source: fs.readFileSync(f, 'utf8') }))
+    .filter(({ file }) => /\.tsx?$/.test(file) && !file.startsWith('src/__tests__/') && !/\.test\.tsx?$/.test(file));
+  expect(all.filter(({ source }) => /\bAlert\.alert\b/.test(source)).map((f) => f.file)).toEqual([]);
+});

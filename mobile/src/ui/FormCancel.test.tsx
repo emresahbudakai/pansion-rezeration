@@ -1,12 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import * as ReactNative from 'react-native';
-import { Alert, BackHandler, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 
 import '@/i18n';
-import { dark, light } from '@/theme/colors';
-import { hit } from '@/theme/tokens';
 
-import { FormCancel } from './FormCancel';
+import { useTranslation } from 'react-i18next';
+
+import { Button } from './Button';
+import { DialogProvider } from './Dialog';
+import { FormCancel, useFormCancel } from './FormCancel';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
@@ -16,6 +17,24 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 
+// A form in miniature: the header arrow plus a bottom "Vazgeç" that share one handler.
+function Form({ dirty }: { dirty: boolean }) {
+  const { t } = useTranslation();
+  const cancel = useFormCancel(dirty);
+  return (
+    <>
+      <FormCancel onCancel={cancel} />
+      <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
+    </>
+  );
+}
+const renderForm = (dirty: boolean) =>
+  render(
+    <DialogProvider>
+      <Form dirty={dirty} />
+    </DialogProvider>,
+  );
+
 let hardwareBack: (() => boolean | null | undefined) | null;
 beforeEach(() => {
   jest.clearAllMocks();
@@ -24,49 +43,52 @@ beforeEach(() => {
     hardwareBack = () => handler({} as Parameters<typeof handler>[0]);
     return { remove: () => (hardwareBack = null) };
   });
-  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 });
+afterEach(() => jest.restoreAllMocks());
 
-const confirm = () => {
-  const buttons = (Alert.alert as jest.Mock).mock.calls[0][2] as { text: string; onPress?: () => void }[];
-  buttons.find((b) => b.text === 'Çık')?.onPress?.();
-};
+const settle = () => act(async () => {});
 
-describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
-  afterEach(() => jest.restoreAllMocks());
-  test('Vazgeç is the quiet button: muted text, no fill, 44 dp', async () => {
-    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
-    await render(<FormCancel dirty={false} />);
-    const button = screen.getByRole('button', { name: 'Vazgeç' });
-    const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {};
-    expect(flat(button).backgroundColor).toBeUndefined();
-    expect(flat(button).minHeight).toBeGreaterThanOrEqual(hit.min);
-    expect(flat(screen.getByText('Vazgeç')).color).toBe((scheme === 'dark' ? dark : light).textMuted);
-  });
-});
-
-test('Vazgeç on an untouched form closes it right away', async () => {
-  await render(<FormCancel dirty={false} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).not.toHaveBeenCalled();
+test('the header arrow leaves an untouched form right away', async () => {
+  await renderForm(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
 
-test('Vazgeç with unsaved changes asks first and closes only when confirmed', async () => {
-  await render(<FormCancel dirty />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+test('with unsaved changes the arrow asks first and leaves only when confirmed', async () => {
+  await renderForm(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
-  confirm();
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await settle();
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+test('"Düzenlemeye devam et" keeps the form open', async () => {
+  await renderForm(true);
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  await settle();
+  expect(mockBack).not.toHaveBeenCalled();
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
 });
 
 test('Android back with unsaved changes asks the same; an untouched form leaves it to the system', async () => {
-  const { rerender } = await render(<FormCancel dirty={false} />);
+  const { rerender } = await renderForm(false);
   expect(hardwareBack).toBeNull();
-  await rerender(<FormCancel dirty />);
-  expect(hardwareBack?.()).toBe(true);
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
-  confirm();
+  await rerender(
+    <DialogProvider>
+      <Form dirty />
+    </DialogProvider>,
+  );
+  let handled: boolean | null | undefined;
+  await act(async () => {
+    handled = hardwareBack?.();
+  });
+  expect(handled).toBe(true);
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await settle();
   expect(mockBack).toHaveBeenCalledTimes(1);
 });

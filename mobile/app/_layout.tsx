@@ -15,6 +15,7 @@ import { SessionProvider, useSession } from '@/session/SessionProvider';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { DialogProvider } from '@/ui/Dialog';
 import { OfflineBanner } from '@/ui/OfflineBanner';
 import { useStackScreenOptions } from '@/ui/stackOptions';
 
@@ -112,10 +113,12 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="auto" />
         <OfflineBanner />
-        {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
-        <View style={styles.fill}>
-          <Gate />
-        </View>
+        <DialogProvider>
+          {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
+          <View style={styles.fill}>
+            <Gate />
+          </View>
+        </DialogProvider>
       </SessionProvider>
     </QueryClientProvider>
   );
