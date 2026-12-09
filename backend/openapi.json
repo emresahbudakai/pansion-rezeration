@@ -628,7 +628,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/RoleRequest"
+                "$ref" : "#/components/schemas/CreateInviteRequest"
               }
             }
           },
@@ -2266,12 +2266,17 @@
         },
         "required" : [ "beds", "groupId", "id", "name", "sortOrder" ]
       },
-      "RoleRequest" : {
+      "CreateInviteRequest" : {
         "type" : "object",
         "properties" : {
           "role" : {
             "type" : "string",
             "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
           }
         },
         "required" : [ "role" ]
@@ -2285,6 +2290,9 @@
           "role" : {
             "type" : "string",
             "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
           },
           "expiresAt" : {
             "type" : "string",
@@ -2729,6 +2737,16 @@
             "minimum" : 0
           }
         }
+      },
+      "RoleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "EDITOR", "VIEWER" ]
+          }
+        },
+        "required" : [ "role" ]
       },
       "MemberView" : {
         "type" : "object",

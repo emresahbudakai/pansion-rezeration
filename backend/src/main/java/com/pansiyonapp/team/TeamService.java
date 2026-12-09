@@ -56,7 +56,7 @@ public class TeamService {
     }
 
     @Transactional
-    public InviteDto createInvite(UUID pensionId, Role role) {
+    public InviteDto createInvite(UUID pensionId, Role role, String name) {
         access.require(pensionId, Role.OWNER);
         requireAssignable(role);
         String code = null;
@@ -70,8 +70,9 @@ public class TeamService {
             throw new IllegalStateException("Could not generate a unique invite code");
         }
         Instant now = clock.instant();
-        InviteCode invite = codes.save(new InviteCode(pensionId, code, role, now.plus(INVITE_LIFETIME), now));
-        return new InviteDto(invite.getCode(), invite.getRole(), invite.getExpiresAt());
+        InviteCode invite = codes.save(new InviteCode(pensionId, code, role, cleanName(name),
+                now.plus(INVITE_LIFETIME), now));
+        return toDto(invite);
     }
 
     @Transactional(readOnly = true)
@@ -79,7 +80,7 @@ public class TeamService {
         access.require(pensionId, Role.OWNER);
         return codes.findByPensionIdAndUsedAtIsNullAndExpiresAtAfterOrderByExpiresAtAsc(pensionId, clock.instant())
                 .stream()
-                .map(i -> new InviteDto(i.getCode(), i.getRole(), i.getExpiresAt()))
+                .map(TeamService::toDto)
                 .toList();
     }
 
@@ -172,6 +173,16 @@ public class TeamService {
         }
         memberships.delete(m);
         audit.record(pensionId, m.getUserId(), "membership", m.getId(), "LEAVE", null);
+    }
+
+    private static InviteDto toDto(InviteCode i) {
+        return new InviteDto(i.getCode(), i.getRole(), i.getName(), i.getExpiresAt());
+    }
+
+    /** Trimmed; blank means no name. */
+    private static String cleanName(String name) {
+        String trimmed = name == null ? "" : name.strip();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private static void requireAssignable(Role role) {
