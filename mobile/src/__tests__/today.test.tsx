@@ -323,14 +323,29 @@ test('pull to refresh refetches today', async () => {
 
 test('shows loading, then the initial load error with a working retry', async () => {
   let fail = true;
+  // The first request stays pending until the test rejects it, so the loading state is observable without timing luck.
+  let rejectFirst: (e: Error) => void = () => {};
+  const first = new Promise<never>((_, reject) => {
+    rejectFirst = reject;
+  });
+  let firstUsed = false;
   mockGet.mockImplementation(async (path: string) => {
-    if (fail) throw new Error('boom');
+    if (fail) {
+      if (!firstUsed) {
+        firstUsed = true;
+        return first;
+      }
+      throw new Error('boom');
+    }
     if (path === '/api/pensions/{pid}/availability') return ok({ rooms: [] });
     return ok(JSON.parse(JSON.stringify(data)));
   });
   data.arrivals = [item('S1', '101', 'Ali Veli')];
   await render(wrap(<Today />));
   expect(screen.getByText('Yükleniyor…')).toBeOnTheScreen();
+  await act(async () => {
+    rejectFirst(new Error('boom'));
+  });
   expect(await screen.findByRole('alert')).toBeOnTheScreen();
   expect(screen.queryByText('Oda 101 · Ali Veli')).toBeNull();
   fail = false;
