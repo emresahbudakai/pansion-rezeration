@@ -6,7 +6,6 @@ import path from 'path';
 // their entries; the list may only shrink.
 const PENDING: string[] = [
   'app/(app)/(tabs)/(guests)/guests.tsx',
-  'app/(app)/(tabs)/(occupancy)/occupancy.tsx',
   'app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid].tsx',
   'app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index.tsx',
   'app/(app)/(tabs)/settings/index.tsx',
@@ -27,8 +26,6 @@ const PENDING: string[] = [
   'src/setup/GroupChips.tsx',
   'src/setup/RoomTiles.tsx',
   'src/stays/CheckInSheet.tsx',
-  'src/stays/OccupancyGrid.tsx',
-  'src/stays/OccupancySearch.tsx',
   'src/stays/RoomCard.tsx',
 ];
 

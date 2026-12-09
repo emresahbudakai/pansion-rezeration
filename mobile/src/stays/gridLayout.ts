@@ -25,7 +25,8 @@ export function gridSizes(width: number, fontScale: number): GridSizes {
   const roomColWidth = Math.round(80 * Math.min(scale, 1.5));
   return {
     rowHeight: 48 * scale,
-    headerHeight: 40 * scale,
+    // Two lines: weekday (or BUGÜN) over the day number.
+    headerHeight: 44 * scale,
     groupHeaderHeight: 32 * scale,
     roomColWidth,
     dayWidth: Math.max(0, width - roomColWidth) / VISIBLE_DAYS,

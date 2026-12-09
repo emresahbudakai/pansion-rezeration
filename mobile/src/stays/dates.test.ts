@@ -4,7 +4,10 @@ import {
   daysFrom,
   defaultOptionExpiry,
   formatDay,
+  formatDayNumber,
+  formatMonths,
   formatRange,
+  formatWeekday,
   nightsBetween,
   optionEndsAfterArrival,
   timeIn,
@@ -88,6 +91,17 @@ test('formatDay gives day, short month, short weekday', () => {
   // 2026-12-04 is a Friday, 2026-12-05 a Saturday (the brief's '5 Ara Cum' example is only a format sample)
   expect(formatDay('2026-12-04')).toBe('4 Ara Cum');
   expect(formatDay('2026-12-05')).toBe('5 Ara Cmt');
+});
+
+test('grid header parts: short weekday and day number', () => {
+  expect(formatWeekday('2026-12-09')).toBe('Çar');
+  expect(formatDayNumber('2026-12-09')).toBe('9');
+});
+
+test('formatMonths names the month(s) of a window', () => {
+  expect(formatMonths('2026-12-01', '2026-12-30')).toBe('Aralık 2026');
+  expect(formatMonths('2026-11-20', '2026-12-19')).toBe('Kasım – Aralık 2026');
+  expect(formatMonths('2026-12-20', '2027-01-18')).toBe('Aralık 2026 – Ocak 2027');
 });
 
 test('formatRange same month and across months', () => {

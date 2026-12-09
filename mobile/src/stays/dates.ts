@@ -76,6 +76,29 @@ export function formatDay(day: string): string {
   return dayFormat.format(utcNoon(day));
 }
 
+const weekdayShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'short' });
+const monthLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', month: 'long' });
+const monthYear = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+
+/** '2026-12-09' -> 'Çar' (grid header, top line) */
+export function formatWeekday(day: string): string {
+  return weekdayShort.format(utcNoon(day));
+}
+
+/** '2026-12-09' -> '9' (grid header, bottom line) */
+export function formatDayNumber(day: string): string {
+  return dayOnly.format(utcNoon(day));
+}
+
+/** The month(s) a window covers: 'Aralık 2026', 'Kasım – Aralık 2026', 'Aralık 2026 – Ocak 2027'. */
+export function formatMonths(from: string, to: string): string {
+  const [y1, m1] = parseDay(from);
+  const [y2, m2] = parseDay(to);
+  if (y1 === y2 && m1 === m2) return monthYear.format(utcNoon(from));
+  if (y1 === y2) return `${monthLong.format(utcNoon(from))} – ${monthYear.format(utcNoon(to))}`;
+  return `${monthYear.format(utcNoon(from))} – ${monthYear.format(utcNoon(to))}`;
+}
+
 /** '6 Ara' */
 export function formatDayMonth(day: string, style: 'short' | 'long' = 'short'): string {
   return (style === 'long' ? dayMonthLong : dayMonthShort).format(utcNoon(day));

@@ -4,14 +4,14 @@ import { elevation, hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Option = { key: string; label: string };
-type Props = { options: Option[]; value: string; onChange: (key: string) => void };
+type Props = { options: Option[]; value: string; onChange: (key: string) => void; accessibilityLabel?: string };
 
-export function Segmented({ options, value, onChange }: Props) {
+export function Segmented({ options, value, onChange, accessibilityLabel }: Props) {
   const { colors, scheme } = useTheme();
   // Light lifts the selected pill with a shadow; dark (no visible shadow) with a border.
   const lift = scheme === 'dark' ? { borderWidth: 1, borderColor: colors.border } : elevation(colors);
   return (
-    <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
+    <View accessibilityRole="tablist" accessibilityLabel={accessibilityLabel} style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
       {options.map((o) => {
         const selected = o.key === value;
         return (

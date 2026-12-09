@@ -13,11 +13,14 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { initials } from '@/ui/initials';
+import { FILL } from '@/ui/StatusBadge';
 
-import { shortName } from './conflicts';
-import { daysFrom, formatDay, formatRange } from './dates';
+import { daysFrom, formatDay, formatDayNumber, formatRange, formatWeekday } from './dates';
 import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridSizes } from './gridLayout';
+import { GridLegend } from './GridLegend';
 import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { kindStyle, stayKind } from './visual';
 import { roomLabel } from './roomLabel';
@@ -67,7 +70,8 @@ export function OccupancyGrid({
   // The grid's own width (inside the screen padding); the window width until the first layout.
   const [width, setWidth] = useState<number | null>(null);
   const fontScale = PixelRatio.getFontScale();
-  const sizes = useMemo(() => gridSizes(width ?? window.width, fontScale), [width, window.width, fontScale]);
+  const gridWidth = width ?? window.width;
+  const sizes = useMemo(() => gridSizes(gridWidth, fontScale), [gridWidth, fontScale]);
   const columns = useMemo(() => daysFrom(from, days), [from, days]);
   const bars = useMemo(() => layoutBars(stays, from, days), [stays, from, days]);
   const rows = useMemo(() => gridRows(groups), [groups]);
@@ -86,7 +90,7 @@ export function OccupancyGrid({
     headerRef.current?.scrollTo({ x: e.nativeEvent.contentOffset.x, animated: false });
 
   const bodyWidth = sizes.dayWidth * days;
-  const band = colors.border;
+  const band = colors.surfaceAlt;
   const rowBorder = { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth };
 
   return (
@@ -95,34 +99,46 @@ export function OccupancyGrid({
         <View testID="grid-corner" style={{ width: sizes.roomColWidth, height: sizes.headerHeight }} />
         <ScrollView ref={headerRef} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}>
           <View style={[styles.row, { width: bodyWidth }]}>
-            {columns.map((day) => (
-              <View
-                key={day}
-                accessible
-                accessibilityLabel={day === today ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
-                style={[
-                  styles.headCell,
-                  { width: sizes.dayWidth, height: sizes.headerHeight },
-                  day === today && { backgroundColor: colors.border },
-                ]}>
-                <Text numberOfLines={2} style={[styles.headText, { color: colors.textMuted }]}>
-                  {formatDay(day)}
-                </Text>
-              </View>
-            ))}
+            {columns.map((day) => {
+              const isToday = day === today;
+              return (
+                <View
+                  key={day}
+                  accessible
+                  accessibilityLabel={isToday ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
+                  style={[
+                    styles.headCell,
+                    { width: sizes.dayWidth, height: sizes.headerHeight },
+                    isToday && { backgroundColor: colors.primary },
+                  ]}>
+                  <Text numberOfLines={1} style={[type.small, { color: isToday ? colors.onPrimary : colors.textMuted }]}>
+                    {isToday ? t('occupancy.today').toLocaleUpperCase('tr-TR') : formatWeekday(day)}
+                  </Text>
+                  <Text numberOfLines={1} style={[type.bodyStrong, { color: isToday ? colors.onPrimary : colors.text }]}>
+                    {formatDayNumber(day)}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         </ScrollView>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.row}>
-          <View testID="grid-col" style={{ width: sizes.roomColWidth }}>
+          {/* Above the day body, so a kat title may run across the whole row. */}
+          <View testID="grid-col" style={{ width: sizes.roomColWidth, zIndex: 1 }}>
             {rows.map((row) =>
               row.kind === 'group' ? (
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
                   style={[styles.groupBand, { height: rowHeight(row, sizes), backgroundColor: band }]}>
-                  <Text accessibilityRole="header" numberOfLines={1} style={[styles.groupTitle, { color: colors.text }]}>
+                  {/* The title spans the column and the days (it overflows the narrow column), so the full kat name
+                      shows and stays put while the days scroll sideways under it. */}
+                  <Text
+                    accessibilityRole="header"
+                    numberOfLines={1}
+                    style={[type.label, { width: gridWidth - space.sm * 2, color: colors.text }]}>
                     {row.group.name}
                   </Text>
                 </View>
@@ -131,7 +147,7 @@ export function OccupancyGrid({
                   key={row.key}
                   testID={`grid-col-${row.key}`}
                   style={[styles.nameCell, rowBorder, { height: rowHeight(row, sizes) }]}>
-                  <Text numberOfLines={1} style={[styles.roomName, { color: colors.text }]}>
+                  <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>
                     {roomLabel(row.room.name)}
                   </Text>
                 </View>
@@ -169,6 +185,7 @@ export function OccupancyGrid({
             </View>
           </ScrollView>
         </View>
+        <GridLegend />
       </ScrollView>
     </View>
   );
@@ -226,7 +243,7 @@ function RoomRow({
             style={[
               styles.cell,
               { width: sizes.dayWidth, borderLeftColor: colors.border },
-              day === today && { backgroundColor: colors.border },
+              day === today && { backgroundColor: colors.primarySoft },
             ]}
           />
         );
@@ -269,13 +286,22 @@ function StayBar({
   const { stay } = bar;
   const kind = stayKind(stay, today, now);
   const style = kindStyle(kind, colors);
+  const { fill, onFill } = colors.status[FILL[kind]];
+  // Checked-out (and cancelled) stays are only an outline: transparent, dashed edge, muted text.
   const faded = kind === 'checkedOut' || kind === 'cancelled';
+  const textColor = faded ? colors.textMuted : onFill;
+  const unpaid = colors.status.unpaid;
   const label = t('stays.barLabel', {
     room: roomName,
     guest: stay.guestName,
     range: formatRange(stay.checkIn, stay.checkOut),
     status: t(`stays.kind.${kind}`),
   });
+  // A small gap between back-to-back stays; none where the bar runs on past the window's edge.
+  const insetLeft = bar.continuesBefore ? 0 : BAR_INSET;
+  const insetRight = bar.continuesAfter ? 0 : BAR_INSET;
+  const before = bar.continuesBefore ? 0 : radius.md;
+  const after = bar.continuesAfter ? 0 : radius.md;
   return (
     <Pressable
       accessibilityRole="button"
@@ -285,30 +311,34 @@ function StayBar({
       style={[
         styles.bar,
         {
-          left: bar.startCol * dayWidth,
-          width: bar.span * dayWidth,
-          // Checked-out stays are faded (border and fill only, so the text stays readable) with a dashed edge.
-          borderColor: faded ? `${style.color}99` : style.color,
-          backgroundColor: faded ? `${style.color}1A` : colors.surface,
-          borderStyle: style.dashed ? 'dashed' : 'solid',
-          borderTopLeftRadius: bar.continuesBefore ? 0 : 8,
-          borderBottomLeftRadius: bar.continuesBefore ? 0 : 8,
-          borderTopRightRadius: bar.continuesAfter ? 0 : 8,
-          borderBottomRightRadius: bar.continuesAfter ? 0 : 8,
+          left: bar.startCol * dayWidth + insetLeft,
+          width: bar.span * dayWidth - insetLeft - insetRight,
+          backgroundColor: faded ? 'transparent' : fill,
+          borderTopLeftRadius: before,
+          borderBottomLeftRadius: before,
+          borderTopRightRadius: after,
+          borderBottomRightRadius: after,
+        },
+        (faded || style.striped) && {
+          borderWidth: BAR_BORDER,
+          borderColor: style.color,
+          borderStyle: faded ? 'dashed' : 'solid',
         },
       ]}>
-      {style.striped ? <Stripes color={style.color} /> : null}
-      <Text
-        importantForAccessibility="no"
-        numberOfLines={1}
-        ellipsizeMode="tail"
-        style={[styles.barText, { color: faded ? colors.textMuted : style.color }]}>
-        {style.icon ? `${style.icon} ` : ''}
-        {shortName(stay.guestName)}
-        {!stay.paymentReceived && colors.status.unpaid.icon ? (
-          <Text style={{ color: colors.status.unpaid.color }}>{` ${colors.status.unpaid.icon}`}</Text>
-        ) : null}
+      {style.striped ? <Stripes color={onFill} /> : null}
+      {style.icon ? (
+        <Text importantForAccessibility="no" style={[type.small, { color: textColor }]}>
+          {style.icon}
+        </Text>
+      ) : null}
+      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barText, { color: textColor }]}>
+        {initials(stay.guestName)}
       </Text>
+      {!stay.paymentReceived && unpaid.icon ? (
+        <View testID="unpaid-tag" importantForAccessibility="no" style={[styles.tag, { backgroundColor: unpaid.fill }]}>
+          <Text style={[type.small, { color: unpaid.onFill }]}>{unpaid.icon}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -320,13 +350,16 @@ function occupiedColumns(bars: Bar[]): Set<number> {
 }
 
 const STRIPE_COUNT = 60;
+const STRIPE_STEP = 8;
+const BAR_INSET = 2;
+const BAR_BORDER = 1.5;
 
 /** Thin vertical stripes behind the text (spec 5.3 "çizgili desen"); clipped by the bar's overflow. */
 function Stripes({ color }: { color: string }) {
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.stripes}>
       {Array.from({ length: STRIPE_COUNT }, (_, i) => (
-        <View key={i} style={[styles.stripe, { backgroundColor: color }]} />
+        <View key={i} style={[styles.stripe, { left: i * STRIPE_STEP, backgroundColor: color }]} />
       ))}
     </View>
   );
@@ -335,25 +368,31 @@ function Stripes({ color }: { color: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   stale: { opacity: 0.5 },
-  stripes: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
-  stripe: { width: 2, marginRight: 6, opacity: 0.2 },
-  content: { paddingBottom: 24 },
+  stripes: StyleSheet.absoluteFill,
+  stripe: { position: 'absolute', top: 0, bottom: 0, width: 2, opacity: 0.2 },
+  // Room for the last rows and the legend above the floating "+".
+  content: { paddingBottom: space.xxl * 3 },
   row: { flexDirection: 'row' },
-  nameCell: { paddingHorizontal: 4, justifyContent: 'center' },
-  roomName: { fontSize: 14, fontWeight: '600' },
-  headCell: { paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
-  headText: { fontSize: 11, textAlign: 'center' },
+  nameCell: { paddingHorizontal: space.xs, justifyContent: 'center' },
+  headCell: {
+    paddingVertical: space.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopLeftRadius: radius.sm,
+    borderTopRightRadius: radius.sm,
+  },
   cell: { borderLeftWidth: StyleSheet.hairlineWidth },
-  groupBand: { paddingHorizontal: 4, justifyContent: 'center' },
-  groupTitle: { fontSize: 15, fontWeight: '700' },
+  groupBand: { paddingHorizontal: space.sm, justifyContent: 'center' },
   bar: {
     position: 'absolute',
-    top: 3,
-    bottom: 3,
-    borderWidth: 1.5,
-    paddingHorizontal: 4,
-    justifyContent: 'center',
+    top: 4,
+    bottom: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.xs,
     overflow: 'hidden',
   },
-  barText: { fontSize: 12, fontWeight: '600' },
+  barText: { flexShrink: 1 },
+  tag: { marginLeft: 'auto', paddingHorizontal: space.xs, borderRadius: radius.sm / 2 },
 });

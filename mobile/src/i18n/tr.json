@@ -241,8 +241,6 @@
     "pickCheckOut": "Tarih seç",
     "guests": "Kişi sayısı",
     "guestsValue": "{{count}} kişi",
-    "guestsLess": "Kişi azalt",
-    "guestsMore": "Kişi artır",
     "selectRooms": "Seç",
     "noRoomsFree": "Bu tarihlerde uygun oda yok",
     "noRoomThatBig": "Pansiyonda {{count}} kişilik oda yok (en büyük oda {{max}} kişilik).",
@@ -354,7 +352,9 @@
     "views": "Görünüm",
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
-    "today": "Bugün"
+    "today": "Bugün",
+    "legend": "Durumlar",
+    "legendUnpaid": "Ödenmedi"
   },
   "today": {
     "arrivals": "Bugün gelecekler",
