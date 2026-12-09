@@ -366,11 +366,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const setOwnDates = (roomId: string, ownDates: RoomLine['ownDates']) =>
     setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, ownDates } : l)));
   const removeLine = (roomId: string) => setLines((ls) => ls.filter((l) => l.roomId !== roomId));
-  const addLine = (room: Room) => {
-    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }]));
-    setOpenRoom(room.id);
-    setAdding(false);
-  };
   // One card is open at a time; when the open one is removed, the first card opens.
   const openId = lines.some((l) => l.roomId === openRoom) ? openRoom : lines[0]?.roomId;
 
@@ -401,6 +396,19 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   } else if (apiError?.problem && apiError.code === 'OPTION_HELD') {
     notice = [...optionHeldLines(apiError.problem, t, tz), t('stays.overrideWarning')];
   }
+  // A room that shows as occupied (a refusal notice on its card, or the busy hint of the common dates)
+  // is dropped when another room is added: the owner is replacing it.
+  const addLine = (room: Room) => {
+    const conflicted = new Set(cardNotice.keys());
+    for (const l of lines) if (l.ownDates === null && freeIds && !freeIds.has(l.roomId)) conflicted.add(l.roomId);
+    setLines((ls) =>
+      ls.some((l) => l.roomId === room.id)
+        ? ls
+        : [...ls.filter((l) => !conflicted.has(l.roomId)), { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }],
+    );
+    setOpenRoom(room.id);
+    setAdding(false);
+  };
   // The exact body that was refused, sent again with the option override.
   const overrideBody = apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
 

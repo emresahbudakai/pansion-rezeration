@@ -256,7 +256,6 @@
     "rooms": "Odalar",
     "roomLine": "{{room}} · {{beds}}",
     "roomGuests": "{{room}} kişi sayısı",
-    "removeRoom": "Kaldır",
     "removeRoomLabel": "{{room}} kaldır",
     "addRoom": "Oda ekle",
     "addRoomOption": "{{room}} ({{beds}})",

@@ -270,8 +270,53 @@ test('add room offers only rooms not picked, remove takes it out', async () => {
   expect(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 1 gece' }));
+  // The remove action is the close icon button, not a text button.
+  expect(screen.queryByText('Kaldır')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
   expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
+});
+
+test('adding a room drops the room with a refusal notice and keeps the others', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, checkOut: addDays(checkIn, 2), rooms: 'r-1,r-2' };
+  bookingResults = [
+    () =>
+      conflict({
+        code: 'STAY_CONFLICT',
+        conflicts: [{ roomId: 'r-2', roomName: '102', stayId: 'X1', guestName: 'Fatma Yılmaz', checkIn, checkOut: addDays(checkIn, 1), status: 'CONFIRMED' }],
+        freeRooms: [],
+      }),
+  ];
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  const line = `Oda 102, ${formatDayLocative(checkIn)} Fatma Y. için dolu.`;
+  expect(await within(screen.getByTestId('room-card-r-2')).findByText(line)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' }));
+
+  expect(screen.queryByTestId('room-card-r-2')).toBeNull();
+  expect(screen.queryByText(line)).toBeNull();
+  expect(screen.getByTestId('room-card-r-1')).toBeOnTheScreen();
+  expect(screen.getByTestId('room-card-r-3')).toBeOnTheScreen();
+});
+
+test('adding a room drops a room the availability hint shows as busy', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, rooms: 'r-1,r-2' };
+  freeRooms = allFree.filter((r) => r.roomId !== 'r-1');
+  await render(wrap(<NewStay />));
+  expect(await screen.findByText(/dolu görünen oda: Oda 101/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' }));
+
+  expect(screen.queryByTestId('room-card-r-1')).toBeNull();
+  expect(screen.queryByText(/dolu görünen oda/)).toBeNull();
+  expect(screen.getByTestId('room-card-r-2')).toBeOnTheScreen();
+  expect(screen.getByTestId('room-card-r-3')).toBeOnTheScreen();
 });
 
 test('over beds shows warning but still saves', async () => {
