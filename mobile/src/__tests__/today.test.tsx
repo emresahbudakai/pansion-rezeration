@@ -470,5 +470,5 @@ test('a card with two buttons puts them in one row, each flex 1; the list leaves
   expect(cell(geldi)).not.toBeNull();
   expect(cell(geldi)?.parent).toBe(cell(odeme)?.parent);
   expect(StyleSheet.flatten(cell(geldi)?.parent?.props.style).flexDirection).toBe('row');
-  expect(StyleSheet.flatten(screen.getByTestId('today-scroll').props.contentContainerStyle).paddingBottom).toBe(FAB_SIZE + space.lg);
+  expect(StyleSheet.flatten(screen.getByTestId('today-scroll').props.contentContainerStyle).paddingBottom).toBe(FAB_SIZE + space.lg * 2);
 });

@@ -146,6 +146,24 @@ test('edit name saves and refreshes', async () => {
   expect(screen.queryByLabelText('Misafir adı')).toBeNull();
 });
 
+test('Vazgeç with edits asks first; without edits it closes the form right away', async () => {
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(screen.queryByLabelText('Misafir adı')).toBeNull();
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali Can');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  expect(screen.getByLabelText('Misafir adı').props.value).toBe('Ali Can');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await waitFor(() => expect(screen.queryByLabelText('Misafir adı')).toBeNull());
+  expect(mockPatch).not.toHaveBeenCalled();
+});
+
 test('phone taken asks to merge and merges the other guest into this one', async () => {
   mockPatch.mockImplementation(async () =>
     refused(409, { code: 'PHONE_TAKEN', otherGuestId: 'OTHER', otherGuestName: 'Ayşe Demir' }),

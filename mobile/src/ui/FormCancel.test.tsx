@@ -18,9 +18,10 @@ jest.mock('expo-router', () => ({
 }));
 
 // A form in miniature: the header arrow plus a bottom "Vazgeç" that share one handler.
-function Form({ dirty }: { dirty: boolean }) {
+const mockLeave = jest.fn();
+function Form({ dirty, onLeave }: { dirty: boolean; onLeave?: () => void }) {
   const { t } = useTranslation();
-  const cancel = useFormCancel(dirty);
+  const cancel = useFormCancel(dirty, onLeave);
   return (
     <>
       <FormCancel onCancel={cancel} />
@@ -91,4 +92,18 @@ test('Android back with unsaved changes asks the same; an untouched form leaves 
   await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
   await settle();
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+test('with onLeave a dirty form asks and then calls onLeave instead of going back', async () => {
+  await render(
+    <DialogProvider>
+      <Form dirty onLeave={mockLeave} />
+    </DialogProvider>,
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(mockLeave).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await settle();
+  expect(mockLeave).toHaveBeenCalledTimes(1);
+  expect(mockBack).not.toHaveBeenCalled();
 });

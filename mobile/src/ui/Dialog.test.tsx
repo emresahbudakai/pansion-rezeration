@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Pressable, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
+import '@/i18n';
+
 import { dark, light } from '@/theme/colors';
 
 import { DialogProvider, useChoice, useConfirm } from './Dialog';
 
 let result: unknown;
-function Probe({ destructive = false, info = false }) {
-  const cancelLabel = info ? undefined : 'Vazgeç';
+function Probe({ destructive = false, info = false, keepEditing = false }) {
+  const cancelLabel = info ? undefined : keepEditing ? 'Düzenlemeye devam et' : 'Vazgeç';
   const confirm = useConfirm();
   const choose = useChoice();
   return (
@@ -57,6 +59,16 @@ test('cancel button resolves false', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
   await act(async () => {});
   expect(result).toBe(false);
+});
+
+test('the plain "Vazgeç" is the quiet text button; any other cancel label stays outlined', async () => {
+  const { rerender } = await render(<DialogProvider><Probe /></DialogProvider>);
+  await open();
+  expect(flat(screen.getByRole('button', { name: 'Vazgeç' })).borderColor).toBeUndefined();
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  await rerender(<DialogProvider><Probe keepEditing /></DialogProvider>);
+  await open();
+  expect(flat(screen.getByRole('button', { name: 'Düzenlemeye devam et' })).borderColor).toBe(light.primary);
 });
 
 test('backdrop tap and Android back resolve false', async () => {

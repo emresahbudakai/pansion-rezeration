@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, StyleSheet } from 'react-native';
+import { BackHandler, Keyboard, Pressable, StyleSheet } from 'react-native';
 
 import { hit } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -12,27 +12,29 @@ import { Icon } from './Icon';
 /**
  * Leaving a form (forms open as full-screen modals, see the (app) layout): closes it right away, or with unsaved
  * changes asks first. Android's back button does the same. The header arrow and the "Vazgeç" button at the
- * bottom of the form both call the returned function.
+ * bottom of the form both call the returned function. A form that is part of a screen (not its own route) passes
+ * `onLeave` to close itself instead of navigating back.
  */
-export function useFormCancel(dirty: boolean): () => void {
+export function useFormCancel(dirty: boolean, onLeave?: () => void): () => void {
   const { t } = useTranslation();
   const router = useRouter();
   const confirm = useConfirm();
-
   const cancel = useCallback(() => {
+    const leave = onLeave ?? (() => router.back());
     if (!dirty) {
-      router.back();
+      leave();
       return;
     }
+    Keyboard.dismiss();
     void confirm({
       title: t('form.discardTitle'),
       confirmLabel: t('form.discard'),
       cancelLabel: t('form.keepEditing'),
       destructive: true,
-    }).then((leave) => {
-      if (leave) router.back();
+    }).then((yes) => {
+      if (yes) leave();
     });
-  }, [dirty, router, t, confirm]);
+  }, [dirty, onLeave, router, t, confirm]);
 
   useFocusEffect(
     useCallback(() => {

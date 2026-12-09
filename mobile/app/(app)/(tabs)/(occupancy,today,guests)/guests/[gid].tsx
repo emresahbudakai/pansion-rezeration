@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
 import { Button } from '@/ui/Button';
+import { useFormCancel } from '@/ui/FormCancel';
 import { useConfirm } from '@/ui/Dialog';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
@@ -258,6 +259,8 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   // Same rule as the stay edit form: a phone can be changed but not removed.
   if ((phone.trim() === '' && guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const busy = save.isPending || merge.isPending;
+  // Vazgeç and Android back ask before dropping edits, like every other form; leaving means closing the edit mode.
+  const cancel = useFormCancel(buildGuestPatch(guest, { name, phone, note }) !== null, onDone);
   const submit = () => {
     const body = buildGuestPatch(guest, { name, phone, note });
     if (!body) {
@@ -291,7 +294,7 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
       <ActionBar
         message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
         <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
-        <Button title={t('common.cancel')} variant="quiet" fullWidth disabled={busy} onPress={onDone} />
+        <Button title={t('common.cancel')} variant="quiet" fullWidth disabled={busy} onPress={cancel} />
       </ActionBar>
       {children}
     </Screen>

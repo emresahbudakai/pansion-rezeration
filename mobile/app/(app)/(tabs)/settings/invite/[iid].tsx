@@ -47,9 +47,10 @@ export default function Invite() {
           params: { path: { pid: pensionId, code: iid } },
         }),
       ),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: invitesQueryKey(pensionId) });
+    onSuccess: () => {
+      // Leave first: awaiting the refetch would flash "davet bulunamadı" on this screen.
       router.back();
+      void queryClient.invalidateQueries({ queryKey: invitesQueryKey(pensionId) });
     },
   });
 

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radius, space, type } from '@/theme/tokens';
@@ -6,7 +7,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { Button } from './Button';
 
-type Action = { label: string; variant: 'primary' | 'secondary' | 'danger'; value: unknown };
+type Action = { label: string; variant: 'primary' | 'secondary' | 'quiet' | 'danger'; value: unknown };
 type Pending = { title: string; message?: string; actions: Action[]; resolve: (value: unknown) => void };
 type Ask = (title: string, message: string | undefined, actions: Action[]) => Promise<unknown>;
 
@@ -21,6 +22,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   const ask = useCallback<Ask>(
     (title, message, actions) =>
       new Promise((resolve) => {
+        current.current?.resolve(null); // a dialog still open is dismissed, not leaked
         current.current = { title, message, actions, resolve };
         setPending(current.current);
       }),
@@ -48,7 +50,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
               {pending.message ? <Text style={[type.body, { color: colors.textMuted }]}>{pending.message}</Text> : null}
               <View style={styles.actions}>
                 {pending.actions.map((a) => (
-                  <Button key={a.label} title={a.label} variant={a.variant} fullWidth onPress={() => close(a.value)} />
+                  <Button key={`${a.label}-${String(a.value)}`} title={a.label} variant={a.variant} fullWidth onPress={() => close(a.value)} />
                 ))}
               </View>
             </View>
@@ -57,6 +59,11 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       </Modal>
     </DialogContext.Provider>
   );
+}
+
+/** The plain "Vazgeç" is quiet grey text everywhere; any other cancel label ("Düzenlemeye devam et") stays outlined. */
+function cancelVariant(label: string, cancel: string): 'quiet' | 'secondary' {
+  return label === cancel ? 'quiet' : 'secondary';
 }
 
 function useAsk(): Ask {
@@ -70,13 +77,14 @@ type ConfirmOptions = { title: string; message?: string; confirmLabel: string; c
 /** Opens the confirm dialog; resolves true on confirm, false on cancel / backdrop / back. Without cancelLabel it is an info dialog. */
 export function useConfirm(): (opts: ConfirmOptions) => Promise<boolean> {
   const ask = useAsk();
+  const { t } = useTranslation();
   return useCallback(
     async ({ title, message, confirmLabel, cancelLabel, destructive = false }) => {
       const actions: Action[] = [{ label: confirmLabel, variant: destructive ? 'danger' : 'primary', value: true }];
-      if (cancelLabel) actions.push({ label: cancelLabel, variant: 'secondary', value: false });
+      if (cancelLabel) actions.push({ label: cancelLabel, variant: cancelVariant(cancelLabel, t('common.cancel')), value: false });
       return (await ask(title, message, actions)) === true;
     },
-    [ask],
+    [ask, t],
   );
 }
 
@@ -85,15 +93,16 @@ type Choice<T extends string> = { label: string; value: T; destructive?: boolean
 /** Like useConfirm with several confirming buttons: resolves the chosen value, or null on cancel / backdrop / back. */
 export function useChoice(): <T extends string>(opts: { title: string; message?: string; choices: Choice<T>[]; cancelLabel: string }) => Promise<T | null> {
   const ask = useAsk();
+  const { t } = useTranslation();
   return useCallback(
     async ({ title, message, choices, cancelLabel }) => {
       const actions: Action[] = [
         ...choices.map((c): Action => ({ label: c.label, variant: c.destructive ? 'danger' : 'primary', value: c.value })),
-        { label: cancelLabel, variant: 'secondary', value: null },
+        { label: cancelLabel, variant: cancelVariant(cancelLabel, t('common.cancel')), value: null },
       ];
       return (await ask(title, message, actions)) as never;
     },
-    [ask],
+    [ask, t],
   );
 }
 

@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   top: { padding: space.lg, gap: space.md },
   summary: { flexDirection: 'row', gap: space.sm },
   box: { flex: 1, alignItems: 'center' },
-  content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg },
+  content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { gap: space.md },
