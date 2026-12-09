@@ -449,6 +449,34 @@ test('a checked-in stay puts Ödeme alındı first in the bar', async () => {
   expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'İptal et']);
 });
 
+test('an option stay puts Kesinleştir in the bar, not Ödeme alındı', async () => {
+  stay.status = 'OPTION';
+  stay.optionExpiresAt = '2030-01-01T15:00:00Z';
+  stay.checkIn = addDays(today, 3);
+  stay.checkOut = addDays(today, 4);
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Kesinleştir', 'İptal et']);
+});
+
+test('a paid checked-in stay has no primary: the payment reversal stays outlined above the bar', async () => {
+  stay.status = 'CHECKED_IN';
+  stay.paymentReceived = true;
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
+  expect(screen.getByRole('button', { name: 'Ödeme alınmadı olarak işaretle' })).toBeOnTheScreen();
+});
+
+test('a paid confirmed stay on a later day has no primary either', async () => {
+  stay.paymentReceived = true;
+  stay.checkIn = addDays(today, 2);
+  stay.checkOut = addDays(today, 4);
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
+});
+
 test('a cancelled stay has no action bar, only sharing', async () => {
   stay.status = 'CANCELLED';
   stay.cancelReason = 'CANCELLED';

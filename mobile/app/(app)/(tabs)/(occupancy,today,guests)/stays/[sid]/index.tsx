@@ -340,8 +340,12 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         return null;
     }
   };
-  // The first action is the one filled button at the bottom; the others are outlined, in order, above it.
-  const [primary, ...secondary] = actions.filter((a) => a !== 'share' && a !== 'cancel');
+  // One filled button at the bottom, only for a step forward: Geldi, then Kesinleştir, then an unpaid stay's
+  // "Ödeme alındı". Everything else (the payment reversal too) is outlined, in order, above it.
+  const rest = actions.filter((a) => a !== 'share' && a !== 'cancel');
+  const forward = (a: Action) => (a === 'payment' ? !stay.paymentReceived : a === 'checkIn' || a === 'confirmOption');
+  const primary = (['checkIn', 'confirmOption', 'payment'] as const).find((a) => rest.includes(a) && forward(a));
+  const secondary = rest.filter((a) => a !== primary);
   const canCancel = actions.includes('cancel');
   const hasBar = primary !== undefined || canCancel;
 
