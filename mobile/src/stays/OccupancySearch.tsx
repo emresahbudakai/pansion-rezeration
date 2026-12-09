@@ -44,7 +44,7 @@ export function OccupancySearch() {
     return pension.error ? (
       <>
         <ErrorText message={errorMessage(pension.error, t)} />
-        <Button title={t('common.retry')} variant="secondary" onPress={() => void pension.refetch()} />
+        <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void pension.refetch()} />
       </>
     ) : (
       <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>

@@ -39,7 +39,7 @@ export default function UpdateRequired() {
       <Text style={[type.body, { color: colors.text }]}>{t('update.message')}</Text>
       <Text style={[type.bodyStrong, { color: colors.text }]}>{t('update.install')}</Text>
       {error ? <ErrorText message={error} /> : null}
-      <Button title={t('common.retry')} fullWidth onPress={() => void retry()} loading={busy} />
+      <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void retry()} loading={busy} />
     </Screen>
   );
 }

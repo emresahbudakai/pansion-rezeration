@@ -80,6 +80,7 @@ export default function StayDetailScreen() {
             <Button
               title={t('common.retry')}
               variant="secondary"
+              fullWidth
               onPress={() => {
                 void pension.refetch();
                 void stay.refetch();

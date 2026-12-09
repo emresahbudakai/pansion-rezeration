@@ -81,6 +81,7 @@ export default function GuestScreen() {
             <Button
               title={t('common.retry')}
               variant="secondary"
+              fullWidth
               onPress={() => {
                 void pension.refetch();
                 void detail.refetch();

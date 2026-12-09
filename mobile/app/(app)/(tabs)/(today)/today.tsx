@@ -165,7 +165,7 @@ export default function Today() {
     body = today.error ? (
       <>
         <ErrorText message={errorMessage(today.error, t)} />
-        <Button title={t('common.retry')} variant="secondary" onPress={() => void today.refetch()} />
+        <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void today.refetch()} />
       </>
     ) : (
       <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>

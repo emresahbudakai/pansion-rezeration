@@ -39,7 +39,7 @@ function Loading() {
       {startError != null ? (
         <>
           <Text style={[type.body, { color: colors.text }]}>{errorMessage(startError, t)}</Text>
-          <Button title={t('common.retry')} fullWidth onPress={retryStart} />
+          <Button title={t('common.retry')} variant="secondary" fullWidth onPress={retryStart} />
         </>
       ) : (
         <>

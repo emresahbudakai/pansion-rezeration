@@ -142,6 +142,7 @@ function WeekTable({
         <Button
           title={t('common.retry')}
           variant="secondary"
+          fullWidth
           onPress={() => {
             void pension.refetch();
             void structure.refetch();
