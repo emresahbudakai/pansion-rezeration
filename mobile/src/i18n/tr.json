@@ -138,6 +138,10 @@
   },
   "settings": {
     "signOut": "Çıkış yap",
+    "sectionAppearance": "Görünüm",
+    "themeSystem": "Sistem",
+    "themeLight": "Açık",
+    "themeDark": "Koyu",
     "sectionManage": "Yönetim",
     "sectionAccount": "Hesap",
     "pension": "Pansiyon",
@@ -409,7 +413,7 @@
     "beds": "{{count}} kişilik"
   },
   "tabs": {
-    "occupancy": "Doluluk",
+    "occupancy": "Takvim",
     "today": "Bugün",
     "guests": "Misafirler",
     "settings": "Ayarlar"
