@@ -7,7 +7,6 @@ import path from 'path';
 const PENDING: string[] = [
   'app/(app)/(tabs)/(guests)/guests.tsx',
   'app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid].tsx',
-  'app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index.tsx',
   'app/(app)/(tabs)/settings/index.tsx',
   'app/(app)/(tabs)/settings/member/[uid].tsx',
   'app/(app)/(tabs)/settings/pension.tsx',

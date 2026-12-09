@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -19,17 +19,24 @@ import { buildStayPatch, editValuesOf, minorToLira } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
 import { callUrl, whatsAppUrl } from '@/stays/phone';
 import { shareText } from '@/stays/share';
-import { bookingScopeFits, stayActions, type CancelReason } from '@/stays/stayActions';
+import { bookingScopeFits, stayActions, type Action, type CancelReason } from '@/stays/stayActions';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { stayKind } from '@/stays/visual';
+import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
+import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { ListRow } from '@/ui/ListRow';
+import { SectionHeader } from '@/ui/SectionHeader';
+import { Sheet } from '@/ui/Sheet';
 import { StatusBadge } from '@/ui/StatusBadge';
-import { DismissKeyboard } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
 import { UndoBar } from '@/ui/UndoBar';
@@ -78,7 +85,7 @@ export default function StayDetailScreen() {
             />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </SafeAreaView>
     );
@@ -205,12 +212,6 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
     Linking.openURL(url).catch(() => undefined);
   };
   const phone = stay.guest.phone ?? '';
-  const askPhone = () =>
-    Alert.alert(phone, undefined, [
-      { text: t('stays.call'), onPress: () => openUrl(callUrl(phone)) },
-      { text: t('stays.whatsApp'), onPress: () => openUrl(whatsAppUrl(phone)) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
 
   const share = () => {
     // Every live room of the booking in one message (spec 5.7).
@@ -251,73 +252,185 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       : t('stays.received')
     : t('stays.notReceived');
 
-  return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={stay.guest.name}
-          accessibilityHint={t('stays.guestHint')}
-          onPress={() => router.push(`/guests/${stay.guest.id}`)}
-          style={styles.guestLink}>
-          <Text style={[styles.name, { color: colors.text }]}>{stay.guest.name}</Text>
-        </Pressable>
-        {phone ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={phone}
-            accessibilityHint={t('stays.phoneHint')}
-            onPress={askPhone}
-            style={styles.phone}>
-            <Text style={[styles.phoneText, { color: colors.primary }]}>{phone}</Text>
-          </Pressable>
-        ) : null}
-        {stay.guest.note ? <Text style={{ color: colors.textMuted }}>{stay.guest.note}</Text> : null}
-
-        <StatusBadge kind={kind} />
-        <Text style={[styles.room, { color: colors.text }]}>{t('stays.roomTitle', { room: roomLabel(stay.roomName) })}</Text>
-        <View style={styles.row}>
-          <Text style={{ color: colors.text }}>{formatRange(stay.checkIn, stay.checkOut)}</Text>
-          <Text style={{ color: colors.text }}>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
-          <Text style={{ color: colors.text }}>{t('stays.guestsValue', { count: stay.guestCount })}</Text>
-        </View>
-        {stay.status === 'OPTION' && stay.optionExpiresAt ? (
-          <Text style={{ color: colors.text }}>{t('stays.optionUntil', { until: at(stay.optionExpiresAt) })}</Text>
-        ) : null}
-        <Text style={{ color: stay.paymentReceived ? colors.text : colors.danger }}>
-          {t('stays.payment', { state: stay.paymentReceived ? t('stays.received') : t('stays.notReceived') })}
-        </Text>
-        {pension.depositTracking && stay.status !== 'CANCELLED' ? (
-          <View style={styles.depositRow}>
-            <Text style={[styles.depositText, { color: colors.text }]}>{t('stays.deposit', { state: deposit })}</Text>
-            {canEdit ? (
-              <Button
-                title={stay.depositReceived ? t('stays.depositChange') : t('stays.depositAdd')}
-                variant="secondary"
-                disabled={busy}
-                onPress={openDeposit}
-              />
+  const releaseOption = () => askCancel('OPTION_RELEASED', t('stays.action.releaseOption'));
+  const markNoShow = () => askCancel('NO_SHOW', t('stays.action.noShow'));
+  const renderAction = (action: Action, variant: 'primary' | 'secondary') => {
+    switch (action) {
+      case 'checkIn':
+        return <Button key={action} title={t('stays.action.checkIn')} variant={variant} fullWidth disabled={busy} onPress={checkIn} />;
+      case 'payment':
+        return (
+          <Button
+            key={action}
+            title={stay.paymentReceived ? t('stays.action.paymentNotReceived') : t('stays.action.paymentReceived')}
+            variant={variant}
+            fullWidth
+            disabled={busy}
+            onPress={() => setPayment(!stay.paymentReceived)}
+          />
+        );
+      case 'confirmOption':
+        return <Button key={action} title={t('stays.action.confirmOption')} variant={variant} fullWidth disabled={busy} onPress={confirmOption} />;
+      case 'extendOption':
+        return (
+          <View key={action} style={styles.panel}>
+            <Button title={t('stays.action.extendOption')} variant={variant} fullWidth disabled={busy} onPress={openOptionExpiry} />
+            {optionOpen ? (
+              <>
+                <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
+                <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={setOptionTime} />
+                <Button title={t('stays.action.saveOptionExpiry')} fullWidth disabled={busy} onPress={saveOptionExpiry} />
+              </>
             ) : null}
           </View>
-        ) : null}
+        );
+      case 'releaseOption':
+        return (
+          <Button
+            key={action}
+            title={t('stays.action.releaseOption')}
+            variant={variant}
+            fullWidth
+            disabled={busy}
+            onPress={releaseOption}
+          />
+        );
+      case 'noShow':
+        return (
+          <Button
+            key={action}
+            title={t('stays.action.noShow')}
+            variant={variant}
+            fullWidth
+            disabled={busy}
+            onPress={markNoShow}
+          />
+        );
+      case 'extend':
+        return (
+          <View key={action} style={styles.panel}>
+            <Button title={t('stays.action.extend')} variant={variant} fullWidth disabled={busy} onPress={() => setExtendOpen((o) => !o)} />
+            {extendOpen ? (
+              <>
+                <Button title={t('stays.action.plusOneNight')} fullWidth disabled={busy} onPress={() => extendTo(addDays(stay.checkOut, 1))} />
+                <DateField
+                  label={t('stays.newCheckOut')}
+                  value={stay.checkOut}
+                  minimumDay={addDays(stay.checkOut, 1)}
+                  disabled={busy}
+                  onChange={extendTo}
+                />
+              </>
+            ) : null}
+          </View>
+        );
+      case 'edit':
+        return (
+          <Button
+            key={action}
+            title={t('stays.action.edit')}
+            variant={variant}
+            fullWidth
+            onPress={() => router.push(`/stays/${stay.id}/edit`)}
+          />
+        );
+      default:
+        // 'share' sits in the top row, 'cancel' at the end of the bar.
+        return null;
+    }
+  };
+  // The first action is the one filled button at the bottom; the others are outlined, in order, above it.
+  const [primary, ...secondary] = actions.filter((a) => a !== 'share' && a !== 'cancel');
+  const canCancel = actions.includes('cancel');
+  const hasBar = primary !== undefined || canCancel;
+
+  return (
+    <SafeAreaView edges={hasBar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+        <View style={styles.header}>
+          <Avatar name={stay.guest.name} size={52} />
+          <View style={styles.headerText}>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={stay.guest.name}
+              accessibilityHint={t('stays.guestHint')}
+              onPress={() => router.push(`/guests/${stay.guest.id}`)}
+              style={styles.guestLink}>
+              <Text style={[type.heading, { color: colors.text }]}>{stay.guest.name}</Text>
+            </Pressable>
+            {phone ? <Text style={[type.body, { color: colors.textMuted }]}>{phone}</Text> : null}
+          </View>
+        </View>
+
+        <ActionTileRow>
+          {phone ? <ActionTile icon="call" label={t('stays.call')} onPress={() => openUrl(callUrl(phone))} /> : null}
+          {phone ? <ActionTile icon="whatsapp" label={t('stays.whatsApp')} onPress={() => openUrl(whatsAppUrl(phone))} /> : null}
+          <ActionTile icon="share" label={t('stays.action.share')} onPress={share} />
+        </ActionTileRow>
+
+        <Card>
+          <View style={styles.cardTitle}>
+            <Text style={[type.subheading, styles.grow, { color: colors.text }]}>{t('stays.roomTitle', { room: roomLabel(stay.roomName) })}</Text>
+            <StatusBadge kind={kind} />
+          </View>
+          <InfoRow label={t('stays.dates')}>
+            <Text style={[type.body, styles.value, { color: colors.text }]}>
+              <Text>{formatRange(stay.checkIn, stay.checkOut)}</Text>
+              {' · '}
+              <Text>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
+            </Text>
+          </InfoRow>
+          <InfoRow label={t('stays.guests')}>
+            <Text style={[type.body, styles.value, { color: colors.text }]}>{t('stays.guestsValue', { count: stay.guestCount })}</Text>
+          </InfoRow>
+          {stay.status === 'OPTION' && stay.optionExpiresAt ? (
+            <View style={[styles.line, { borderTopColor: colors.border }]}>
+              <Text style={[type.body, { color: colors.text }]}>{t('stays.optionUntil', { until: at(stay.optionExpiresAt) })}</Text>
+            </View>
+          ) : null}
+          {stay.guest.note ? (
+            <InfoRow label={t('stays.note')}>
+              <Text style={[type.body, styles.value, { color: colors.text }]}>{stay.guest.note}</Text>
+            </InfoRow>
+          ) : null}
+        </Card>
+
+        <Card>
+          {pension.depositTracking && stay.status !== 'CANCELLED' ? (
+            <View style={styles.depositRow}>
+              <Text style={[type.body, styles.grow, { color: colors.text }]}>{t('stays.deposit', { state: deposit })}</Text>
+              {canEdit ? (
+                <Button
+                  title={stay.depositReceived ? t('stays.depositChange') : t('stays.depositAdd')}
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={openDeposit}
+                />
+              ) : null}
+            </View>
+          ) : null}
+          <View style={[styles.line, pension.depositTracking && stay.status !== 'CANCELLED' && { borderTopColor: colors.border }]}>
+            <Text style={[stay.paymentReceived ? type.body : type.bodyStrong, { color: stay.paymentReceived ? colors.text : colors.danger }]}>
+              {t('stays.payment', { state: stay.paymentReceived ? t('stays.received') : t('stays.notReceived') })}
+            </Text>
+          </View>
+        </Card>
 
         {stay.siblings.length > 0 ? (
           <View style={styles.siblings}>
-            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.otherRooms')}</Text>
+            <SectionHeader title={t('stays.otherRooms')} />
             {stay.siblings.map((s) => {
               const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
               const line = t('stays.siblingLine', { range: formatRange(s.checkIn, s.checkOut), count: s.guestCount });
               const label = t(`stays.kind.${stayKind(s, today, now)}`);
               return (
-                <Pressable
+                <ListRow
                   key={s.stayId}
-                  accessibilityRole="button"
+                  title={title}
+                  subtitle={`${line} · ${label}`}
                   accessibilityLabel={`${title}, ${line}, ${label}`}
                   onPress={() => router.push(`/stays/${s.stayId}`)}
-                  style={[styles.sibling, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                  <Text style={[styles.siblingTitle, { color: colors.text }]}>{title}</Text>
-                  <Text style={{ color: colors.textMuted }}>{`${line} · ${label}`}</Text>
-                </Pressable>
+                />
               );
             })}
           </View>
@@ -326,107 +439,10 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
         {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
 
-        <View style={styles.actions}>
-          {actions.map((action) => {
-            switch (action) {
-              case 'checkIn':
-                return <Button key={action} title={t('stays.action.checkIn')} disabled={busy} onPress={checkIn} />;
-              case 'payment':
-                return (
-                  <Button
-                    key={action}
-                    title={stay.paymentReceived ? t('stays.action.paymentNotReceived') : t('stays.action.paymentReceived')}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => setPayment(!stay.paymentReceived)}
-                  />
-                );
-              case 'confirmOption':
-                return <Button key={action} title={t('stays.action.confirmOption')} disabled={busy} onPress={confirmOption} />;
-              case 'extendOption':
-                return (
-                  <View key={action} style={styles.panel}>
-                    <Button title={t('stays.action.extendOption')} variant="secondary" disabled={busy} onPress={openOptionExpiry} />
-                    {optionOpen ? (
-                      <>
-                        <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
-                        <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={setOptionTime} />
-                        <Button title={t('stays.action.saveOptionExpiry')} disabled={busy} onPress={saveOptionExpiry} />
-                      </>
-                    ) : null}
-                  </View>
-                );
-              case 'releaseOption':
-                return (
-                  <Button
-                    key={action}
-                    title={t('stays.action.releaseOption')}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => askCancel('OPTION_RELEASED', t('stays.action.releaseOption'))}
-                  />
-                );
-              case 'noShow':
-                return (
-                  <Button
-                    key={action}
-                    title={t('stays.action.noShow')}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => askCancel('NO_SHOW', t('stays.action.noShow'))}
-                  />
-                );
-              case 'cancel':
-                return (
-                  <Button
-                    key={action}
-                    title={t('stays.action.cancel')}
-                    variant="danger"
-                    disabled={busy}
-                    onPress={() => askCancel('CANCELLED', t('stays.action.cancel'))}
-                  />
-                );
-              case 'share':
-                return <Button key={action} title={t('stays.action.share')} variant="secondary" onPress={share} />;
-              case 'extend':
-                return (
-                  <View key={action} style={styles.panel}>
-                    <Button title={t('stays.action.extend')} variant="secondary" disabled={busy} onPress={() => setExtendOpen((o) => !o)} />
-                    {extendOpen ? (
-                      <>
-                        <Button
-                          title={t('stays.action.plusOneNight')}
-                          disabled={busy}
-                          onPress={() => extendTo(addDays(stay.checkOut, 1))}
-                        />
-                        <DateField
-                          label={t('stays.newCheckOut')}
-                          value={stay.checkOut}
-                          minimumDay={addDays(stay.checkOut, 1)}
-                          disabled={busy}
-                          onChange={extendTo}
-                        />
-                      </>
-                    ) : null}
-                  </View>
-                );
-              case 'edit':
-                return (
-                  <Button
-                    key={action}
-                    title={t('stays.action.edit')}
-                    variant="secondary"
-                    onPress={() => router.push(`/stays/${stay.id}/edit`)}
-                  />
-                );
-              default:
-                return null;
-            }
-          })}
-        </View>
+        {secondary.length > 0 ? <View style={styles.actions}>{secondary.map((a) => renderAction(a, 'secondary'))}</View> : null}
 
         {stay.lastChange ? (
-          <Text style={[styles.lastChange, { color: colors.textMuted }]}>
+          <Text style={[type.caption, { color: colors.textMuted }]}>
             {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
           </Text>
         ) : null}
@@ -451,7 +467,32 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           <UndoBar id={undo.id} message={undo.message} onUndo={() => restore(undo.stayIds)} onHide={() => setUndo(null)} />
         </View>
       ) : null}
+      {hasBar ? (
+        <ActionBar>
+          {primary !== undefined ? renderAction(primary, 'primary') : null}
+          {canCancel ? (
+            <Button
+              title={t('stays.action.cancel')}
+              variant="danger"
+              fullWidth
+              disabled={busy}
+              onPress={() => askCancel('CANCELLED', t('stays.action.cancel'))}
+            />
+          ) : null}
+        </ActionBar>
+      ) : null}
     </SafeAreaView>
+  );
+}
+
+/** A "label · value" line of a detail card, with a divider above. */
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.line, styles.infoRow, { borderTopColor: colors.border }]}>
+      <Text style={[type.body, { color: colors.textMuted }]}>{label}</Text>
+      {children}
+    </View>
   );
 }
 
@@ -466,17 +507,11 @@ type DepositEditorProps = {
 
 /** Small bottom window: "Kapora alındı" switch and the amount. */
 function DepositEditor({ visible, onClose, ...rest }: DepositEditorProps) {
-  const { colors } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.sheetRoot}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessible={false} />
-        <DismissKeyboard style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {/* Mounted per opening, so it starts from the stay every time. */}
-          {visible ? <DepositForm onClose={onClose} {...rest} /> : null}
-        </DismissKeyboard>
-      </View>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose}>
+      {/* Mounted per opening, so it starts from the stay every time. */}
+      {visible ? <DepositForm onClose={onClose} {...rest} /> : null}
+    </Sheet>
   );
 }
 
@@ -490,7 +525,7 @@ function DepositForm({ stay, busy, error, onSave, onClose }: Omit<DepositEditorP
   return (
     <>
       <View style={styles.switchRow}>
-        <Text style={[styles.depositText, { color: colors.text }]}>{t('stays.depositSwitch')}</Text>
+        <Text style={[type.subheading, styles.grow, { color: colors.text }]}>{t('stays.depositSwitch')}</Text>
         <Switch accessibilityLabel={t('stays.depositSwitch')} value={received} onValueChange={setReceived} />
       </View>
       {received ? (
@@ -504,34 +539,28 @@ function DepositForm({ stay, busy, error, onSave, onClose }: Omit<DepositEditorP
         />
       ) : null}
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
-      <Button title={t('common.save')} disabled={busy || !amountOk} onPress={() => onSave(received, amount)} />
-      <Button title={t('common.cancel')} variant="secondary" onPress={onClose} />
+      <Button title={t('common.save')} fullWidth disabled={busy || !amountOk} onPress={() => onSave(received, amount)} />
+      <Button title={t('common.cancel')} variant="secondary" fullWidth onPress={onClose} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  padded: { padding: 16, gap: 12 },
-  content: { padding: 16, gap: 12, paddingBottom: 32 },
-  guestLink: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
-  name: { fontSize: 22, fontWeight: '700' },
-  phone: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
-  phoneText: { fontSize: 18, textDecorationLine: 'underline' },
-  room: { fontSize: 18, fontWeight: '600' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  section: { fontSize: 14 },
-  siblings: { gap: 8 },
-  sibling: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4, minHeight: 48 },
-  siblingTitle: { fontSize: 16, fontWeight: '600' },
-  actions: { gap: 8 },
-  panel: { gap: 8 },
-  lastChange: { fontSize: 13 },
-  undo: { paddingHorizontal: 16, paddingBottom: 8 },
-  depositRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  depositText: { flex: 1, fontSize: 16 },
-  sheetRoot: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { flex: 1 },
-  sheet: { borderTopWidth: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: 32, gap: 12 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  padded: { padding: space.lg, gap: space.md },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerText: { flex: 1 },
+  guestLink: { minHeight: hit.min, justifyContent: 'center', alignSelf: 'flex-start' },
+  cardTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
+  grow: { flex: 1 },
+  line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent', paddingVertical: space.sm },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.md },
+  value: { flexShrink: 1, textAlign: 'right' },
+  siblings: { gap: space.sm },
+  actions: { gap: space.sm },
+  panel: { gap: space.sm },
+  undo: { paddingHorizontal: space.lg, paddingBottom: space.sm },
+  depositRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.sm },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: hit.min },
 });

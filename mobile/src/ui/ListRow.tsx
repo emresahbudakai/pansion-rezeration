@@ -13,15 +13,18 @@ type Props = {
   right?: ReactNode;
   /** Avatar slot. */
   left?: ReactNode;
+  /** Overrides the label read from the texts (e.g. to add a status). */
+  accessibilityLabel?: string;
 };
 
 /** One card per row (rows are spaced apart, not hairline-separated). */
-export function ListRow({ title, subtitle, onPress, right, left }: Props) {
+export function ListRow({ title, subtitle, onPress, right, left, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const card = useCardStyle();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
       disabled={!onPress}
       onPress={onPress}
       style={[card, styles.row]}>

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { roomLabel } from '@/stays/roomLabel';
-import { radius, space, type } from '@/theme/tokens';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
+import { Sheet } from '@/ui/Sheet';
 
 type Props = {
   visible: boolean;
@@ -18,17 +19,11 @@ type Props = {
 
 /** Bottom sheet asking which rooms of a booking arrived. "Tamam" needs at least one ticked room. */
 export function CheckInSheet({ visible, targets, initiallyChecked, onConfirm, onClose }: Props) {
-  const { colors } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessible={false} />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          {/* Mounted per opening, so the ticks start from initiallyChecked every time. */}
-          {visible ? <Body targets={targets} initiallyChecked={initiallyChecked} onConfirm={onConfirm} onClose={onClose} /> : null}
-        </View>
-      </View>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose}>
+      {/* Mounted per opening, so the ticks start from initiallyChecked every time. */}
+      {visible ? <Body targets={targets} initiallyChecked={initiallyChecked} onConfirm={onConfirm} onClose={onClose} /> : null}
+    </Sheet>
   );
 }
 
@@ -56,16 +51,3 @@ function Body({ targets, initiallyChecked, onConfirm, onClose }: Omit<Props, 'vi
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { flex: 1 },
-  sheet: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    padding: space.lg,
-    paddingBottom: space.xxl,
-    gap: space.sm,
-  },
-});

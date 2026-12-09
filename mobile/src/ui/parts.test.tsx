@@ -7,6 +7,7 @@ import '@/i18n';
 import { dark, light } from '@/theme/colors';
 
 import { ActionBar } from './ActionBar';
+import { ActionTile, ActionTileRow } from './ActionTile';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -19,6 +20,7 @@ import { Pill } from './Pill';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
+import { Sheet } from './Sheet';
 import { StatusBadge } from './StatusBadge';
 import { Tag } from './Tag';
 import { TextField } from './TextField';
@@ -233,5 +235,42 @@ describe.each([
     );
     expect(screen.getByTestId('action-bar')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+  });
+
+  test('ActionTile is an equal-width 48 dp labelled button with its icon', async () => {
+    const onPress = jest.fn();
+    await render(
+      <ActionTileRow>
+        <ActionTile icon="call" label="Ara" onPress={onPress} />
+        <ActionTile icon="share" label="Paylaş" onPress={jest.fn()} />
+      </ActionTileRow>,
+    );
+    const tile = screen.getByRole('button', { name: 'Ara' });
+    expect(flat(tile)).toMatchObject({ flex: 1, backgroundColor: colors.surface });
+    expect(flat(tile).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByText('Ara')).color).toBe(colors.text);
+    expect(screen.getByTestId('icon-call-outline', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('action-tiles')).toBeOnTheScreen();
+    await fireEvent.press(tile);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('Sheet dims the screen behind a surface panel and closes on the backdrop', async () => {
+    const onClose = jest.fn();
+    await render(
+      <Sheet visible onClose={onClose}>
+        <Text>{BODY}</Text>
+      </Sheet>,
+    );
+    expect(screen.getByText(BODY)).toBeOnTheScreen();
+    expect(flat(screen.getByTestId('sheet-backdrop')).backgroundColor).toBe(colors.overlay);
+    expect(flat(screen.getByTestId('sheet')).backgroundColor).toBe(colors.surface);
+    await fireEvent.press(screen.getByTestId('sheet-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('ListRow takes an accessibility label', async () => {
+    await render(<ListRow title="Oda 102" subtitle="2 kişi" accessibilityLabel="Oda 102, 2 kişi, Geldi" onPress={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Oda 102, 2 kişi, Geldi' })).toBeOnTheScreen();
   });
 });
