@@ -1,0 +1,87 @@
+<h2>Yeni rezervasyon ve rezervasyon detayı</h2>
+<p class="subtitle">Burada düğme, kutu ve kart biçimlerine bak. Soldaki ekran açık temada, sağdaki koyu temada; ikisi de iki temada aynı biçimde çalışır. Alanlar büyük ve yuvarlak köşeli. Her ekranda tek bir ana düğme var, diğerleri daha sade.</p>
+
+<style>
+  .phones { display:flex; gap:36px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+  .phone { width:300px; height:620px; border-radius:36px; overflow:hidden; position:relative; box-shadow:0 10px 30px rgba(0,0,0,.25); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; border:8px solid #111; }
+  .top { padding:42px 16px 8px; display:flex; align-items:center; justify-content:space-between; font-size:14px; }
+  .h { font-size:22px; font-weight:700; padding:0 16px 10px; }
+  .sec { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:12px 16px 6px; }
+  .in { margin:0 16px 8px; border-radius:14px; padding:9px 12px; font-size:14px; }
+  .in small { display:block; font-size:10.5px; margin-bottom:2px; }
+  .two { display:flex; gap:8px; margin:0 16px 8px; } .two .in { margin:0; flex:1; }
+  .chips { display:flex; gap:6px; margin:0 16px 8px; }
+  .chips span { flex:1; text-align:center; padding:7px 0; border-radius:10px; font-size:13px; font-weight:600; }
+  .card { margin:0 16px 8px; border-radius:16px; padding:10px 12px; }
+  .btn { margin:0 16px 8px; border-radius:14px; padding:13px; text-align:center; font-weight:700; font-size:15px; }
+  .row { display:flex; justify-content:space-between; padding:9px 0; font-size:13.5px; }
+  .act { display:flex; gap:8px; margin:0 16px 10px; }
+  .act div { flex:1; border-radius:14px; padding:10px 0 8px; text-align:center; font-size:11px; font-weight:600; }
+  .act b { display:block; font-size:18px; margin-bottom:2px; }
+  .lbl { text-align:center; margin-top:12px; } .lbl h3 { margin:0; }
+</style>
+
+<div class="phones">
+
+  <!-- NEW BOOKING, LIGHT -->
+  <div>
+  <div class="phone" style="background:#F4F6F3;color:#16251E">
+    <div class="top"><span style="color:#6B7A72">Vazgeç</span><b>Yeni rezervasyon</b><span style="width:40px"></span></div>
+    <div class="sec" style="color:#6B7A72">Misafir</div>
+    <div class="in" style="background:#fff;border:1.5px solid #1F6B4A"><small style="color:#1F6B4A">Telefon</small>0532 111 22 33</div>
+    <div class="in" style="background:#fff;border:1px solid #E3E8E4"><small style="color:#6B7A72">Ad soyad</small>Ahmet Yılmaz <span style="float:right;font-size:11px;color:#1F6B4A;background:#DCEFE5;padding:1px 7px;border-radius:999px">3. gelişi</span></div>
+    <div class="sec" style="color:#6B7A72">Tarihler</div>
+    <div class="two">
+      <div class="in" style="background:#fff;border:1px solid #E3E8E4"><small style="color:#6B7A72">Geliş</small>10 Ara Çar</div>
+      <div class="in" style="background:#fff;border:1px solid #E3E8E4"><small style="color:#6B7A72">Çıkış</small>13 Ara Cmt</div>
+    </div>
+    <div class="chips">
+      <span style="background:#fff;color:#3F5148">1</span><span style="background:#fff;color:#3F5148">2</span><span style="background:#1F6B4A;color:#fff">3</span><span style="background:#fff;color:#3F5148">5</span><span style="background:#fff;color:#3F5148">7</span><span style="background:#fff;color:#3F5148">10</span>
+    </div>
+    <div class="sec" style="color:#6B7A72">Odalar</div>
+    <div class="card" style="background:#fff;box-shadow:0 2px 8px rgba(22,37,30,.06)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Oda 3 <span style="font-weight:400;color:#6B7A72;font-size:12px">· 3 kişilik</span></b>
+        <span style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:10px;background:#E3E8E4;display:inline-flex;align-items:center;justify-content:center">−</span><b>2</b><span style="width:30px;height:30px;border-radius:10px;background:#E3E8E4;display:inline-flex;align-items:center;justify-content:center">+</span></span></div>
+    </div>
+    <div class="card" style="background:#fff;box-shadow:0 2px 8px rgba(22,37,30,.06);font-size:13px;color:#3F5148">Oda 4 · 2 kişi · 3 gece <span style="float:right;color:#6B7A72">›</span></div>
+    <div style="margin:0 16px 10px;color:#1F6B4A;font-weight:600;font-size:14px">+ Oda ekle</div>
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 0 14px;background:#F4F6F3;border-top:1px solid #E3E8E4">
+      <div class="btn" style="background:#1F6B4A;color:#fff;box-shadow:0 6px 14px rgba(31,107,74,.25)">Kaydet</div>
+      <div class="btn" style="background:transparent;color:#1F6B4A;border:1.5px solid #1F6B4A;margin-bottom:0;padding:11px">Opsiyonlu kaydet</div>
+    </div>
+  </div>
+  <div class="lbl"><h3>Yeni rezervasyon (açık)</h3></div>
+  </div>
+
+  <!-- DETAIL, DARK -->
+  <div>
+  <div class="phone" style="background:#0F1419;color:#F3F4F6">
+    <div class="top"><span style="color:#E8C27A">‹ Geri</span><span style="color:#E8C27A">Düzenle</span></div>
+    <div style="display:flex;align-items:center;gap:12px;padding:4px 16px 12px">
+      <div style="width:52px;height:52px;border-radius:50%;background:#16302A;color:#5FD3A4;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center">AY</div>
+      <div><div style="font-size:20px;font-weight:700">Ahmet Yılmaz</div><div style="font-size:13px;color:#8B95A1">0532 111 22 33 · 3. gelişi</div></div>
+    </div>
+    <div class="act">
+      <div style="background:#1A2129;border:1px solid #252E38;color:#F3F4F6"><b>📞</b>Ara</div>
+      <div style="background:#1A2129;border:1px solid #252E38;color:#F3F4F6"><b>💬</b>WhatsApp</div>
+      <div style="background:#1A2129;border:1px solid #252E38;color:#F3F4F6"><b>↗</b>Paylaş</div>
+    </div>
+    <div class="card" style="background:#1A2129;border:1px solid #252E38">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>Oda 3</b><span style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#16302A;color:#5FD3A4">✓ Geldi</span></div>
+      <div class="row" style="border-bottom:1px solid #252E38"><span style="color:#8B95A1">Tarihler</span><span>10 → 13 Ara · 3 gece</span></div>
+      <div class="row" style="border-bottom:1px solid #252E38"><span style="color:#8B95A1">Kişi</span><span>2</span></div>
+      <div class="row"><span style="color:#8B95A1">Not</span><span>Geç gelecek, 22:00</span></div>
+    </div>
+    <div class="card" style="background:#1A2129;border:1px solid #252E38">
+      <div class="row" style="border-bottom:1px solid #252E38"><span style="color:#8B95A1">Kapora</span><span>₺1.000 alındı</span></div>
+      <div class="row"><span style="color:#8B95A1">Ödeme</span><span style="color:#FF8A7A;font-weight:600">₺ Ödenmedi</span></div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 0 14px;background:#0F1419;border-top:1px solid #252E38">
+      <div class="btn" style="background:#E8C27A;color:#0F1419">Ödeme alındı</div>
+      <div class="btn" style="color:#FF8A7A;margin-bottom:0;padding:8px;font-weight:600;font-size:14px">Rezervasyonu iptal et</div>
+    </div>
+  </div>
+  <div class="lbl"><h3>Rezervasyon detayı (koyu)</h3></div>
+  </div>
+
+</div>

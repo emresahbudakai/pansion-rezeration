@@ -1,0 +1,100 @@
+<h2>Açık tema = A, koyu tema = B, ikisinde de küçük gün özeti</h2>
+<p class="subtitle">Telefon açık moddaysa soldaki, koyu moddaysa sağdaki görünür. C'deki özeti küçülttüm: tek ince satır, renkli büyük başlık yok. Sekmelerdeki sayıları kaldırdım, çünkü özet artık onları gösteriyor.</p>
+
+<style>
+  .phones { display:flex; gap:36px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+  .phone { width:300px; height:600px; border-radius:36px; overflow:hidden; position:relative; box-shadow:0 10px 30px rgba(0,0,0,.25); font-family: -apple-system, "Segoe UI", Roboto, sans-serif; border:8px solid #111; }
+  .phone .bar { position:absolute; bottom:0; left:0; right:0; height:62px; display:flex; justify-content:space-around; align-items:center; font-size:10px; }
+  .phone .bar div { display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .ico { width:22px; height:22px; display:block; }
+  .seg { display:flex; border-radius:12px; padding:3px; margin:0 16px 14px; font-size:13px; }
+  .seg div { flex:1; text-align:center; padding:7px 0; border-radius:9px; }
+  .row { margin:0 16px 10px; padding:12px 14px; display:flex; gap:12px; align-items:center; }
+  .av { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex:none; }
+  .nm { font-weight:600; font-size:15px; }
+  .sub { font-size:12px; margin-top:2px; }
+  .chip { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:600; white-space:nowrap; }
+  .hdr { padding:44px 18px 10px; }
+  .hdr .d { font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+  .hdr .t { font-size:28px; font-weight:700; margin-top:2px; }
+  .sum { display:flex; gap:6px; margin:0 16px 12px; }
+  .sum div { flex:1; border-radius:12px; padding:7px 8px; display:flex; align-items:baseline; gap:5px; font-size:11px; }
+  .sum b { font-size:17px; }
+  .lbl { text-align:center; margin-top:12px; }
+  .lbl h3 { margin:0 0 4px; }
+  .lbl p { margin:0; font-size:13px; opacity:.8; max-width:300px; }
+</style>
+
+<div class="phones">
+
+  <div>
+    <div class="phone" style="background:#F4F6F3;">
+      <div class="hdr"><div class="d" style="color:#6B7A72">Salı · 9 Aralık</div><div class="t" style="color:#16251E">Bugün</div></div>
+      <div class="sum">
+        <div style="background:#fff;color:#6B7A72;box-shadow:0 1px 4px rgba(22,37,30,.06)"><b style="color:#1F6B4A">3</b>gelecek</div>
+        <div style="background:#fff;color:#6B7A72;box-shadow:0 1px 4px rgba(22,37,30,.06)"><b style="color:#16251E">1</b>çıkacak</div>
+        <div style="background:#fff;color:#6B7A72;box-shadow:0 1px 4px rgba(22,37,30,.06)"><b style="color:#16251E">14</b>boş oda</div>
+      </div>
+      <div class="seg" style="background:#E3E8E4;"><div style="background:#fff;color:#16251E;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)">Gelecekler</div><div style="color:#6B7A72">Çıkacaklar</div></div>
+      <div class="row" style="background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(22,37,30,.06)">
+        <div class="av" style="background:#DCEFE5;color:#1F6B4A">AY</div>
+        <div style="flex:1"><div class="nm" style="color:#16251E">Ahmet Yılmaz</div><div class="sub" style="color:#6B7A72">Oda 3 · 2 kişi · 3 gece</div></div>
+        <span class="chip" style="background:#DCEFE5;color:#1F6B4A">Onaylı</span>
+      </div>
+      <div class="row" style="background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(22,37,30,.06)">
+        <div class="av" style="background:#F6EBD7;color:#8A5A12">ZK</div>
+        <div style="flex:1"><div class="nm" style="color:#16251E">Zeynep Kaya</div><div class="sub" style="color:#6B7A72">Oda 7, 8 · 5 kişi · 2 gece</div></div>
+        <span class="chip" style="background:#F6EBD7;color:#8A5A12">⏱ Opsiyon</span>
+      </div>
+      <div class="row" style="background:#fff;border-radius:18px;box-shadow:0 2px 8px rgba(22,37,30,.06)">
+        <div class="av" style="background:#FBE3DC;color:#B23A1E">MD</div>
+        <div style="flex:1"><div class="nm" style="color:#16251E">Mehmet Demir</div><div class="sub" style="color:#6B7A72">Oda 12 · 2 kişi · 1 gece</div></div>
+        <span class="chip" style="background:#FBE3DC;color:#B23A1E">⚠ Gecikti</span>
+      </div>
+      <div style="position:absolute;right:18px;bottom:78px;width:54px;height:54px;border-radius:18px;background:#1F6B4A;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(31,107,74,.35)">+</div>
+      <div class="bar" style="background:#fff;border-top:1px solid #E3E8E4;color:#6B7A72">
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Doluluk</div>
+        <div style="color:#1F6B4A;font-weight:700"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>Bugün</div>
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Misafirler</div>
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>Ayarlar</div>
+      </div>
+    </div>
+    <div class="lbl"><h3>Açık tema</h3><p>Orman yeşili ana renk</p></div>
+  </div>
+
+  <div>
+    <div class="phone" style="background:#0F1419;">
+      <div class="hdr"><div class="d" style="color:#8B95A1">Salı · 9 Aralık</div><div class="t" style="color:#F3F4F6">Bugün</div></div>
+      <div class="sum">
+        <div style="background:#1A2129;color:#8B95A1;border:1px solid #252E38"><b style="color:#E8C27A">3</b>gelecek</div>
+        <div style="background:#1A2129;color:#8B95A1;border:1px solid #252E38"><b style="color:#F3F4F6">1</b>çıkacak</div>
+        <div style="background:#1A2129;color:#8B95A1;border:1px solid #252E38"><b style="color:#F3F4F6">14</b>boş oda</div>
+      </div>
+      <div class="seg" style="background:#1A2129;"><div style="background:#2A333D;color:#F3F4F6;font-weight:600">Gelecekler</div><div style="color:#8B95A1">Çıkacaklar</div></div>
+      <div class="row" style="background:#1A2129;border-radius:16px;border:1px solid #252E38">
+        <div class="av" style="background:#16302A;color:#5FD3A4">AY</div>
+        <div style="flex:1"><div class="nm" style="color:#F3F4F6">Ahmet Yılmaz</div><div class="sub" style="color:#8B95A1">Oda 3 · 2 kişi · 3 gece</div></div>
+        <span class="chip" style="background:#16302A;color:#5FD3A4">Onaylı</span>
+      </div>
+      <div class="row" style="background:#1A2129;border-radius:16px;border:1px solid #252E38">
+        <div class="av" style="background:#3A2E16;color:#E8C27A">ZK</div>
+        <div style="flex:1"><div class="nm" style="color:#F3F4F6">Zeynep Kaya</div><div class="sub" style="color:#8B95A1">Oda 7, 8 · 5 kişi · 2 gece</div></div>
+        <span class="chip" style="background:#3A2E16;color:#E8C27A">⏱ Opsiyon</span>
+      </div>
+      <div class="row" style="background:#1A2129;border-radius:16px;border:1px solid #252E38">
+        <div class="av" style="background:#3A1C1A;color:#FF8A7A">MD</div>
+        <div style="flex:1"><div class="nm" style="color:#F3F4F6">Mehmet Demir</div><div class="sub" style="color:#8B95A1">Oda 12 · 2 kişi · 1 gece</div></div>
+        <span class="chip" style="background:#3A1C1A;color:#FF8A7A">⚠ Gecikti</span>
+      </div>
+      <div style="position:absolute;right:18px;bottom:78px;width:54px;height:54px;border-radius:18px;background:#E8C27A;color:#0F1419;font-size:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(232,194,122,.3)">+</div>
+      <div class="bar" style="background:#141A20;border-top:1px solid #252E38;color:#6B7580">
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Doluluk</div>
+        <div style="color:#E8C27A;font-weight:700"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>Bugün</div>
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Misafirler</div>
+        <div><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>Ayarlar</div>
+      </div>
+    </div>
+    <div class="lbl"><h3>Koyu tema</h3><p>Altın ana renk</p></div>
+  </div>
+
+</div>
