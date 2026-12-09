@@ -47,7 +47,7 @@ function Body({ targets, initiallyChecked, onConfirm, onClose }: Omit<Props, 'vi
         <Checkbox key={r.stayId} label={roomLabel(r.roomName)} checked={checked.has(r.stayId)} onPress={() => toggle(r.stayId)} />
       ))}
       <Button title={t('stays.checkInSheet.confirm')} fullWidth disabled={picked.length === 0} onPress={() => onConfirm(picked)} />
-      <Button title={t('common.cancel')} variant="secondary" fullWidth onPress={onClose} />
+      <Button title={t('common.cancel')} variant="quiet" fullWidth onPress={onClose} />
     </>
   );
 }

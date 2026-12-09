@@ -58,6 +58,15 @@ describe.each([
     expect(screen.getByTestId('icon-add')).toBeOnTheScreen();
   });
 
+  test('Button quiet is muted text with no fill or border, 48 dp tall', async () => {
+    await render(<Button title="Vazgeç" variant="quiet" fullWidth onPress={jest.fn()} />);
+    const button = screen.getByRole('button', { name: 'Vazgeç' });
+    expect(flat(button).backgroundColor).toBeUndefined();
+    expect(flat(button).borderWidth).toBeUndefined();
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByText('Vazgeç')).color).toBe(colors.textMuted);
+  });
+
   test('Fab is a labelled button with the add icon', async () => {
     const onPress = jest.fn();
     await render(<Fab onPress={onPress} accessibilityLabel="Yeni rezervasyon" />);

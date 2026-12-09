@@ -292,7 +292,7 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
         <ActionBar
           message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
           <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
-          <Button title={t('guests.cancelEdit')} variant="secondary" fullWidth disabled={busy} onPress={onDone} />
+          <Button title={t('guests.cancelEdit')} variant="quiet" fullWidth disabled={busy} onPress={onDone} />
         </ActionBar>
       }>
       <View style={styles.form}>

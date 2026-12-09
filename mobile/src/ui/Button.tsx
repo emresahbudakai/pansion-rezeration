@@ -8,8 +8,11 @@ import { Icon, type IconName } from './Icon';
 type Props = {
   title: string;
   onPress: () => void;
-  /** primary: the one filled action; secondary: outlined; danger: red text button (cancel/delete). */
-  variant?: 'primary' | 'secondary' | 'danger';
+  /**
+   * primary: the one filled action; secondary: outlined; danger: red text button for destructive acts (cancel a
+   * booking, delete, archive); quiet: muted text button that only dismisses a form or sheet ("Vazgeç").
+   */
+  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
   loading?: boolean;
   disabled?: boolean;
   /** For icon-like titles ('‹'); defaults to the title. */
@@ -21,7 +24,8 @@ type Props = {
 export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel, icon, fullWidth = false }: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const textColor = variant === 'primary' ? colors.onPrimary : variant === 'danger' ? colors.danger : colors.primary;
+  const textColor =
+    variant === 'primary' ? colors.onPrimary : variant === 'danger' ? colors.danger : variant === 'quiet' ? colors.textMuted : colors.primary;
   const look =
     variant === 'primary'
       ? { backgroundColor: colors.primary, ...(inactive ? null : elevation(colors)) }
@@ -36,7 +40,7 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={[styles.base, look, fullWidth && styles.fullWidth, inactive && styles.inactive]}>
+      style={[styles.base, variant === 'quiet' && styles.quiet, look, fullWidth && styles.fullWidth, inactive && styles.inactive]}>
       <View style={[styles.content, loading && styles.hidden]}>
         {icon ? <Icon name={icon} color={textColor} /> : null}
         <Text style={[styles.title, { color: textColor }]}>{title}</Text>
@@ -59,6 +63,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A text button: less side padding, so it also fits a header; still 48 dp tall.
+  quiet: { paddingHorizontal: space.sm },
   fullWidth: { alignSelf: 'stretch' },
   inactive: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },

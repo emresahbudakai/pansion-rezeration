@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, BackHandler } from 'react-native';
+import * as ReactNative from 'react-native';
+import { Alert, BackHandler, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { dark, light } from '@/theme/colors';
 
 import { FormCancel } from './FormCancel';
 
@@ -28,6 +30,19 @@ const confirm = () => {
   const buttons = (Alert.alert as jest.Mock).mock.calls[0][2] as { text: string; onPress?: () => void }[];
   buttons.find((b) => b.text === 'Çık')?.onPress?.();
 };
+
+describe.each(['light', 'dark'] as const)('%s scheme', (scheme) => {
+  afterEach(() => jest.restoreAllMocks());
+  test('Vazgeç is the quiet button: muted text, no fill, 48 dp', async () => {
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
+    await render(<FormCancel dirty={false} />);
+    const button = screen.getByRole('button', { name: 'Vazgeç' });
+    const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {};
+    expect(flat(button).backgroundColor).toBeUndefined();
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByText('Vazgeç')).color).toBe((scheme === 'dark' ? dark : light).textMuted);
+  });
+});
 
 test('Vazgeç on an untouched form closes it right away', async () => {
   await render(<FormCancel dirty={false} />);

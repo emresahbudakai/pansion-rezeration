@@ -531,7 +531,7 @@ function DepositForm({ stay, busy, error, onSave, onClose }: Omit<DepositEditorP
       ) : null}
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
       <Button title={t('common.save')} fullWidth disabled={busy || !amountOk} onPress={() => onSave(received, amount)} />
-      <Button title={t('common.cancel')} variant="secondary" fullWidth onPress={onClose} />
+      <Button title={t('common.cancel')} variant="quiet" fullWidth onPress={onClose} />
     </>
   );
 }
