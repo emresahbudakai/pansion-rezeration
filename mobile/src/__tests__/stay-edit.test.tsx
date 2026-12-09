@@ -283,6 +283,8 @@ test('option held offers override, and editing drops the stale override', async 
   const bar = screen.getByTestId('action-bar');
   expect(within(bar).queryByText(/Mustafa Uçar/)).toBeNull();
   expect(within(bar).getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+  // Every bar button spans the bar.
+  for (const b of within(bar).getAllByRole('button')) expect(StyleSheet.flatten(b.props.style).alignSelf).toBe('stretch');
 
   // The owner edits the stay: the notice and its override no longer apply.
   mockPicked = { 'Çıkış': '2026-12-11' };

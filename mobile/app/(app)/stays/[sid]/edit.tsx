@@ -234,7 +234,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   const bar = (
     <ActionBar message={barMessage}>
       {overrideBody ? (
-        <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
+        <Button title={t('stays.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => send(overrideBody)} />
       ) : null}
       <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
     </ActionBar>

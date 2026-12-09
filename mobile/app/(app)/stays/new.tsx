@@ -430,6 +430,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         <Button
           title={t('stays.saveAnyway')}
           variant="danger"
+          fullWidth
           disabled={save.isPending}
           onPress={() => void send(overrideBody, false)}
         />

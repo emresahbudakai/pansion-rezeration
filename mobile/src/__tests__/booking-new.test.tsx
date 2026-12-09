@@ -357,6 +357,8 @@ test('option held asks and resends with override', async () => {
   const bar = screen.getByTestId('action-bar');
   expect(within(bar).queryByText(/Mustafa Uçar/)).toBeNull();
   expect(within(bar).getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+  // Every bar button spans the bar.
+  for (const b of within(bar).getAllByRole('button')) expect(StyleSheet.flatten(b.props.style).alignSelf).toBe('stretch');
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
   expect(mockPush).not.toHaveBeenCalled();
 
