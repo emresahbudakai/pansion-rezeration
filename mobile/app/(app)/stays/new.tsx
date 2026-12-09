@@ -425,7 +425,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     revealOption.current = false;
     scroll.current?.scrollToEnd({ animated: true });
   };
-  const bar = (
+  const actions = (
     <ActionBar message={barMessage}>
       {overrideBody ? (
         <Button
@@ -467,7 +467,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   return (
     <>
       <FormCancel onCancel={cancel} />
-      <Screen scroll scrollRef={scroll} onContentSizeChange={revealOnLayout} bar={bar}>
+      <Screen scroll scrollRef={scroll} onContentSizeChange={revealOnLayout}>
         <SectionHeader title={t('stays.guestSection')} />
         <TextField
           label={t('stays.phone')}
@@ -491,7 +491,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           maxLength={GUEST_NAME_MAX}
           trailing={visits ? <Tag label={visits} /> : null}
         />
-        <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
         <SectionHeader title={t('stays.dates')} />
         <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
@@ -582,6 +582,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           </>
         ) : null}
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+        {actions}
       </Screen>
     </>
   );

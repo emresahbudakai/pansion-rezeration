@@ -79,19 +79,7 @@ function GroupForm({
   });
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={name === '' || name === initialName || taken}
-            loading={save.isPending}
-            onPress={() => save.mutate()}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <GroupChips
         presets={availablePresets(otherNames)}
         selected={preset}
@@ -118,6 +106,15 @@ function GroupForm({
           error={taken ? t('setup.groupTaken') : undefined}
         />
       ) : null}
+      <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={name === '' || name === initialName || taken}
+          loading={save.isPending}
+          onPress={() => save.mutate()}
+        />
+      </ActionBar>
     </Screen>
   );
 }

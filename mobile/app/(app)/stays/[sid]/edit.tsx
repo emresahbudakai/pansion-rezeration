@@ -232,7 +232,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
   }, [noticeText]);
 
-  const bar = (
+  const actions = (
     <ActionBar message={barMessage}>
       {overrideBody ? (
         <Button title={t('stays.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => send(overrideBody)} />
@@ -245,7 +245,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   return (
     <>
       <FormCancel onCancel={cancel} />
-      <Screen scroll scrollRef={scroll} bar={bar}>
+      <Screen scroll scrollRef={scroll}>
         <SectionHeader title={t('stays.room')} />
         <ChoiceChipGroup>
           {rooms.map((r) => (
@@ -326,8 +326,9 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           autoComplete="tel"
           maxLength={30}
         />
-        <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+        {actions}
       </Screen>
     </>
   );

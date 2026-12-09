@@ -181,6 +181,13 @@ describe.each([
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
 
+  test('multiline TextField is at least three lines tall and has no fixed height', async () => {
+    await render(<TextField label="Not" value="" onChangeText={jest.fn()} multiline />);
+    const input = flat(screen.getByLabelText('Not'));
+    expect(input.minHeight).toBe(60);
+    expect(input.height).toBeUndefined();
+  });
+
   test('TextField with an error has a danger border and the message', async () => {
     await render(<TextField label="Telefon" value="" onChangeText={jest.fn()} error="Hatalı" trailing={<Text>{BADGE}</Text>} />);
     expect(flat(screen.getByTestId('text-field-box')).borderColor).toBe(colors.danger);

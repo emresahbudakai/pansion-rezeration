@@ -5,6 +5,7 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import '@/i18n';
 import { errorMessage } from '@/api/errors';
@@ -109,18 +110,20 @@ export default function RootLayout() {
   const [fontsLoaded, fontsError] = useFonts(Ionicons.font);
   if (!fontsLoaded && fontsError == null) return null;
   return (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <StatusBar style="auto" />
-        <OfflineBanner />
-        <DialogProvider>
-          {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
-          <View style={styles.fill}>
-            <Gate />
-          </View>
-        </DialogProvider>
-      </SessionProvider>
-    </QueryClientProvider>
+    <KeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <StatusBar style="auto" />
+          <OfflineBanner />
+          <DialogProvider>
+            {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
+            <View style={styles.fill}>
+              <Gate />
+            </View>
+          </DialogProvider>
+        </SessionProvider>
+      </QueryClientProvider>
+    </KeyboardProvider>
   );
 }
 

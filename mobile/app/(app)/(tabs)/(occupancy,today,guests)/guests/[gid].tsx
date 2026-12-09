@@ -172,15 +172,7 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
     );
   }
   return (
-    <Screen
-      scroll
-      bar={
-        canEdit ? (
-          <ActionBar>
-            <Button title={t('guests.edit')} fullWidth onPress={() => setEditing(true)} />
-          </ActionBar>
-        ) : null
-      }>
+    <Screen scroll>
       <PersonHeader name={guest.name} phone={phone} detail={t('stays.visits', { count: guest.visitCount })} />
       {phone ? (
         <ActionTileRow>
@@ -194,6 +186,11 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
         </Card>
       ) : null}
       {staySections}
+      {canEdit ? (
+        <ActionBar>
+          <Button title={t('guests.edit')} fullWidth onPress={() => setEditing(true)} />
+        </ActionBar>
+      ) : null}
     </Screen>
   );
 }
@@ -275,15 +272,7 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   const error = saveError ?? merge.error;
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar
-          message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
-          <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
-          <Button title={t('common.cancel')} variant="quiet" fullWidth disabled={busy} onPress={onDone} />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <View style={styles.form}>
         <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
         <TextField
@@ -297,8 +286,13 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
           autoComplete="tel"
           maxLength={30}
         />
-        <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       </View>
+      <ActionBar
+        message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
+        <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
+        <Button title={t('common.cancel')} variant="quiet" fullWidth disabled={busy} onPress={onDone} />
+      </ActionBar>
       {children}
     </Screen>
   );

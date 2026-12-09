@@ -386,20 +386,9 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       ) : null}
     </ActionBar>
   ) : null;
-  // The undo bar sits right above the action bar; without one it keeps clear of the bottom inset itself.
-  // Always a bar (possibly just the inset), so Screen keeps one tree and the scroll never jumps to the top.
-  const bar = actionBar ? (
-    <>
-      {undoBar}
-      {actionBar}
-    </>
-  ) : (
-    <SafeAreaView edges={['bottom']}>{undoBar}</SafeAreaView>
-  );
-
   return (
     <>
-      <Screen scroll bar={bar}>
+      <Screen scroll overlay={undoBar}>
         <PersonHeader
           name={stay.guest.name}
           phone={phone}
@@ -486,6 +475,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
             {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
           </Text>
         ) : null}
+
+        {actionBar}
       </Screen>
       <CheckInSheet
         visible={checkInOpen}

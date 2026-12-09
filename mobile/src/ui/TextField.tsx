@@ -6,6 +6,10 @@ import { useTheme } from '@/theme/useTheme';
 
 import { ErrorText } from './ErrorText';
 
+/** A multiline field starts three lines tall and grows with its text (no fixed height). */
+const MULTILINE_LINE_HEIGHT = 20;
+const MULTILINE_MIN_LINES = 3;
+
 type Props = TextInputProps & {
   label: string;
   value: string;
@@ -16,7 +20,7 @@ type Props = TextInputProps & {
 };
 
 /** The label sits inside the box as a caption above the value; a tap anywhere in the box focuses the input. */
-export function TextField({ label, value, onChangeText, error, trailing, style, onFocus, onBlur, ...rest }: Props) {
+export function TextField({ label, value, onChangeText, error, trailing, style, onFocus, onBlur, multiline, ...rest }: Props) {
   const { colors } = useTheme();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -40,6 +44,7 @@ export function TextField({ label, value, onChangeText, error, trailing, style, 
             accessibilityLabel={label}
             placeholderTextColor={colors.textMuted}
             {...rest}
+            multiline={multiline}
             value={value}
             onChangeText={onChangeText}
             onFocus={(e) => {
@@ -50,7 +55,7 @@ export function TextField({ label, value, onChangeText, error, trailing, style, 
               setFocused(false);
               onBlur?.(e);
             }}
-            style={[styles.input, { color: colors.text }, style]}
+            style={[styles.input, multiline && styles.multiline, { color: colors.text }, style]}
           />
         </View>
         {trailing}
@@ -73,4 +78,5 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1 },
   input: { ...type.body, padding: 0 },
+  multiline: { lineHeight: MULTILINE_LINE_HEIGHT, minHeight: MULTILINE_LINE_HEIGHT * MULTILINE_MIN_LINES, textAlignVertical: 'top' },
 });

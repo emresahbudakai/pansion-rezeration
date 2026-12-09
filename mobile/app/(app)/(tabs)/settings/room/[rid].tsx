@@ -87,14 +87,12 @@ function Archived({ pensionId, rid }: { pensionId: string; rid: string }) {
     },
   });
   return (
-    <Screen
-      bar={
-        <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
-          <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
-          <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
-        </ActionBar>
-      }>
+    <Screen>
       <Text style={[type.heading, { color: colors.text }]}>{t('settings.archived')}</Text>
+      <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
+        <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
+        <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
+      </ActionBar>
     </Screen>
   );
 }
@@ -188,22 +186,7 @@ function RoomForm({
   const futureStays = archiveError?.code === 'ROOM_HAS_FUTURE_STAYS' ? archiveError.problem?.stays : undefined;
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
-          {bedsBelow ? (
-            <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
-          ) : null}
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={!changed || busy}
-            loading={save.isPending}
-            onPress={() => save.mutate(false)}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <TextField
         label={t('settings.roomName')}
         value={name}
@@ -284,6 +267,18 @@ function RoomForm({
         loading={archive.isPending}
         onPress={confirmArchive}
       />
+      <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
+        {bedsBelow ? (
+          <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
+        ) : null}
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={!changed || busy}
+          loading={save.isPending}
+          onPress={() => save.mutate(false)}
+        />
+      </ActionBar>
     </Screen>
   );
 }

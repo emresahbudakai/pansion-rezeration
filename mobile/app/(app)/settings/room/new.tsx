@@ -52,20 +52,7 @@ export default function NewRoom() {
   const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== presetId;
   const cancel = useFormCancel(dirty);
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={name.trim() === ''}
-            loading={save.isPending}
-            onPress={() => save.mutate()}
-          />
-          <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <FormCancel onCancel={cancel} />
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
       <SectionHeader title={t('settings.roomBeds')} />
@@ -85,6 +72,16 @@ export default function NewRoom() {
           </ChoiceChipGroup>
         </>
       ) : null}
+      <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={name.trim() === ''}
+          loading={save.isPending}
+          onPress={() => save.mutate()}
+        />
+        <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
+      </ActionBar>
     </Screen>
   );
 }

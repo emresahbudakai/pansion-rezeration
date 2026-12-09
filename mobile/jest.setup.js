@@ -15,3 +15,6 @@ jest.mock('react-native-safe-area-context', () => {
     useSafeAreaInsets: () => useContext(actual.SafeAreaInsetsContext) ?? { top: 0, right: 0, bottom: 0, left: 0 },
   };
 });
+
+// Native keyboard handling: the library's own mock (KeyboardAwareScrollView becomes a plain ScrollView).
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));

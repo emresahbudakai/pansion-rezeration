@@ -95,15 +95,7 @@ export default function Team() {
     });
 
   return (
-    <Screen
-      scroll
-      bar={
-        manage ? (
-          <ActionBar message={create.isError ? errorMessage(create.error, t) : null}>
-            <Button title={t('team.createInvite')} fullWidth loading={create.isPending} onPress={() => create.mutate()} />
-          </ActionBar>
-        ) : null
-      }>
+    <Screen scroll>
       {manage ? (
         <>
           <SectionHeader title={t('team.inviteRole')} />
@@ -112,6 +104,9 @@ export default function Team() {
               <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
             ))}
           </ChoiceChipGroup>
+          <ActionBar message={create.isError ? errorMessage(create.error, t) : null}>
+            <Button title={t('team.createInvite')} fullWidth loading={create.isPending} onPress={() => create.mutate()} />
+          </ActionBar>
           <SectionHeader title={t('team.activeInvites')} />
           {invites.isError ? (
             <>
