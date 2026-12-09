@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, Share } from 'react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Alert, Share, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { light } from '@/theme/colors';
 
 import Member from '../../app/(app)/(tabs)/settings/member/[uid]';
 import Team from '../../app/(app)/(tabs)/settings/team';
@@ -85,7 +86,7 @@ test('choosing a role keeps the list; creating refetches it with the chosen role
   await render(wrap(<Team />));
   await screen.findByText('AAAA1111');
   const before = inviteCalls().length;
-  await fireEvent.press(screen.getByRole('button', { name: 'Görüntüleyici' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Görüntüleyici' }));
   expect(screen.getByText('AAAA1111')).toBeOnTheScreen();
   expect(screen.getByText('BBBB2222')).toBeOnTheScreen();
   expect(inviteCalls().length).toBe(before);
@@ -129,7 +130,7 @@ test('owner row has no role controls', async () => {
   mockUid = 'u-1';
   await render(wrap(<Member />));
   expect(await screen.findByText('Sahibin rolü değiştirilemez.')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Düzenleyici' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: 'Düzenleyici' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Ekipten çıkar' })).toBeNull();
 });
 
@@ -164,4 +165,25 @@ test('revoke refreshes the list even when it fails, and a pending revoke blocks 
   finish({ error: { code: 'INVITE_NOT_FOUND' }, response: { ok: false, status: 404 } });
   await waitFor(() => expect(inviteCalls().length).toBeGreaterThan(before));
   expect(mockDelete).toHaveBeenCalledTimes(1);
+});
+
+// --- Plan 9 redesign ---
+const colorOf = (button: ReturnType<typeof screen.getByRole>, name: string) => StyleSheet.flatten(within(button).getByText(name).props.style).color;
+
+test('team: role choice is a radio group, create sits in the action bar, revoke is danger, members have chevrons', async () => {
+  await render(wrap(<Team />));
+  await screen.findByText('AAAA1111');
+  expect(screen.getByRole('radio', { name: 'Düzenleyici', checked: true })).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Görüntüleyici', checked: false })).toBeOnTheScreen();
+  expect(within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Davet kodu oluştur' })).toBeOnTheScreen();
+  const revoke = screen.getAllByRole('button', { name: 'İptal et' })[0];
+  expect(colorOf(revoke, 'İptal et')).toBe(light.danger);
+  expect(within(screen.getByRole('button', { name: /Ayşe/ })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
+});
+
+test('member: role choice is a radio group and removing is a danger button', async () => {
+  await render(wrap(<Member />));
+  expect(await screen.findByRole('radio', { name: 'Düzenleyici', checked: true })).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Görüntüleyici', checked: false })).toBeOnTheScreen();
+  expect(colorOf(screen.getByRole('button', { name: 'Ekipten çıkar' }), 'Ekipten çıkar')).toBe(light.danger);
 });

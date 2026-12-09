@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { light } from '@/theme/colors';
 
 import Group from '../../app/(app)/(tabs)/settings/group/[gid]';
 import Room from '../../app/(app)/(tabs)/settings/room/[rid]';
@@ -254,4 +255,39 @@ test('new room: Vazgeç closes an untouched form, and asks first once a name is 
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
   expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+// --- Plan 9 redesign: one save button, one look ---
+const inBar = () => within(screen.getByTestId('action-bar'));
+const textColor = (name: string) => StyleSheet.flatten(within(screen.getByRole('button', { name })).getByText(name).props.style).color;
+
+test('room form: save sits in the action bar, archive is a danger button, kat choice is a radio group', async () => {
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  expect(inBar().getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+  expect(textColor('Arşivle')).toBe(light.danger);
+  expect(screen.getByRole('radio', { name: 'Ana', checked: true })).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Bahçe', checked: false })).toBeOnTheScreen();
+});
+
+test('new room: save sits in the action bar and the kat choice is a radio group', async () => {
+  await render(wrap(<NewRoom />));
+  await screen.findByLabelText('Oda adı / numarası');
+  expect(inBar().getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+  expect(await screen.findByRole('radio', { name: 'Ana', checked: true })).toBeOnTheScreen();
+});
+
+test('group rename: save sits in the action bar', async () => {
+  await render(wrap(<Group />));
+  await screen.findByRole('button', { name: 'Diğer' });
+  expect(inBar().getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+});
+
+test('rooms list: "Bu kata oda ekle" is a secondary button with a plus icon, rows have a chevron', async () => {
+  await render(wrap(<Rooms />));
+  await screen.findByText('Oda 101');
+  const add = screen.getAllByRole('button', { name: 'Bu kata oda ekle' })[0];
+  expect(within(add).getByTestId('icon-add')).toBeOnTheScreen();
+  expect(textColor('Kat ekle')).toBe(light.primary);
+  expect(within(screen.getByRole('button', { name: /Oda 101/ })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
 });

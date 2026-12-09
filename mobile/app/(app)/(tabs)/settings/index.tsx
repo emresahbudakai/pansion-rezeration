@@ -1,19 +1,21 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useCan, useSession } from '@/session/SessionProvider';
-import { useTheme } from '@/theme/useTheme';
+import { space } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SectionHeader } from '@/ui/SectionHeader';
 
 // Task 9 adds the Personal and Team sections. Owner-only rows are hidden for others (display only;
 // the backend decides).
 export default function Settings() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const { manage } = useCan();
   const { me, activeMembership, signOut } = useSession();
@@ -27,25 +29,32 @@ export default function Settings() {
       setSigningOut(false);
     }
   };
+  const row = (title: string, href: '/settings/pension' | '/settings/rooms' | '/settings/team' | '/settings/personal') => (
+    <ListRow title={title} onPress={() => router.push(href)} right={<Icon name="chevronRight" />} />
+  );
   return (
     <Screen scroll>
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>{me?.name}</Text>
-      {activeMembership ? (
-        <Text style={{ color: colors.textMuted }}>
-          {`${activeMembership.pensionName} · ${t(`roles.${activeMembership.role}`)}`}
-        </Text>
-      ) : null}
+      <ScreenHeader
+        title={me?.name ?? ''}
+        overline={activeMembership ? `${activeMembership.pensionName} · ${t(`roles.${activeMembership.role}`)}` : undefined}
+      />
       {manage ? (
-        <View>
-          <ListRow title={t('settings.pension')} onPress={() => router.push('/settings/pension')} />
-          <ListRow title={t('settings.rooms')} onPress={() => router.push('/settings/rooms')} />
+        <View style={styles.section}>
+          <SectionHeader title={t('settings.sectionManage')} />
+          {row(t('settings.pension'), '/settings/pension')}
+          {row(t('settings.rooms'), '/settings/rooms')}
         </View>
       ) : null}
-      <View>
-        <ListRow title={t('settings.team')} onPress={() => router.push('/settings/team')} />
-        <ListRow title={t('settings.personal')} onPress={() => router.push('/settings/personal')} />
+      <View style={styles.section}>
+        <SectionHeader title={t('settings.sectionAccount')} />
+        {row(t('settings.team'), '/settings/team')}
+        {row(t('settings.personal'), '/settings/personal')}
       </View>
-      <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={onSignOut} />
+      <Button title={t('settings.signOut')} variant="secondary" fullWidth loading={signingOut} onPress={onSignOut} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { gap: space.sm },
+});

@@ -2,17 +2,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Share, Text, View } from 'react-native';
+import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { invitesQueryKey, membersQueryKey, pensionQueryKey } from '@/settings/keys';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { ChoiceChip } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
+import { Icon } from '@/ui/Icon';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 
 type InviteRole = 'EDITOR' | 'VIEWER';
 
@@ -81,46 +88,47 @@ export default function Team() {
     });
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        manage ? (
+          <ActionBar>
+            {create.isError ? <ErrorText message={errorMessage(create.error, t)} /> : null}
+            <Button title={t('team.createInvite')} fullWidth loading={create.isPending} onPress={() => create.mutate()} />
+          </ActionBar>
+        ) : null
+      }>
       {manage ? (
         <>
-          <Text style={{ color: colors.textMuted }}>{t('team.inviteRole')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <SectionHeader title={t('team.inviteRole')} />
+          <View style={styles.chips}>
             {(['EDITOR', 'VIEWER'] as const).map((r) => (
-              <View key={r} style={{ flex: 1 }}>
-                <Button
-                  title={t(`roles.${r}`)}
-                  variant={r === role ? 'primary' : 'secondary'}
-                  onPress={() => setRole(r)}
-                />
-              </View>
+              <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
             ))}
           </View>
-          <Button title={t('team.createInvite')} loading={create.isPending} onPress={() => create.mutate()} />
-          {create.isError ? <ErrorText message={errorMessage(create.error, t)} /> : null}
-          <Text style={{ color: colors.textMuted }}>{t('team.activeInvites')}</Text>
+          <SectionHeader title={t('team.activeInvites')} />
           {invites.isError ? (
             <>
               <ErrorText message={errorMessage(invites.error, t)} />
-              <Button title={t('common.retry')} variant="secondary" onPress={() => void invites.refetch()} />
+              <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void invites.refetch()} />
             </>
           ) : invites.data ? (
             invites.data.length === 0 ? (
-              <Text style={{ color: colors.textMuted }}>{t('team.noInvites')}</Text>
+              <Text style={[type.body, { color: colors.textMuted }]}>{t('team.noInvites')}</Text>
             ) : (
               invites.data.map((invite) => (
-                <View key={invite.code} style={{ gap: 8 }}>
-                  <Text selectable style={{ color: colors.text, fontSize: 28, fontWeight: '700', letterSpacing: 4 }}>
+                <Card key={invite.code} testID="invite-card" style={styles.invite}>
+                  <Text selectable style={[type.title, styles.code, { color: colors.text }]}>
                     {invite.code}
                   </Text>
-                  <Text style={{ color: colors.textMuted }}>
+                  <Text style={[type.body, { color: colors.textMuted }]}>
                     {invite.role === 'EDITOR' ? t('team.inviteRoleEditor') : t('team.inviteRoleViewer')}
                   </Text>
-                  <Text style={{ color: colors.textMuted }}>
+                  <Text style={[type.body, { color: colors.textMuted }]}>
                     {t('team.inviteUntil', { date: expires(invite.expiresAt) })}
                   </Text>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <View style={{ flex: 1 }}>
+                  <View style={styles.actions}>
+                    <View style={styles.action}>
                       <Button
                         title={t('team.share')}
                         variant="secondary"
@@ -131,7 +139,7 @@ export default function Team() {
                         }
                       />
                     </View>
-                    <View style={{ flex: 1 }}>
+                    <View style={styles.action}>
                       <Button
                         title={t('team.revoke')}
                         variant="danger"
@@ -140,20 +148,20 @@ export default function Team() {
                       />
                     </View>
                   </View>
-                </View>
+                </Card>
               ))
             )
           ) : (
-            <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+            <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
           )}
           {revoke.isError ? <ErrorText message={errorMessage(revoke.error, t)} /> : null}
         </>
       ) : null}
-      <Text style={{ color: colors.textMuted }}>{t('team.members')}</Text>
+      <SectionHeader title={t('team.members')} />
       {members.isError ? (
         <>
           <ErrorText message={errorMessage(members.error, t)} />
-          <Button title={t('common.retry')} variant="secondary" onPress={() => void members.refetch()} />
+          <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void members.refetch()} />
         </>
       ) : members.data ? (
         <View>
@@ -162,6 +170,8 @@ export default function Team() {
               key={m.userId}
               title={m.name}
               subtitle={t(`roles.${m.role}`)}
+              left={<Avatar name={m.name} />}
+              right={manage && m.role !== 'OWNER' ? <Icon name="chevronRight" /> : undefined}
               onPress={
                 manage && m.role !== 'OWNER'
                   ? () => router.push({ pathname: '/settings/member/[uid]', params: { uid: m.userId } })
@@ -171,8 +181,16 @@ export default function Team() {
           ))}
         </View>
       ) : (
-        <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+        <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  invite: { gap: space.sm },
+  code: { letterSpacing: 4 },
+  actions: { flexDirection: 'row', gap: space.sm },
+  action: { flex: 1 },
+});

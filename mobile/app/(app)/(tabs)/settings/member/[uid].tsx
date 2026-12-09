@@ -1,16 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { membersQueryKey } from '@/settings/keys';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { ChoiceChip } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SectionHeader } from '@/ui/SectionHeader';
 
 export default function Member() {
   const { t } = useTranslation();
@@ -59,7 +64,7 @@ export default function Member() {
         {members.isError ? (
           <ErrorText message={errorMessage(members.error, t)} />
         ) : (
-          <Text style={{ color: colors.text }}>
+          <Text style={[type.body, { color: colors.text }]}>
             {members.data ? t('team.memberNotFound') : t('common.loading')}
           </Text>
         )}
@@ -75,31 +80,40 @@ export default function Member() {
 
   return (
     <Screen scroll>
-      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>{member.name}</Text>
+      <View style={styles.header}>
+        <Avatar name={member.name} size={52} />
+        <View style={styles.headerText}>
+          <ScreenHeader title={member.name} />
+        </View>
+      </View>
       {member.role === 'OWNER' ? (
-        <Text style={{ color: colors.textMuted }}>{t('team.ownerLocked')}</Text>
+        <Text style={[type.body, { color: colors.textMuted }]}>{t('team.ownerLocked')}</Text>
       ) : (
         <>
-          <Text style={{ color: colors.textMuted }}>{t('team.role')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <SectionHeader title={t('team.role')} />
+          <View style={styles.chips}>
             {(['EDITOR', 'VIEWER'] as const).map((r) => (
-              <View key={r} style={{ flex: 1 }}>
-                <Button
-                  title={t(`roles.${r}`)}
-                  variant={r === member.role ? 'primary' : 'secondary'}
-                  disabled={changeRole.isPending}
-                  onPress={() => {
-                    if (r !== member.role) changeRole.mutate(r);
-                  }}
-                />
-              </View>
+              <ChoiceChip
+                key={r}
+                label={t(`roles.${r}`)}
+                selected={r === member.role}
+                onPress={() => {
+                  if (r !== member.role && !changeRole.isPending) changeRole.mutate(r);
+                }}
+              />
             ))}
           </View>
           {changeRole.isError ? <ErrorText message={errorMessage(changeRole.error, t)} /> : null}
-          <Button title={t('team.remove')} variant="danger" loading={remove.isPending} onPress={confirmRemove} />
+          <Button title={t('team.remove')} variant="danger" fullWidth loading={remove.isPending} onPress={confirmRemove} />
           {remove.isError ? <ErrorText message={errorMessage(remove.error, t)} /> : null}
         </>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerText: { flex: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+});

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { space } from '@/theme/tokens';
@@ -14,19 +14,28 @@ export function DismissKeyboard({ children, style }: { children: ReactNode; styl
   );
 }
 
-export function Screen({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
+/** `bar`: a sticky ActionBar placed under the content, outside the scroll area. */
+export function Screen({ children, scroll = false, bar }: { children: ReactNode; scroll?: boolean; bar?: ReactNode }) {
   const { colors } = useTheme();
+  const body = scroll ? (
+    <ScrollView
+      contentContainerStyle={styles.grow}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag">
+      <DismissKeyboard style={styles.content}>{children}</DismissKeyboard>
+    </ScrollView>
+  ) : (
+    <DismissKeyboard style={[styles.content, styles.fill]}>{children}</DismissKeyboard>
+  );
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={styles.grow}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag">
-          <DismissKeyboard style={styles.content}>{children}</DismissKeyboard>
-        </ScrollView>
+    <SafeAreaView edges={bar ? ['top', 'left', 'right'] : undefined} style={[styles.root, { backgroundColor: colors.background }]}>
+      {bar ? (
+        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+          <View style={styles.root}>{body}</View>
+          {bar}
+        </KeyboardAvoidingView>
       ) : (
-        <DismissKeyboard style={[styles.content, styles.fill]}>{children}</DismissKeyboard>
+        body
       )}
     </SafeAreaView>
   );

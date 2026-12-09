@@ -138,6 +138,8 @@
   },
   "settings": {
     "signOut": "Çıkış yap",
+    "sectionManage": "Yönetim",
+    "sectionAccount": "Hesap",
     "pension": "Pansiyon",
     "rooms": "Odalar",
     "pensionName": "Pansiyon adı",

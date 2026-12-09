@@ -8,6 +8,7 @@ import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { structureQueryKey } from '@/setup/structure';
 import { dayIn } from '@/stays/dates';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
@@ -64,6 +65,7 @@ export default function ArchivedRooms() {
             <Button
               title={t('common.retry')}
               variant="secondary"
+              fullWidth
               onPress={() => {
                 void rooms.refetch();
                 void pension.refetch();
@@ -71,7 +73,7 @@ export default function ArchivedRooms() {
             />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </Screen>
     );
@@ -96,7 +98,7 @@ export default function ArchivedRooms() {
           }
         />
       ))}
-      {rooms.data.length === 0 ? <Text style={{ color: colors.textMuted }}>{t('settings.noArchivedRooms')}</Text> : null}
+      {rooms.data.length === 0 ? <Text style={[type.body, { color: colors.textMuted }]}>{t('settings.noArchivedRooms')}</Text> : null}
     </Screen>
   );
 }
