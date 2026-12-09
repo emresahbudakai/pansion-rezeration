@@ -360,6 +360,29 @@ test('cancel then undo restores', async () => {
   expect(await screen.findByRole('button', { name: 'İptal et' })).toBeOnTheScreen();
 });
 
+test('the scroll view survives cancel and undo (no jump to the top)', async () => {
+  postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => {
+    stay.status = 'CANCELLED';
+    stay.cancelReason = 'CANCELLED';
+    return ok({ cancelledStayIds: ['S1'] });
+  };
+  postResults['/api/pensions/{pid}/stays/restore'] = () => {
+    stay.status = 'CONFIRMED';
+    stay.cancelReason = null;
+    return ok([]);
+  };
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
+  const scroll = screen.getByTestId('screen-scroll');
+  press(alertButtons(alert), 'İptal et');
+  expect(await screen.findByText('Rezervasyon iptal edildi.')).toBeOnTheScreen();
+  expect(screen.getByTestId('screen-scroll')).toBe(scroll);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
+  expect(await screen.findByRole('button', { name: 'İptal et' })).toBeOnTheScreen();
+  expect(screen.getByTestId('screen-scroll')).toBe(scroll);
+});
+
 test('undoAfterRoomTakenShowsConflict', async () => {
   postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => {
     stay.status = 'CANCELLED';

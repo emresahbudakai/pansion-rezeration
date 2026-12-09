@@ -16,7 +16,7 @@ import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -221,7 +221,7 @@ function RoomForm({
       {structure.groups.length > 1 ? (
         <>
           <SectionHeader title={t('settings.roomGroup')} />
-          <View style={styles.chips}>
+          <ChoiceChipGroup accessibilityLabel={t('settings.roomGroup')}>
             {structure.groups.map((g) => (
               <ChoiceChip
                 key={g.id}
@@ -233,7 +233,7 @@ function RoomForm({
                 }}
               />
             ))}
-          </View>
+          </ChoiceChipGroup>
         </>
       ) : null}
 
@@ -282,6 +282,5 @@ function RoomForm({
 }
 
 const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   block: { gap: space.sm },
 });

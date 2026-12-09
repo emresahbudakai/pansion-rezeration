@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -11,10 +10,9 @@ import { BEDS_MAX } from '@/stays/limits';
 import { DEFAULT_BEDS } from '@/setup/setupMachine';
 import { structureQueryKey } from '@/setup/structure';
 import { bedsLabel } from '@/stays/roomLabel';
-import { space } from '@/theme/tokens';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
-import { ChoiceChip } from '@/ui/ChoiceChip';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { FormCancel } from '@/ui/FormCancel';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -73,7 +71,7 @@ export default function NewRoom() {
       {groups.length > 1 ? (
         <>
           <SectionHeader title={t('settings.roomGroup')} />
-          <View style={styles.chips}>
+          <ChoiceChipGroup accessibilityLabel={t('settings.roomGroup')}>
             {groups.map((g) => (
               <ChoiceChip
                 key={g.id}
@@ -82,13 +80,9 @@ export default function NewRoom() {
                 onPress={() => setPicked(g.isDefault ? null : g.id)}
               />
             ))}
-          </View>
+          </ChoiceChipGroup>
         </>
       ) : null}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});

@@ -373,14 +373,15 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
     </ActionBar>
   ) : null;
   // The undo bar sits right above the action bar; without one it keeps clear of the bottom inset itself.
+  // Always a bar (possibly just the inset), so Screen keeps one tree and the scroll never jumps to the top.
   const bar = actionBar ? (
     <>
       {undoBar}
       {actionBar}
     </>
-  ) : undoBar ? (
+  ) : (
     <SafeAreaView edges={['bottom']}>{undoBar}</SafeAreaView>
-  ) : undefined;
+  );
 
   return (
     <>
