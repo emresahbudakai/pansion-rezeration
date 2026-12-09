@@ -369,6 +369,17 @@ describe.each([
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('Sheet lifts its panel above the keyboard: backdrop and panel sit in a keyboard-avoiding view', async () => {
+    await render(
+      <Sheet visible onClose={jest.fn()}>
+        <Text>{BODY}</Text>
+      </Sheet>,
+    );
+    const avoider = screen.getByTestId('sheet-avoider');
+    expect(within(avoider).getByTestId('sheet')).toBeOnTheScreen();
+    expect(within(avoider).getByTestId('sheet-backdrop')).toBeOnTheScreen();
+  });
+
   test('Sheet keeps its content above the system gesture bar: bottom inset plus space.lg', async () => {
     const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
     await render(

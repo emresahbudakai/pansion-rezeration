@@ -92,10 +92,14 @@ export default function Team() {
             <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
           )}
           <ActionBar>
-            <Button title={t('team.createInvite')} fullWidth onPress={() => {
+            <Button
+              title={t('team.createInvite')}
+              fullWidth
+              onPress={() => {
                 create.reset();
                 setCreating(true);
-              }} />
+              }}
+            />
           </ActionBar>
           <Sheet visible={creating} onClose={() => setCreating(false)}>
             {/* Mounted per opening, so it starts empty every time. */}
@@ -141,7 +145,14 @@ export default function Team() {
 }
 
 /** Small bottom window: who the invite is for, and the role. */
-function InviteForm({ busy, error, onCreate, onClose }: { busy: boolean; error: string | null; onCreate: (role: InviteRole, name: string) => void; onClose: () => void }) {
+type InviteFormProps = {
+  busy: boolean;
+  error: string | null;
+  onCreate: (role: InviteRole, name: string) => void;
+  onClose: () => void;
+};
+
+function InviteForm({ busy, error, onCreate, onClose }: InviteFormProps) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [role, setRole] = useState<InviteRole>('EDITOR');
