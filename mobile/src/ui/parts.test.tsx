@@ -17,6 +17,7 @@ import { Fab } from './Fab';
 import { IconButton } from './IconButton';
 import { InfoRow } from './InfoRow';
 import { ListRow } from './ListRow';
+import { PersonHeader } from './PersonHeader';
 import { Pill } from './Pill';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionHeader } from './SectionHeader';
@@ -125,6 +126,35 @@ describe.each([
     expect(flat(screen.getByText('MK', { includeHiddenElements: true })).color).toBe(colors.onPrimarySoft);
     await rerender(<Avatar name="ismail özkan" kind="checkedIn" />);
     expect(flat(screen.getByText('İÖ', { includeHiddenElements: true })).color).toBe(colors.status.checkedIn.onFill);
+  });
+
+  test('Avatar has two named sizes: md 40, lg 52', async () => {
+    const circle = () => screen.getByTestId('avatar', { includeHiddenElements: true });
+    const { rerender } = await render(<Avatar name="Ali Veli" />);
+    expect(flat(circle())).toMatchObject({ width: 40, height: 40 });
+    await rerender(<Avatar name="Ali Veli" size="lg" />);
+    expect(flat(circle())).toMatchObject({ width: 52, height: 52 });
+  });
+
+  test('PersonHeader: large initials, heading name, muted phone and detail line', async () => {
+    await render(<PersonHeader name="Mehmet Ali Karaosmanoğlu" phone="+905321112233" detail="3 kez geldi" />);
+    expect(screen.getByText('MK', { includeHiddenElements: true })).toBeOnTheScreen();
+    const name = screen.getByRole('header', { name: 'Mehmet Ali Karaosmanoğlu' });
+    expect(flat(name)).toMatchObject({ color: colors.text, fontSize: 20 });
+    expect(screen.getByText('+905321112233')).toBeOnTheScreen();
+    expect(screen.getByText('3 kez geldi')).toBeOnTheScreen();
+    expect(flat(screen.getByText('+905321112233 · 3 kez geldi')).color).toBe(colors.textMuted);
+  });
+
+  test('PersonHeader name can be a 48 dp link', async () => {
+    const onPress = jest.fn();
+    await render(<PersonHeader name="Ali Veli" onNamePress={onPress} nameHint="Misafiri açar" />);
+    const link = screen.getByRole('link', { name: 'Ali Veli' });
+    expect(link.props.accessibilityHint).toBe('Misafiri açar');
+    expect(flat(link).minHeight).toBeGreaterThanOrEqual(48);
+    expect(screen.queryByText('·')).toBeNull();
+    await fireEvent.press(link);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   test('TextField border turns primary on focus and back on blur', async () => {

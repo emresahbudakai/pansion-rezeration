@@ -9,12 +9,11 @@ import { useSession } from '@/session/SessionProvider';
 import { membersQueryKey } from '@/settings/keys';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { Avatar } from '@/ui/Avatar';
+import { PersonHeader } from '@/ui/PersonHeader';
 import { Button } from '@/ui/Button';
 import { ChoiceChip } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
-import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SectionHeader } from '@/ui/SectionHeader';
 
 export default function Member() {
@@ -80,12 +79,7 @@ export default function Member() {
 
   return (
     <Screen scroll>
-      <View style={styles.header}>
-        <Avatar name={member.name} size={52} />
-        <View style={styles.headerText}>
-          <ScreenHeader title={member.name} />
-        </View>
-      </View>
+      <PersonHeader name={member.name} />
       {member.role === 'OWNER' ? (
         <Text style={[type.body, { color: colors.textMuted }]}>{t('team.ownerLocked')}</Text>
       ) : (
@@ -113,7 +107,5 @@ export default function Member() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headerText: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

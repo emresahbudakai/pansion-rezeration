@@ -6,19 +6,24 @@ import { useTheme } from '@/theme/useTheme';
 
 import { initials } from './initials';
 
-type Props = { name: string; kind?: keyof Palette['status']; size?: 40 | 52 };
+/** md: list rows; lg: the top of a person's screen. */
+const SIZES = { md: 40, lg: 52 } as const;
+
+type Props = { name: string; kind?: keyof Palette['status']; size?: keyof typeof SIZES };
 
 /** Decorative initials circle; the row around it carries the name. */
-export function Avatar({ name, kind, size = 40 }: Props) {
+export function Avatar({ name, kind, size: named = 'md' }: Props) {
+  const size = SIZES[named];
   const { colors } = useTheme();
   const background = kind ? colors.status[kind].fill : colors.primarySoft;
   const foreground = kind ? colors.status[kind].onFill : colors.onPrimarySoft;
   return (
     <View
+      testID="avatar"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }]}>
-      <Text maxFontSizeMultiplier={1.2} style={[size === 52 ? type.heading : type.bodyStrong, { color: foreground }]}>{initials(name)}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={[named === 'lg' ? type.heading : type.bodyStrong, { color: foreground }]}>{initials(name)}</Text>
     </View>
   );
 }

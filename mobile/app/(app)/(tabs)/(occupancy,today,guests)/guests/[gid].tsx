@@ -22,12 +22,12 @@ import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
-import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
 import { ListRow } from '@/ui/ListRow';
+import { PersonHeader } from '@/ui/PersonHeader';
 import { DismissKeyboard } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { StatusBadge } from '@/ui/StatusBadge';
@@ -178,23 +178,18 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
           </ActionBar>
         ) : null
       }>
-      <View style={styles.header}>
-        <Avatar name={guest.name} size={52} />
-        <View style={styles.headerText}>
-          <Text style={[type.heading, { color: colors.text }]}>{guest.name}</Text>
-          {phone ? <Text style={[type.body, { color: colors.textMuted }]}>{phone}</Text> : null}
-        </View>
-      </View>
+      <PersonHeader name={guest.name} phone={phone} detail={t('stays.visits', { count: guest.visitCount })} />
       {phone ? (
         <ActionTileRow>
           <ActionTile icon="call" label={t('stays.call')} onPress={() => openUrl(callUrl(phone))} />
           <ActionTile icon="whatsapp" label={t('stays.whatsApp')} onPress={() => openUrl(whatsAppUrl(phone))} />
         </ActionTileRow>
       ) : null}
-      <Card>
-        <Text style={[type.subheading, { color: colors.text }]}>{t('stays.visits', { count: guest.visitCount })}</Text>
-        {guest.note ? <InfoRow label={t('stays.note')}>{guest.note}</InfoRow> : null}
-      </Card>
+      {guest.note ? (
+        <Card>
+          <InfoRow label={t('stays.note')}>{guest.note}</InfoRow>
+        </Card>
+      ) : null}
       {staySections}
     </Shell>
   );
@@ -326,8 +321,6 @@ const styles = StyleSheet.create({
   padded: { padding: space.lg, gap: space.md },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   grow: { flexGrow: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headerText: { flex: 1, gap: space.xs },
   form: { gap: space.md },
   section: { gap: space.sm },
 });

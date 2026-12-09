@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -27,7 +27,6 @@ import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
-import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ConflictNotice } from '@/ui/ConflictNotice';
@@ -35,6 +34,7 @@ import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
 import { ListRow } from '@/ui/ListRow';
+import { PersonHeader } from '@/ui/PersonHeader';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Sheet } from '@/ui/Sheet';
 import { StatusBadge } from '@/ui/StatusBadge';
@@ -354,20 +354,12 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   return (
     <SafeAreaView edges={hasBar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-        <View style={styles.header}>
-          <Avatar name={stay.guest.name} size={52} />
-          <View style={styles.headerText}>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={stay.guest.name}
-              accessibilityHint={t('stays.guestHint')}
-              onPress={() => router.push(`/guests/${stay.guest.id}`)}
-              style={styles.guestLink}>
-              <Text style={[type.heading, { color: colors.text }]}>{stay.guest.name}</Text>
-            </Pressable>
-            {phone ? <Text style={[type.body, { color: colors.textMuted }]}>{phone}</Text> : null}
-          </View>
-        </View>
+        <PersonHeader
+          name={stay.guest.name}
+          phone={phone}
+          onNamePress={() => router.push(`/guests/${stay.guest.id}`)}
+          nameHint={t('stays.guestHint')}
+        />
 
         <ActionTileRow>
           {phone ? <ActionTile icon="call" label={t('stays.call')} onPress={() => openUrl(callUrl(phone))} /> : null}
@@ -540,9 +532,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headerText: { flex: 1 },
-  guestLink: { minHeight: hit.min, justifyContent: 'center', alignSelf: 'flex-start' },
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
   grow: { flex: 1 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent', paddingVertical: space.sm },
