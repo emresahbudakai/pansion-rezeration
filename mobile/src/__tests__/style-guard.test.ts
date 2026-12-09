@@ -60,7 +60,8 @@ function isExempt(r: string): boolean {
 const HEX = /['"]#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z])/;
 const RGBA = /rgba\(/;
 const SIZE_PROP = /\b(fontSize|fontWeight|lineHeight|border\w*Radius)\s*:\s*['"]?-?\.?\d/;
-const SPACING_PROP = /\b(padding\w*|margin\w*|gap|rowGap|columnGap)\s*:\s*(-?\d*\.?\d+)/;
+const FONT_WEIGHT_KEYWORD = /\bfontWeight\s*:\s*['"](bold|normal)['"]/;
+const SPACING_PROP = /\b(padding\w*|margin\w*|gap|rowGap|columnGap)\s*:\s*(-?\d*\.?\d+)/g;
 
 function violations(source: string): string[] {
   const found: string[] = [];
@@ -70,9 +71,8 @@ function violations(source: string): string[] {
     const where = `line ${i + 1}: ${code}`;
     if (HEX.test(line)) found.push(`hex colour literal, ${where}`);
     if (RGBA.test(line)) found.push(`rgba( literal, ${where}`);
-    if (SIZE_PROP.test(line)) found.push(`numeric fontSize/fontWeight/lineHeight/borderRadius, ${where}`);
-    const sp = SPACING_PROP.exec(line);
-    if (sp && Number(sp[2]) !== 0) found.push(`numeric padding/margin/gap other than 0, ${where}`);
+    if (SIZE_PROP.test(line) || FONT_WEIGHT_KEYWORD.test(line)) found.push(`numeric fontSize/fontWeight/lineHeight/borderRadius, ${where}`);
+    if ([...line.matchAll(SPACING_PROP)].some((m) => Number(m[2]) !== 0)) found.push(`numeric padding/margin/gap other than 0, ${where}`);
   });
   return found;
 }
@@ -82,6 +82,18 @@ const files = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, 'src'))]
   .map(rel)
   .filter((r) => !isExempt(r))
   .sort();
+
+describe('style guard matcher', () => {
+  it('flags every non-zero spacing value on a line', () => {
+    expect(violations('{ paddingTop: 0, paddingBottom: 12 }')).toHaveLength(1);
+    expect(violations('{ margin: 0, gap: 8 }')).toHaveLength(1);
+  });
+  it('allows zero spacing and flags font weight keywords', () => {
+    expect(violations('{ margin: 0 }')).toHaveLength(0);
+    expect(violations("{ fontWeight: 'bold' }")).toHaveLength(1);
+    expect(violations('{ color: colors.text }')).toHaveLength(0);
+  });
+});
 
 describe('style guard', () => {
   it('no literal colours/sizes outside theme and ui (files not in PENDING)', () => {
