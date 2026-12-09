@@ -1,9 +1,16 @@
 import type { ColorValue } from 'react-native';
+import { Text } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { type as typeTokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Icon, type IconName } from '@/ui/Icon';
+
+// Only the active tab's label is bold.
+function tabLabel({ focused, color, children }: { focused: boolean; color: ColorValue; children: string }) {
+  return <Text style={{ ...typeTokens.small, color, fontWeight: focused ? typeTokens.heading.fontWeight : typeTokens.body.fontWeight }}>{children}</Text>;
+}
 
 const tabIcon = (name: IconName) =>
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
@@ -20,7 +27,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontWeight: '700' },
+        tabBarLabel: tabLabel,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
       }}>
       <Tabs.Screen name="(occupancy)" options={{ title: t('tabs.occupancy'), tabBarIcon: tabIcon('occupancy') }} />
