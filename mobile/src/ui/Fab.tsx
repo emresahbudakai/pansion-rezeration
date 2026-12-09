@@ -5,6 +5,9 @@ import { useTheme } from '@/theme/useTheme';
 
 import { Icon } from './Icon';
 
+/** Edge length (dp); lists add this plus space.lg of bottom padding so the button never covers the last item. */
+export const FAB_SIZE = 48;
+
 type Props = { onPress: () => void; accessibilityLabel: string };
 
 /** The one "+" create action: bottom-right of its screen container (the tab bar is outside the screen). */
@@ -26,8 +29,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: space.lg,
     bottom: space.lg,
-    width: 48,
-    height: 48,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
     borderRadius: radius.xl,
     alignItems: 'center',
     justifyContent: 'center',

@@ -21,6 +21,7 @@ import { IconButton } from '@/ui/IconButton';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Tag, TagGroup } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
 
 // Decision 8: at least 2 characters, searched once typing pauses for 300 ms.
@@ -100,9 +101,11 @@ export default function Guests() {
       />
       {text.trim() === '' && history.length > 0 ? (
         <View style={styles.rows}>
-          {history.map((phrase) => (
-            <ListRow key={phrase} title={phrase} onPress={() => setText(phrase)} />
-          ))}
+          <TagGroup>
+            {history.map((phrase) => (
+              <Tag key={phrase} label={phrase} onPress={() => setText(phrase)} />
+            ))}
+          </TagGroup>
           <Button title={t('guests.clearHistory')} variant="secondary" onPress={forget} />
         </View>
       ) : null}

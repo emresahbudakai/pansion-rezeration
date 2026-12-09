@@ -26,7 +26,7 @@ import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
 import { Sheet } from './Sheet';
 import { StatusBadge } from './StatusBadge';
-import { Tag } from './Tag';
+import { Tag, TagGroup } from './Tag';
 import { TextField } from './TextField';
 
 const [BADGE, BODY, RIGHT] = ['3. gelişi', 'İçerik', 'Sağ'];
@@ -393,4 +393,15 @@ test('InfoRow shows the label and the value', async () => {
   await render(<InfoRow label="Kişi sayısı"><Text>{VALUE}</Text></InfoRow>);
   expect(screen.getByText('Kişi sayısı')).toBeOnTheScreen();
   expect(screen.getByText('2 kişi')).toBeOnTheScreen();
+});
+
+test('a Tag with onPress is a tappable small chip', async () => {
+  const onPress = jest.fn();
+  await render(
+    <TagGroup>
+      <Tag label="Zeynep" onPress={onPress} />
+    </TagGroup>,
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Zeynep' }));
+  expect(onPress).toHaveBeenCalledTimes(1);
 });
