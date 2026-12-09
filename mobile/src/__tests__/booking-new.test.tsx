@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { light } from '@/theme/colors';
 import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
@@ -24,7 +25,7 @@ jest.mock('@/session/SessionProvider', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: jest.fn(), push: mockPush, back: mockBack, dismiss: mockDismiss }),
   useLocalSearchParams: () => mockParams,
-  // The header is drawn by the navigator; here the form's header-left ("Vazgeç") is rendered in place.
+  // The header is drawn by the navigator; here the form's header-left (the back arrow) is rendered in place.
   Stack: { Screen: ({ options }: { options: { headerLeft?: () => React.ReactNode } }) => options.headerLeft?.() ?? null },
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -106,7 +107,11 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 function bookingCalls() {
@@ -265,8 +270,53 @@ test('add room offers only rooms not picked, remove takes it out', async () => {
   expect(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 1 gece' }));
+  // The remove action is the close icon button, not a text button.
+  expect(screen.queryByText('Kaldır')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
   expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
+});
+
+test('adding a room drops the room with a refusal notice and keeps the others', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, checkOut: addDays(checkIn, 2), rooms: 'r-1,r-2' };
+  bookingResults = [
+    () =>
+      conflict({
+        code: 'STAY_CONFLICT',
+        conflicts: [{ roomId: 'r-2', roomName: '102', stayId: 'X1', guestName: 'Fatma Yılmaz', checkIn, checkOut: addDays(checkIn, 1), status: 'CONFIRMED' }],
+        freeRooms: [],
+      }),
+  ];
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  const line = `Oda 102, ${formatDayLocative(checkIn)} Fatma Y. için dolu.`;
+  expect(await within(screen.getByTestId('room-card-r-2')).findByText(line)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' }));
+
+  expect(screen.queryByTestId('room-card-r-2')).toBeNull();
+  expect(screen.queryByText(line)).toBeNull();
+  expect(screen.getByTestId('room-card-r-1')).toBeOnTheScreen();
+  expect(screen.getByTestId('room-card-r-3')).toBeOnTheScreen();
+});
+
+test('adding a room drops a room the availability hint shows as busy', async () => {
+  const checkIn = addDays(today(), 1);
+  mockParams = { checkIn, rooms: 'r-1,r-2' };
+  freeRooms = allFree.filter((r) => r.roomId !== 'r-1');
+  await render(wrap(<NewStay />));
+  expect(await screen.findByText(/dolu görünen oda: Oda 101/)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 201 (4 kişilik)' }));
+
+  expect(screen.queryByTestId('room-card-r-1')).toBeNull();
+  expect(screen.queryByText(/dolu görünen oda/)).toBeNull();
+  expect(screen.getByTestId('room-card-r-2')).toBeOnTheScreen();
+  expect(screen.getByTestId('room-card-r-3')).toBeOnTheScreen();
 });
 
 test('over beds shows warning but still saves', async () => {
@@ -761,19 +811,24 @@ test('guest fields stop at the backend limits', async () => {
   expect(screen.getByLabelText('Not').props.maxLength).toBe(200);
 });
 
-test('Vazgeç closes an untouched form, and asks first once something is typed', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+test('Vazgeç (bottom) and the back arrow close an untouched form, and ask first once something is typed', async () => {
   mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
   expect(mockBack).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  expect(mockBack).toHaveBeenCalledTimes(2);
 
   await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali');
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
-  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
+  expect(mockBack).toHaveBeenCalledTimes(2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(3));
 });
 
 test('adding a room collapses the others to one line; tapping a line opens it', async () => {

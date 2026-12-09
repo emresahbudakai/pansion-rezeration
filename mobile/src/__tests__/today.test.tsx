@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import '@/i18n';
+import { space } from '@/theme/tokens';
+import { DialogProvider } from '@/ui/Dialog';
+import { FAB_SIZE } from '@/ui/Fab';
 
 import Today from '../../app/(app)/(tabs)/(today)/today';
 
@@ -59,7 +63,11 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 const openDepartures = () => fireEvent.press(screen.getByRole('tab', { name: 'Çıkacaklar' }));
@@ -431,4 +439,36 @@ test('editor sees the new-booking button, viewer does not', async () => {
   const second = await render(wrap(<Today />));
   await second.findByText('Bugün gelecek misafir yok');
   expect(second.queryByRole('button', { name: 'Yeni rezervasyon' })).toBeNull();
+});
+
+test('the gelecek and çıkacak tiles are buttons that set the segment; boş oda is plain', async () => {
+  data.arrivals = [item('S1', '101', 'Ali Veli')];
+  data.departuresTomorrow = [item('S3', '201', 'Çıkan Kişi', { status: 'CHECKED_IN' })];
+  await render(wrap(<Today />));
+  await screen.findByText('Oda 101 · Ali Veli');
+  await fireEvent.press(screen.getByRole('button', { name: /çıkacak/ }));
+  expect(await screen.findByText('Oda 201 · Çıkan Kişi')).toBeOnTheScreen();
+  expect(screen.queryByText('Oda 101 · Ali Veli')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: /gelecek/ }));
+  expect(await screen.findByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
+  await screen.findByText('boş oda');
+  expect(screen.queryByRole('button', { name: /boş oda/ })).toBeNull();
+});
+
+test('a card with two buttons puts them in one row, each flex 1; the list leaves room for the Fab', async () => {
+  data.departuresTomorrow = [item('S3', '201', 'Gelmemiş Kişi', { paymentReceived: false })];
+  await render(wrap(<Today />));
+  await openDepartures();
+  const geldi = await screen.findByLabelText('Geldi, Oda 201, Gelmemiş Kişi');
+  const odeme = screen.getByLabelText('Ödeme alındı, Oda 201, Gelmemiş Kişi');
+  // The nearest ancestor with flex 1 is the button's cell; both cells share one row container.
+  const cell = (node: typeof geldi) => {
+    let n = node.parent;
+    while (n && StyleSheet.flatten(n.props.style)?.flex !== 1) n = n.parent;
+    return n;
+  };
+  expect(cell(geldi)).not.toBeNull();
+  expect(cell(geldi)?.parent).toBe(cell(odeme)?.parent);
+  expect(StyleSheet.flatten(cell(geldi)?.parent?.props.style).flexDirection).toBe('row');
+  expect(StyleSheet.flatten(screen.getByTestId('today-scroll').props.contentContainerStyle).paddingBottom).toBe(FAB_SIZE + space.lg * 2);
 });

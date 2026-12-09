@@ -19,6 +19,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="group/[gid]" options={pushed(t('settings.groupTitle'))} />
       <Stack.Screen name="team" options={pushed(t('settings.team'))} />
       <Stack.Screen name="member/[uid]" options={pushed(t('team.memberTitle'))} />
+      <Stack.Screen name="invite/[iid]" options={pushed(t('team.inviteTitle'))} />
       <Stack.Screen name="personal" options={pushed(t('settings.personal'))} />
     </Stack>
   );

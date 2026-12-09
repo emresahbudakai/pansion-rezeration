@@ -2,24 +2,26 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
-import { invitesQueryKey, membersQueryKey, pensionQueryKey } from '@/settings/keys';
+import { inviteDaysLeft } from '@/settings/inviteDays';
+import { invitesQueryKey, membersQueryKey } from '@/settings/keys';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Icon } from '@/ui/Icon';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { Sheet } from '@/ui/Sheet';
+import { TextField } from '@/ui/TextField';
 
 type InviteRole = 'EDITOR' | 'VIEWER';
 
@@ -37,14 +39,6 @@ export default function Team() {
       unwrap(await api.GET('/api/pensions/{pid}/members', { params: { path: { pid: pensionId } } })),
     enabled: pensionId !== '',
   });
-  const pension = useQuery({
-    queryKey: pensionQueryKey(pensionId),
-    queryFn: async () =>
-      unwrap(await api.GET('/api/pensions/{pid}', { params: { path: { pid: pensionId } } })),
-    enabled: pensionId !== '' && manage,
-  });
-
-  const [role, setRole] = useState<InviteRole>('EDITOR');
   const queryClient = useQueryClient();
   const invites = useQuery({
     queryKey: invitesQueryKey(pensionId),
@@ -52,59 +46,26 @@ export default function Team() {
       unwrap(await api.GET('/api/pensions/{pid}/invites', { params: { path: { pid: pensionId } } })),
     enabled: pensionId !== '' && manage,
   });
-  const refreshInvites = () => queryClient.invalidateQueries({ queryKey: invitesQueryKey(pensionId) });
+  const [creating, setCreating] = useState(false);
   const create = useMutation({
-    mutationFn: async () =>
+    mutationFn: async ({ role, name }: { role: InviteRole; name: string }) =>
       unwrap(
         await api.POST('/api/pensions/{pid}/invites', {
           params: { path: { pid: pensionId } },
-          body: { role },
+          body: { role, name },
         }),
       ),
-    onSuccess: refreshInvites,
+    onSuccess: async (invite) => {
+      await queryClient.invalidateQueries({ queryKey: invitesQueryKey(pensionId) });
+      setCreating(false);
+      router.push({ pathname: '/settings/invite/[iid]', params: { iid: invite.code } });
+    },
   });
-  const revoke = useMutation({
-    mutationFn: async (code: string) =>
-      unwrap(
-        await api.DELETE('/api/pensions/{pid}/invites/{code}', {
-          params: { path: { pid: pensionId, code } },
-        }),
-      ),
-    onSettled: refreshInvites,
-  });
-  const confirmRevoke = (code: string) =>
-    Alert.alert(t('team.revokeTitle'), t('team.revokeMessage', { code }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('team.revoke'), style: 'destructive', onPress: () => revoke.mutate(code) },
-    ]);
-
-  const pensionName = pension.data?.name ?? '';
-  // Shown in the pension's own timezone, not the phone's.
-  const expires = (iso: string) =>
-    new Date(iso).toLocaleString('tr-TR', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-      timeZone: pension.data?.timezone,
-    });
 
   return (
-    <Screen
-      scroll
-      bar={
-        manage ? (
-          <ActionBar message={create.isError ? errorMessage(create.error, t) : null}>
-            <Button title={t('team.createInvite')} fullWidth loading={create.isPending} onPress={() => create.mutate()} />
-          </ActionBar>
-        ) : null
-      }>
+    <Screen scroll>
       {manage ? (
         <>
-          <SectionHeader title={t('team.inviteRole')} />
-          <ChoiceChipGroup>
-            {(['EDITOR', 'VIEWER'] as const).map((r) => (
-              <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
-            ))}
-          </ChoiceChipGroup>
           <SectionHeader title={t('team.activeInvites')} />
           {invites.isError ? (
             <>
@@ -115,45 +76,42 @@ export default function Team() {
             invites.data.length === 0 ? (
               <Text style={[type.body, { color: colors.textMuted }]}>{t('team.noInvites')}</Text>
             ) : (
-              invites.data.map((invite) => (
-                <Card key={invite.code} testID="invite-card" style={styles.invite}>
-                  <Text selectable style={[type.code, { color: colors.text }]}>
-                    {invite.code}
-                  </Text>
-                  <Text style={[type.body, { color: colors.textMuted }]}>
-                    {invite.role === 'EDITOR' ? t('team.inviteRoleEditor') : t('team.inviteRoleViewer')}
-                  </Text>
-                  <Text style={[type.body, { color: colors.textMuted }]}>
-                    {t('team.inviteUntil', { date: expires(invite.expiresAt) })}
-                  </Text>
-                  <View style={styles.actions}>
-                    <View style={styles.action}>
-                      <Button
-                        title={t('team.share')}
-                        variant="secondary"
-                        onPress={() =>
-                          void Share.share({
-                            message: t('team.inviteShareMessage', { pension: pensionName, code: invite.code }),
-                          })
-                        }
-                      />
-                    </View>
-                    <View style={styles.action}>
-                      <Button
-                        title={t('team.revoke')}
-                        variant="danger"
-                        loading={revoke.isPending && revoke.variables === invite.code}
-                        onPress={() => confirmRevoke(invite.code)}
-                      />
-                    </View>
-                  </View>
-                </Card>
-              ))
+              <View style={styles.rows}>
+                {invites.data.map((invite) => (
+                  <ListRow
+                    key={invite.code}
+                    title={invite.name ?? t('team.unnamed')}
+                    subtitle={t('team.daysLeft', { days: inviteDaysLeft(invite.expiresAt) })}
+                    right={<Icon name="chevronRight" />}
+                    onPress={() => router.push({ pathname: '/settings/invite/[iid]', params: { iid: invite.code } })}
+                  />
+                ))}
+              </View>
             )
           ) : (
             <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
           )}
-          {revoke.isError ? <ErrorText message={errorMessage(revoke.error, t)} /> : null}
+          <ActionBar>
+            <Button
+              title={t('team.createInvite')}
+              fullWidth
+              onPress={() => {
+                create.reset();
+                setCreating(true);
+              }}
+            />
+          </ActionBar>
+          <Sheet visible={creating} onClose={() => setCreating(false)}>
+            {/* Mounted per opening, so it starts empty every time. */}
+            {creating ? (
+              <InviteForm
+                busy={create.isPending}
+                error={create.isError ? errorMessage(create.error, t) : null}
+                onCreate={(role, name) => create.mutate({ role, name })}
+                onClose={() => setCreating(false)}
+              />
+            ) : null}
+          </Sheet>
         </>
       ) : null}
       <SectionHeader title={t('team.members')} />
@@ -186,9 +144,35 @@ export default function Team() {
   );
 }
 
+/** Small bottom window: who the invite is for, and the role. */
+type InviteFormProps = {
+  busy: boolean;
+  error: string | null;
+  onCreate: (role: InviteRole, name: string) => void;
+  onClose: () => void;
+};
+
+function InviteForm({ busy, error, onCreate, onClose }: InviteFormProps) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<InviteRole>('EDITOR');
+  const trimmed = name.trim();
+  return (
+    <>
+      <TextField label={t('team.inviteFor')} value={name} onChangeText={setName} maxLength={60} autoFocus />
+      <SectionHeader title={t('team.inviteRole')} />
+      <ChoiceChipGroup>
+        {(['EDITOR', 'VIEWER'] as const).map((r) => (
+          <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
+        ))}
+      </ChoiceChipGroup>
+      {error ? <ErrorText message={error} /> : null}
+      <Button title={t('team.createInvite')} fullWidth loading={busy} disabled={trimmed === ''} onPress={() => onCreate(role, trimmed)} />
+      <Button title={t('common.cancel')} variant="quiet" fullWidth onPress={onClose} />
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  invite: { gap: space.sm },
-  actions: { flexDirection: 'row', gap: space.sm },
-  action: { flex: 1 },
   rows: { gap: space.sm },
 });

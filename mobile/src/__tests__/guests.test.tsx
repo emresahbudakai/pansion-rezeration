@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/i18n';
@@ -194,4 +195,12 @@ test('result rows carry an initials avatar', async () => {
 test('the screen has a title header', async () => {
   await render(wrap(<Guests />));
   expect(screen.getByRole('header', { name: 'Misafirler' })).toBeOnTheScreen();
+});
+
+test('the history is a wrapping row of small chips, not full-width rows', async () => {
+  mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
+  await render(wrap(<Guests />));
+  const chip = await screen.findByRole('button', { name: 'Zeynep' });
+  expect(StyleSheet.flatten(chip.parent?.props.style).flexWrap).toBe('wrap');
+  expect(screen.getAllByTestId('tag')).toHaveLength(2);
 });

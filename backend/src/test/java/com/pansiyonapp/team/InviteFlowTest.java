@@ -44,6 +44,35 @@ class InviteFlowTest extends TeamTestBase {
     }
 
     @Test
+    void inviteNameIsTrimmedStoredAndListed() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"EDITOR\",\"name\":\"  Ayşe Hanım \"}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Ayşe Hanım"));
+        getJson(s.token(), url(s, "/invites")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Ayşe Hanım"));
+    }
+
+    @Test
+    void inviteNameIsOptionalForTheOlderApp() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"VIEWER\"}").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").doesNotExist());
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"VIEWER\",\"name\":\"   \"}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").doesNotExist());
+        assertThat(jdbc.queryForObject("select count(*) from invite_code where pension_id = ? and name is null",
+                Long.class, s.pensionId())).isEqualTo(2);
+    }
+
+    @Test
+    void inviteNameLongerThan60IsRejected() throws Exception {
+        Setup s = newPension();
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"VIEWER\",\"name\":\"" + "a".repeat(61) + "\"}")
+                .andExpect(status().isBadRequest());
+        postJson(s.token(), url(s, "/invites"), "{\"role\":\"VIEWER\",\"name\":\"" + "a".repeat(60) + "\"}")
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void viewerJoinsWithNotificationsOn() throws Exception {
         Setup s = newPension();
         String code = createInvite(s, "VIEWER");

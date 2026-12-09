@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { light } from '@/theme/colors';
 
 import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
@@ -88,7 +89,11 @@ let client: QueryClient;
 
 function wrap(node: React.ReactNode) {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 const patches = (path: string) => mockPatch.mock.calls.filter((c) => c[0] === path);
@@ -371,16 +376,19 @@ test('nights chips and the guest stepper edit the stay', async () => {
 });
 
 test('Vazgeç closes an untouched edit, and asks first once a field changed', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   await renderEdit();
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
   expect(mockBack).toHaveBeenCalledTimes(1);
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
   expect(mockBack).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(2));
 });
 
 test('edit form: section headers and the same primary Kaydet in the action bar', async () => {

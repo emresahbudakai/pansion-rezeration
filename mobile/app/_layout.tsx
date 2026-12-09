@@ -3,8 +3,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import '@/i18n';
 import { errorMessage } from '@/api/errors';
@@ -12,9 +14,11 @@ import { queryClient } from '@/api/queryClient';
 import { configureNotificationHandler } from '@/notifications/push';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
+import { applyThemePreference, loadThemePreference } from '@/theme/themePreference';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { DialogProvider } from '@/ui/Dialog';
 import { OfflineBanner } from '@/ui/OfflineBanner';
 import { useStackScreenOptions } from '@/ui/stackOptions';
 
@@ -106,18 +110,30 @@ function Gate() {
 export default function RootLayout() {
   // Icons are invisible until the font is in. A load error must not block startup, so only wait while it is pending.
   const [fontsLoaded, fontsError] = useFonts(Ionicons.font);
-  if (!fontsLoaded && fontsError == null) return null;
+  // The saved theme is applied before the first paint, so a chosen dark theme does not flash light on cold start.
+  const [themeReady, setThemeReady] = useState(false);
+  useEffect(() => {
+    loadThemePreference().then((pref) => {
+      applyThemePreference(pref);
+      setThemeReady(true);
+    });
+  }, []);
+  if ((!fontsLoaded && fontsError == null) || !themeReady) return null;
   return (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <StatusBar style="auto" />
-        <OfflineBanner />
-        {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
-        <View style={styles.fill}>
-          <Gate />
-        </View>
-      </SessionProvider>
-    </QueryClientProvider>
+    <KeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          <StatusBar style="auto" />
+          <OfflineBanner />
+          <DialogProvider>
+            {/* Own container: the loading overlay fills it and leaves the banner above visible. */}
+            <View style={styles.fill}>
+              <Gate />
+            </View>
+          </DialogProvider>
+        </SessionProvider>
+      </QueryClientProvider>
+    </KeyboardProvider>
   );
 }
 

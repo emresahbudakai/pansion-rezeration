@@ -9,7 +9,7 @@ export default function AppLayout() {
   useNotificationRouting();
   const { t } = useTranslation();
   const screenOptions = useStackScreenOptions();
-  // Forms cover the tabs as full-screen modals. The form draws its own "Vazgeç" in the header (FormCancel).
+  // Forms cover the tabs as full-screen modals. The form draws the header back arrow itself (FormCancel) and ends with a "Vazgeç" button.
   const form = (title: string) => ({ headerShown: true, title, presentation: 'fullScreenModal' as const });
   return (
     <Stack screenOptions={screenOptions}>

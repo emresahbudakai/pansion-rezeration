@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -23,6 +23,8 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
 import { Button } from '@/ui/Button';
+import { useFormCancel } from '@/ui/FormCancel';
+import { useConfirm } from '@/ui/Dialog';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
@@ -171,15 +173,7 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
     );
   }
   return (
-    <Screen
-      scroll
-      bar={
-        canEdit ? (
-          <ActionBar>
-            <Button title={t('guests.edit')} fullWidth onPress={() => setEditing(true)} />
-          </ActionBar>
-        ) : null
-      }>
+    <Screen scroll>
       <PersonHeader name={guest.name} phone={phone} detail={t('stays.visits', { count: guest.visitCount })} />
       {phone ? (
         <ActionTileRow>
@@ -193,6 +187,11 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
         </Card>
       ) : null}
       {staySections}
+      {canEdit ? (
+        <ActionBar>
+          <Button title={t('guests.edit')} fullWidth onPress={() => setEditing(true)} />
+        </ActionBar>
+      ) : null}
     </Screen>
   );
 }
@@ -201,6 +200,7 @@ type EditFormProps = { pensionId: string; countryCode: string; guest: Guest; onD
 
 function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormProps) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
@@ -242,11 +242,15 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
     onError: (error) => {
       const other = phoneOwner(error);
       if (!other) return;
-      Alert.alert(t('guests.mergeTitle'), t('guests.mergeQuestion', { otherGuestName: other.name }), [
-        // "No" keeps the form as typed.
-        { text: t('stays.no'), style: 'cancel' },
-        { text: t('stays.yes'), onPress: () => merge.mutate(other.id) },
-      ]);
+      // "No" keeps the form as typed.
+      void confirm({
+        title: t('guests.mergeTitle'),
+        message: t('guests.mergeQuestion', { otherGuestName: other.name }),
+        confirmLabel: t('stays.yes'),
+        cancelLabel: t('stays.no'),
+      }).then((yes) => {
+        if (yes) merge.mutate(other.id);
+      });
     },
   });
 
@@ -255,6 +259,8 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   // Same rule as the stay edit form: a phone can be changed but not removed.
   if ((phone.trim() === '' && guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const busy = save.isPending || merge.isPending;
+  // Vazgeç and Android back ask before dropping edits, like every other form; leaving means closing the edit mode.
+  const cancel = useFormCancel(buildGuestPatch(guest, { name, phone, note }) !== null, onDone);
   const submit = () => {
     const body = buildGuestPatch(guest, { name, phone, note });
     if (!body) {
@@ -269,15 +275,7 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   const error = saveError ?? merge.error;
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar
-          message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
-          <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
-          <Button title={t('guests.cancelEdit')} variant="quiet" fullWidth disabled={busy} onPress={onDone} />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <View style={styles.form}>
         <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
         <TextField
@@ -291,8 +289,13 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
           autoComplete="tel"
           maxLength={30}
         />
-        <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       </View>
+      <ActionBar
+        message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
+        <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
+        <Button title={t('common.cancel')} variant="quiet" fullWidth disabled={busy} onPress={cancel} />
+      </ActionBar>
       {children}
     </Screen>
   );

@@ -14,15 +14,13 @@ export default function Onboarding() {
   const { colors } = useTheme();
   const router = useRouter();
   return (
-    <Screen
-      bar={
-        <ActionBar>
-          <Button title={t('onboarding.createPension')} fullWidth onPress={() => router.push('/onboarding/create')} />
-          <Button title={t('onboarding.haveCode')} variant="secondary" fullWidth onPress={() => router.push('/onboarding/join')} />
-        </ActionBar>
-      }>
+    <Screen>
       <ScreenHeader title={t('onboarding.title')} />
       <Text style={[type.body, { color: colors.textMuted }]}>{t('onboarding.intro')}</Text>
+      <ActionBar>
+        <Button title={t('onboarding.createPension')} fullWidth onPress={() => router.push('/onboarding/create')} />
+        <Button title={t('onboarding.haveCode')} variant="secondary" fullWidth onPress={() => router.push('/onboarding/join')} />
+      </ActionBar>
     </Screen>
   );
 }

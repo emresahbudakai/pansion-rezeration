@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -28,6 +28,7 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
 import { Button } from '@/ui/Button';
+import { useChoice, useConfirm } from '@/ui/Dialog';
 import { Card } from '@/ui/Card';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
@@ -98,6 +99,8 @@ export default function StayDetailScreen() {
 
 function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pension: Pension; stay: Stay; fetching: boolean }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
+  const choose = useChoice();
   const { colors } = useTheme();
   const router = useRouter();
   const { edit: canEdit } = useCan();
@@ -184,16 +187,27 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       },
     );
   const askCancel = (reason: CancelReason, confirmTitle: string) => {
-    const keep = { text: t('common.cancel'), style: 'cancel' as const };
+    const title = t(`stays.cancelTitle.${reason}`);
+    const message = t('stays.cancelMessage');
+    const cancelLabel = t('common.cancel');
     // Decision 13: with other live rooms the owner picks the scope; the choice is also the confirmation.
-    const buttons = bookingScopeFits(reason, stay.siblings)
-      ? [
-          keep,
-          { text: t('stays.scopeStay'), onPress: () => cancel(reason, 'STAY') },
-          { text: t('stays.scopeBooking'), style: 'destructive' as const, onPress: () => cancel(reason, 'BOOKING') },
-        ]
-      : [keep, { text: confirmTitle, style: 'destructive' as const, onPress: () => cancel(reason, 'STAY') }];
-    Alert.alert(t(`stays.cancelTitle.${reason}`), t('stays.cancelMessage'), buttons);
+    if (bookingScopeFits(reason, stay.siblings)) {
+      void choose({
+        title,
+        message,
+        choices: [
+          { label: t('stays.scopeStay'), value: 'STAY' },
+          { label: t('stays.scopeBooking'), value: 'BOOKING', destructive: true },
+        ],
+        cancelLabel,
+      }).then((scope) => {
+        if (scope) cancel(reason, scope);
+      });
+      return;
+    }
+    void confirm({ title, message, confirmLabel: confirmTitle, cancelLabel, destructive: true }).then((yes) => {
+      if (yes) cancel(reason, 'STAY');
+    });
   };
   // Decision 4: the absolute new departure is sent, so a manual retry after STAY_CHANGED is safe.
   // Only a later day: shortening belongs to the edit screen, never to a mis-tap here.
@@ -372,20 +386,9 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       ) : null}
     </ActionBar>
   ) : null;
-  // The undo bar sits right above the action bar; without one it keeps clear of the bottom inset itself.
-  // Always a bar (possibly just the inset), so Screen keeps one tree and the scroll never jumps to the top.
-  const bar = actionBar ? (
-    <>
-      {undoBar}
-      {actionBar}
-    </>
-  ) : (
-    <SafeAreaView edges={['bottom']}>{undoBar}</SafeAreaView>
-  );
-
   return (
     <>
-      <Screen scroll bar={bar}>
+      <Screen scroll overlay={undoBar}>
         <PersonHeader
           name={stay.guest.name}
           phone={phone}
@@ -472,6 +475,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
             {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
           </Text>
         ) : null}
+
+        {actionBar}
       </Screen>
       <CheckInSheet
         visible={checkInOpen}

@@ -138,6 +138,10 @@
   },
   "settings": {
     "signOut": "Çıkış yap",
+    "sectionAppearance": "Görünüm",
+    "themeSystem": "Sistem",
+    "themeLight": "Açık",
+    "themeDark": "Koyu",
     "sectionManage": "Yönetim",
     "sectionAccount": "Hesap",
     "pension": "Pansiyon",
@@ -189,13 +193,18 @@
   },
   "team": {
     "members": "Üyeler",
-    "createInvite": "Davet kodu oluştur",
+    "createInvite": "Davet oluştur",
+    "inviteFor": "Kimin için?",
+    "unnamed": "İsimsiz",
+    "daysLeft": "{{days}} gün kaldı",
+    "inviteTitle": "Davet",
+    "inviteNotFound": "Davet bulunamadı.",
     "activeInvites": "Aktif davet kodları",
     "noInvites": "Aktif davet kodu yok",
     "inviteRole": "Davet edilecek rol",
     "inviteRoleEditor": "Düzenleyebilir",
     "inviteRoleViewer": "Sadece görüntüler",
-    "inviteUntil": "{{date}} tarihine kadar",
+    "inviteUntil": "{{days}} gün kaldı · {{date}} tarihine kadar",
     "revoke": "İptal et",
     "revokeTitle": "Davet kodu iptal edilsin mi?",
     "revokeMessage": "{{code}} kodu artık kullanılamayacak.",
@@ -256,7 +265,6 @@
     "rooms": "Odalar",
     "roomLine": "{{room}} · {{beds}}",
     "roomGuests": "{{room}} kişi sayısı",
-    "removeRoom": "Kaldır",
     "removeRoomLabel": "{{room}} kaldır",
     "addRoom": "Oda ekle",
     "addRoomOption": "{{room}} ({{beds}})",
@@ -392,7 +400,6 @@
     "noStays": "Kayıtlı kalış yok.",
     "stayLine": "{{range}} · {{people}}",
     "edit": "Düzenle",
-    "cancelEdit": "Vazgeç",
     "reason": {
       "CANCELLED": "İptal edildi",
       "NO_SHOW": "Gelmedi",
@@ -406,7 +413,7 @@
     "beds": "{{count}} kişilik"
   },
   "tabs": {
-    "occupancy": "Doluluk",
+    "occupancy": "Takvim",
     "today": "Bugün",
     "guests": "Misafirler",
     "settings": "Ayarlar"

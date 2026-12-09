@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import '@/i18n';
 
 import { dark, light } from '@/theme/colors';
+import { hit, space, type } from '@/theme/tokens';
 
 import { ActionBar } from './ActionBar';
 import { ActionTile, ActionTileRow } from './ActionTile';
@@ -24,9 +26,8 @@ import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
 import { Sheet } from './Sheet';
 import { StatusBadge } from './StatusBadge';
-import { Tag } from './Tag';
+import { Tag, TagGroup } from './Tag';
 import { TextField } from './TextField';
-import { TextLink } from './TextLink';
 
 const [BADGE, BODY, RIGHT] = ['3. gelişi', 'İçerik', 'Sağ'];
 const flat = (el: { props: { style?: unknown } }) => (StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {}) as ReactNative.TextStyle;
@@ -46,10 +47,17 @@ describe.each([
     expect(flat(screen.getByText('Kaydet')).color).toBe(colors.onPrimary);
   });
 
-  test('Button danger has no fill and red text', async () => {
+  test('Button danger is outlined red with no fill and red text', async () => {
     await render(<Button title="Sil" variant="danger" onPress={jest.fn()} />);
     expect(flat(screen.getByRole('button')).backgroundColor).toBeUndefined();
+    expect(flat(screen.getByRole('button'))).toMatchObject({ borderColor: colors.danger, borderWidth: 1.5 });
     expect(flat(screen.getByText('Sil')).color).toBe(colors.danger);
+  });
+
+  test('Button sizes come from the tokens: 44 dp tall, lg x sm padding, bodyStrong title', async () => {
+    await render(<Button title="Kaydet" onPress={jest.fn()} />);
+    expect(flat(screen.getByRole('button'))).toMatchObject({ minHeight: hit.min, paddingHorizontal: space.lg, paddingVertical: space.sm });
+    expect(flat(screen.getByText('Kaydet'))).toMatchObject({ fontSize: type.bodyStrong.fontSize, fontWeight: type.bodyStrong.fontWeight });
   });
 
   test('Button secondary has a primary border and text, and an optional icon', async () => {
@@ -59,12 +67,12 @@ describe.each([
     expect(screen.getByTestId('icon-add')).toBeOnTheScreen();
   });
 
-  test('Button quiet is muted text with no fill or border, 48 dp tall', async () => {
+  test('Button quiet is muted text with no fill or border, 44 dp tall', async () => {
     await render(<Button title="Vazgeç" variant="quiet" fullWidth onPress={jest.fn()} />);
     const button = screen.getByRole('button', { name: 'Vazgeç' });
     expect(flat(button).backgroundColor).toBeUndefined();
     expect(flat(button).borderWidth).toBeUndefined();
-    expect(flat(button).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByText('Vazgeç')).color).toBe(colors.textMuted);
   });
 
@@ -78,12 +86,12 @@ describe.each([
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test('IconButton is a 48 dp labelled button around a surfaceAlt square with the icon', async () => {
+  test('IconButton is a 44 dp labelled button around a surfaceAlt square with the icon', async () => {
     const onPress = jest.fn();
     const { rerender } = await render(<IconButton icon="chevronLeft" accessibilityLabel="Önceki" onPress={onPress} />);
     const button = screen.getByRole('button', { name: 'Önceki' });
-    expect(flat(button).width).toBeGreaterThanOrEqual(48);
-    expect(flat(button).height).toBeGreaterThanOrEqual(48);
+    expect(flat(button).width).toBeGreaterThanOrEqual(hit.min);
+    expect(flat(button).height).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByTestId('icon-button-square')).backgroundColor).toBe(colors.surfaceAlt);
     expect(screen.getByTestId('icon-chevron-back')).toBeOnTheScreen();
     await fireEvent.press(button);
@@ -92,11 +100,11 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
   });
 
-  test('Pill is a soft primary button, 48 dp tall to touch', async () => {
+  test('Pill is a soft primary button, 44 dp tall to touch', async () => {
     const onPress = jest.fn();
     await render(<Pill title="Bugün" onPress={onPress} />);
     const pill = screen.getByRole('button', { name: 'Bugün' });
-    expect(flat(pill).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(pill).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByTestId('pill')).backgroundColor).toBe(colors.primarySoft);
     expect(flat(screen.getByText('Bugün')).color).toBe(colors.onPrimarySoft);
     await fireEvent.press(pill);
@@ -149,12 +157,12 @@ describe.each([
     expect(flat(screen.getByText('+905321112233 · 3 kez geldi')).color).toBe(colors.textMuted);
   });
 
-  test('PersonHeader name can be a 48 dp link', async () => {
+  test('PersonHeader name can be a 44 dp link', async () => {
     const onPress = jest.fn();
     await render(<PersonHeader name="Ali Veli" onNamePress={onPress} nameHint="Misafiri açar" />);
     const link = screen.getByRole('link', { name: 'Ali Veli' });
     expect(link.props.accessibilityHint).toBe('Misafiri açar');
-    expect(flat(link).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(link).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(screen.queryByText('·')).toBeNull();
     await fireEvent.press(link);
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -171,6 +179,13 @@ describe.each([
     await fireEvent(input, 'blur');
     expect(flat(screen.getByTestId('text-field-box')).borderColor).toBe(colors.border);
     expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  test('multiline TextField is at least three lines tall and has no fixed height', async () => {
+    await render(<TextField label="Not" value="" onChangeText={jest.fn()} multiline />);
+    const input = flat(screen.getByLabelText('Not'));
+    expect(input.minHeight).toBe(60);
+    expect(input.height).toBeUndefined();
   });
 
   test('TextField with an error has a danger border and the message', async () => {
@@ -220,12 +235,12 @@ describe.each([
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  test('Checkbox is a 48 dp labelled checkbox with a tick when checked', async () => {
+  test('Checkbox is a 44 dp labelled checkbox with a tick when checked', async () => {
     const onPress = jest.fn();
     const { rerender } = await render(<Checkbox label="Kapora alındı mı?" checked={false} onPress={onPress} />);
     const box = screen.getByRole('checkbox', { name: 'Kapora alındı mı?' });
     expect(box).not.toBeChecked();
-    expect(flat(box).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(box).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByTestId('checkbox-box')).borderColor).toBe(colors.primary);
     expect(screen.queryByTestId('icon-checkmark')).toBeNull();
     await fireEvent.press(box);
@@ -241,7 +256,7 @@ describe.each([
     const { rerender } = await render(<ChoiceChip label="Oda 101" selected={false} onPress={onPress} />);
     const chip = screen.getByRole('radio', { name: 'Oda 101' });
     expect(chip).not.toBeChecked();
-    expect(flat(chip).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(chip).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(chip).backgroundColor).toBe(colors.surface);
     await fireEvent.press(chip);
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -275,16 +290,6 @@ describe.each([
     await fireEvent.press(chip);
     expect(onPress).not.toHaveBeenCalled();
     expect(flat(chip).opacity).toBeLessThan(1);
-  });
-
-  test('TextLink is a 48 dp button with primary underlined text', async () => {
-    const onPress = jest.fn();
-    await render(<TextLink title="Tarih seç" onPress={onPress} />);
-    const link = screen.getByRole('button', { name: 'Tarih seç' });
-    expect(flat(link).minHeight).toBeGreaterThanOrEqual(48);
-    expect(flat(screen.getByText('Tarih seç'))).toMatchObject({ color: colors.primary, textDecorationLine: 'underline' });
-    await fireEvent.press(link);
-    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   test('a selected card adds a 2 px primary frame', async () => {
@@ -332,7 +337,7 @@ describe.each([
     expect(order[0]).toBe(LONG);
   });
 
-  test('ActionTile is an equal-width 48 dp labelled button with its icon', async () => {
+  test('ActionTile is an equal-width 44 dp labelled button with its icon', async () => {
     const onPress = jest.fn();
     await render(
       <ActionTileRow>
@@ -342,7 +347,7 @@ describe.each([
     );
     const tile = screen.getByRole('button', { name: 'Ara' });
     expect(flat(tile)).toMatchObject({ flex: 1, backgroundColor: colors.surface });
-    expect(flat(tile).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(tile).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByText('Ara')).color).toBe(colors.text);
     expect(screen.getByTestId('icon-call-outline', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByTestId('action-tiles')).toBeOnTheScreen();
@@ -364,6 +369,29 @@ describe.each([
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  test('Sheet lifts its panel above the keyboard: backdrop and panel sit in a keyboard-avoiding view', async () => {
+    await render(
+      <Sheet visible onClose={jest.fn()}>
+        <Text>{BODY}</Text>
+      </Sheet>,
+    );
+    const avoider = screen.getByTestId('sheet-avoider');
+    expect(within(avoider).getByTestId('sheet')).toBeOnTheScreen();
+    expect(within(avoider).getByTestId('sheet-backdrop')).toBeOnTheScreen();
+  });
+
+  test('Sheet keeps its content above the system gesture bar: bottom inset plus space.lg', async () => {
+    const metrics = { frame: { x: 0, y: 0, width: 360, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Sheet visible onClose={jest.fn()}>
+          <Text>{BODY}</Text>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    expect(flat(screen.getByTestId('sheet')).paddingBottom).toBe(34 + space.lg);
+  });
+
   test('ListRow takes an accessibility label', async () => {
     await render(<ListRow title="Oda 102" subtitle="2 kişi" accessibilityLabel="Oda 102, 2 kişi, Geldi" onPress={jest.fn()} />);
     // No margin of its own: the list around the rows sets the 8 dp gap, so spacing never doubles.
@@ -376,4 +404,20 @@ test('InfoRow shows the label and the value', async () => {
   await render(<InfoRow label="Kişi sayısı"><Text>{VALUE}</Text></InfoRow>);
   expect(screen.getByText('Kişi sayısı')).toBeOnTheScreen();
   expect(screen.getByText('2 kişi')).toBeOnTheScreen();
+});
+
+test('a Tag with onPress is a tappable small chip', async () => {
+  const onPress = jest.fn();
+  await render(
+    <TagGroup>
+      <Tag label="Zeynep" onPress={onPress} />
+    </TagGroup>,
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Zeynep' }));
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test('a tappable Tag has a touch area of at least 44 dp', async () => {
+  await render(<Tag label="Zeynep" onPress={jest.fn()} />);
+  expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Zeynep' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
 });

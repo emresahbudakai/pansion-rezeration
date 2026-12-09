@@ -88,19 +88,7 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
   });
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={!changed || !valid}
-            loading={save.isPending}
-            onPress={() => save.mutate()}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <TextField
         label={t('settings.pensionName')}
         value={name}
@@ -119,6 +107,15 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
       <TimeField label={t('settings.morningTime')} value={morning} onChange={setMorning} />
       <TimeField label={t('settings.eveningTime')} value={evening} onChange={setEvening} />
       <Checkbox label={t('settings.depositTracking')} checked={deposit} onPress={() => setDeposit(!deposit)} />
+      <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={!changed || !valid}
+          loading={save.isPending}
+          onPress={() => save.mutate()}
+        />
+      </ActionBar>
     </Screen>
   );
 }

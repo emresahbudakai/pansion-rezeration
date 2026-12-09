@@ -32,6 +32,9 @@ public class InviteCode {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
+    @Column(length = 60)
+    private String name;
+
     @Column(name = "used_at")
     private Instant usedAt;
 
@@ -44,7 +47,8 @@ public class InviteCode {
     protected InviteCode() {
     }
 
-    public InviteCode(UUID pensionId, String code, Role role, Instant expiresAt, Instant createdAt) {
+    public InviteCode(UUID pensionId, String code, Role role, String name, Instant expiresAt, Instant createdAt) {
+        this.name = name;
         this.pensionId = pensionId;
         this.code = code;
         this.role = role;
@@ -71,6 +75,10 @@ public class InviteCode {
 
     public Role getRole() {
         return role;
+    }
+
+    public String getName() {
+        return name;
     }
 
     public Instant getExpiresAt() {

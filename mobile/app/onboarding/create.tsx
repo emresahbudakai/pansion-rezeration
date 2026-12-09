@@ -46,20 +46,17 @@ export default function CreatePension() {
   };
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={error}>
-          <Button
-            title={t('onboarding.createSubmit')}
-            fullWidth
-            onPress={submit}
-            loading={busy}
-            disabled={name.trim().length === 0}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <TextField label={t('onboarding.pensionName')} value={name} onChangeText={setName} maxLength={100} />
+      <ActionBar message={error}>
+        <Button
+          title={t('onboarding.createSubmit')}
+          fullWidth
+          onPress={submit}
+          loading={busy}
+          disabled={name.trim().length === 0}
+        />
+      </ActionBar>
     </Screen>
   );
 }

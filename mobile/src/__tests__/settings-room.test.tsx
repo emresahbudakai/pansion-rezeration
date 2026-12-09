@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { DialogProvider } from '@/ui/Dialog';
 import { dark, light } from '@/theme/colors';
 
 import Group from '../../app/(app)/(tabs)/settings/group/[gid]';
@@ -58,7 +59,11 @@ const structure = {
 
 function wrap(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false, gcTime: Infinity } } });
-  return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <DialogProvider>{node}</DialogProvider>
+    </QueryClientProvider>
+  );
 }
 
 beforeEach(() => {
@@ -128,28 +133,24 @@ test('editing after a beds warning drops the confirm button', async () => {
 
 /** Presses Arşivle and confirms the dialog. */
 async function archiveConfirmed() {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
-  await act(async () => {
-    alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
-  });
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Arşivle' }));
 }
 
 test('archive asks for confirmation before archiving', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<Room />));
   await screen.findByLabelText('Oda adı / numarası');
   await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
-  expect(alert).toHaveBeenCalledTimes(1);
-  expect(alert.mock.calls[0][0]).toBe('Oda arşivlensin mi?');
+  const dialog = within(screen.getByTestId('dialog'));
+  expect(dialog.getByText('Oda arşivlensin mi?')).toBeOnTheScreen();
   expect(mockPost).not.toHaveBeenCalled();
 
   // Cancel does nothing; the destructive button archives.
-  const buttons = alert.mock.calls[0][2]!;
-  expect(buttons.find((b) => b.style === 'cancel')!.onPress).toBeUndefined();
-  await act(async () => {
-    buttons.find((b) => b.style === 'destructive')!.onPress!();
-  });
+  await fireEvent.press(dialog.getByRole('button', { name: 'Vazgeç' }));
+  expect(screen.queryByTestId('dialog')).toBeNull();
+  expect(mockPost).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Arşivle' }));
+  await fireEvent.press(within(screen.getByTestId('dialog')).getByRole('button', { name: 'Arşivle' }));
   await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
   expect(mockPost.mock.calls[0][0]).toBe('/api/pensions/{pid}/rooms/{rid}/archive');
   expect(mockPost.mock.calls[0][1].params.path).toEqual({ pid: 'p-1', rid: 'r-1' });
@@ -246,16 +247,19 @@ test('group rename: Diğer is normalized and may not match another group', async
 });
 
 test('new room: Vazgeç closes an untouched form, and asks first once a name is typed', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   await render(wrap(<NewRoom />));
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
   expect(mockBack).toHaveBeenCalledTimes(1);
 
   await fireEvent.changeText(screen.getByLabelText('Oda adı / numarası'), '301');
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
-  expect(Alert.alert).toHaveBeenCalledWith('Değişiklikler kaydedilmeyecek', undefined, expect.any(Array));
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
   expect(mockBack).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Düzenlemeye devam et' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Çık' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(2));
 });
 
 // --- Plan 9 redesign: one save button, one look ---

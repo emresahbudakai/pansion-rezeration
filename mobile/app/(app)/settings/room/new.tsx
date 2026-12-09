@@ -13,7 +13,7 @@ import { bedsLabel } from '@/stays/roomLabel';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
-import { FormCancel } from '@/ui/FormCancel';
+import { FormCancel, useFormCancel } from '@/ui/FormCancel';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
@@ -50,21 +50,10 @@ export default function NewRoom() {
   const presetId = groups.find((g) => g.id === presetGroupId && !g.isDefault)?.id ?? null;
   const groupId = picked === undefined ? presetId : picked;
   const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== presetId;
+  const cancel = useFormCancel(dirty);
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={name.trim() === ''}
-            loading={save.isPending}
-            onPress={() => save.mutate()}
-          />
-        </ActionBar>
-      }>
-      <FormCancel dirty={dirty} />
+    <Screen scroll>
+      <FormCancel onCancel={cancel} />
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
       <SectionHeader title={t('settings.roomBeds')} />
       <Stepper value={beds} min={1} max={BEDS_MAX} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />
@@ -83,6 +72,16 @@ export default function NewRoom() {
           </ChoiceChipGroup>
         </>
       ) : null}
+      <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={name.trim() === ''}
+          loading={save.isPending}
+          onPress={() => save.mutate()}
+        />
+        <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
+      </ActionBar>
     </Screen>
   );
 }

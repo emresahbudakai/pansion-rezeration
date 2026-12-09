@@ -46,12 +46,11 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
-import { FormCancel } from '@/ui/FormCancel';
+import { FormCancel, useFormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
-import { TextLink } from '@/ui/TextLink';
 import { TimeField } from '@/ui/TimeField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { RoomCard } from '@/stays/RoomCard';
@@ -111,12 +110,13 @@ export default function NewStay() {
     enabled: pensionId !== '',
   });
   const structure = useStructure();
+  const cancelLoading = useFormCancel(false);
 
   if (!pension.data || !structure.data) {
     const error = pension.error ?? structure.error;
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
-        <FormCancel dirty={false} />
+        <FormCancel onCancel={cancelLoading} />
         {error ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
@@ -330,6 +330,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     depositReceived ||
     depositAmount !== '' ||
     optionTouched;
+  const cancel = useFormCancel(dirty);
 
   const form = (option: boolean): BookingForm => ({
     today,
@@ -365,11 +366,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const setOwnDates = (roomId: string, ownDates: RoomLine['ownDates']) =>
     setLines((ls) => ls.map((l) => (l.roomId === roomId ? { ...l, ownDates } : l)));
   const removeLine = (roomId: string) => setLines((ls) => ls.filter((l) => l.roomId !== roomId));
-  const addLine = (room: Room) => {
-    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }]));
-    setOpenRoom(room.id);
-    setAdding(false);
-  };
   // One card is open at a time; when the open one is removed, the first card opens.
   const openId = lines.some((l) => l.roomId === openRoom) ? openRoom : lines[0]?.roomId;
 
@@ -400,6 +396,19 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   } else if (apiError?.problem && apiError.code === 'OPTION_HELD') {
     notice = [...optionHeldLines(apiError.problem, t, tz), t('stays.overrideWarning')];
   }
+  // A room that shows as occupied (a refusal notice on its card, or the busy hint of the common dates)
+  // is dropped when another room is added: the owner is replacing it.
+  const addLine = (room: Room) => {
+    const conflicted = new Set(cardNotice.keys());
+    for (const l of lines) if (l.ownDates === null && freeIds && !freeIds.has(l.roomId)) conflicted.add(l.roomId);
+    setLines((ls) =>
+      ls.some((l) => l.roomId === room.id)
+        ? ls
+        : [...ls.filter((l) => !conflicted.has(l.roomId)), { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }],
+    );
+    setOpenRoom(room.id);
+    setAdding(false);
+  };
   // The exact body that was refused, sent again with the option override.
   const overrideBody = apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
 
@@ -424,7 +433,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     revealOption.current = false;
     scroll.current?.scrollToEnd({ animated: true });
   };
-  const bar = (
+  const actions = (
     <ActionBar message={barMessage}>
       {overrideBody ? (
         <Button
@@ -459,13 +468,14 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           }}
         />
       ) : null}
+      <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
     </ActionBar>
   );
 
   return (
     <>
-      <FormCancel dirty={dirty} />
-      <Screen scroll scrollRef={scroll} onContentSizeChange={revealOnLayout} bar={bar}>
+      <FormCancel onCancel={cancel} />
+      <Screen scroll scrollRef={scroll} onContentSizeChange={revealOnLayout}>
         <SectionHeader title={t('stays.guestSection')} />
         <TextField
           label={t('stays.phone')}
@@ -489,12 +499,12 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           maxLength={GUEST_NAME_MAX}
           trailing={visits ? <Tag label={visits} /> : null}
         />
-        <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
         <SectionHeader title={t('stays.dates')} />
         <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
         <NightsPicker checkIn={checkIn} nights={nights} onChange={(n) => setCheckOut(addDays(checkIn, n))} max={STAY_NIGHTS_MAX} />
-        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
         {pickingCheckOut ? (
           <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
         ) : null}
@@ -580,6 +590,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           </>
         ) : null}
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+        {actions}
       </Screen>
     </>
   );

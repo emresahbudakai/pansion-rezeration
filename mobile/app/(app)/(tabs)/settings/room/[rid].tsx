@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
@@ -16,6 +16,7 @@ import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Dialog';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
@@ -86,14 +87,12 @@ function Archived({ pensionId, rid }: { pensionId: string; rid: string }) {
     },
   });
   return (
-    <Screen
-      bar={
-        <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
-          <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
-          <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
-        </ActionBar>
-      }>
+    <Screen>
       <Text style={[type.heading, { color: colors.text }]}>{t('settings.archived')}</Text>
+      <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
+        <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
+        <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
+      </ActionBar>
     </Screen>
   );
 }
@@ -110,6 +109,7 @@ function RoomForm({
   onArchived: () => void;
 }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -153,10 +153,15 @@ function RoomForm({
   });
 
   const confirmArchive = () =>
-    Alert.alert(t('settings.archiveTitle'), t('settings.archiveMessage', { name: roomLabel(room.name) }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('settings.archive'), style: 'destructive', onPress: () => archive.mutate() },
-    ]);
+    void confirm({
+      title: t('settings.archiveTitle'),
+      message: t('settings.archiveMessage', { name: roomLabel(room.name) }),
+      confirmLabel: t('settings.archive'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    }).then((yes) => {
+      if (yes) archive.mutate();
+    });
 
   const groupRooms = structure.groups.find((g) => g.id === room.groupId)?.rooms ?? [];
   const index = groupRooms.findIndex((r) => r.id === room.id);
@@ -181,22 +186,7 @@ function RoomForm({
   const futureStays = archiveError?.code === 'ROOM_HAS_FUTURE_STAYS' ? archiveError.problem?.stays : undefined;
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
-          {bedsBelow ? (
-            <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
-          ) : null}
-          <Button
-            title={t('common.save')}
-            fullWidth
-            disabled={!changed || busy}
-            loading={save.isPending}
-            onPress={() => save.mutate(false)}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <TextField
         label={t('settings.roomName')}
         value={name}
@@ -277,6 +267,18 @@ function RoomForm({
         loading={archive.isPending}
         onPress={confirmArchive}
       />
+      <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
+        {bedsBelow ? (
+          <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
+        ) : null}
+        <Button
+          title={t('common.save')}
+          fullWidth
+          disabled={!changed || busy}
+          loading={save.isPending}
+          onPress={() => save.mutate(false)}
+        />
+      </ActionBar>
     </Screen>
   );
 }

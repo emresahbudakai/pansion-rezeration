@@ -752,14 +752,16 @@ export interface components {
             /** Format: int32 */
             sortOrder: number;
         };
-        RoleRequest: {
+        CreateInviteRequest: {
             /** @enum {string} */
             role: "OWNER" | "EDITOR" | "VIEWER";
+            name?: string;
         };
         InviteDto: {
             code: string;
             /** @enum {string} */
             role: "OWNER" | "EDITOR" | "VIEWER";
+            name?: string | null;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -915,6 +917,10 @@ export interface components {
             groupId?: string;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        RoleRequest: {
+            /** @enum {string} */
+            role: "OWNER" | "EDITOR" | "VIEWER";
         };
         MemberView: {
             /** Format: uuid */
@@ -1646,7 +1652,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RoleRequest"];
+                "application/json": components["schemas"]["CreateInviteRequest"];
             };
         };
         responses: {

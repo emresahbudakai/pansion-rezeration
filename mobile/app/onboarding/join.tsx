@@ -42,19 +42,7 @@ export default function JoinPension() {
   };
 
   return (
-    <Screen
-      scroll
-      bar={
-        <ActionBar message={error}>
-          <Button
-            title={t('onboarding.joinSubmit')}
-            fullWidth
-            onPress={submit}
-            loading={busy}
-            disabled={normalizeInviteCode(code).length === 0}
-          />
-        </ActionBar>
-      }>
+    <Screen scroll>
       <TextField
         label={t('onboarding.inviteCode')}
         value={code}
@@ -63,6 +51,15 @@ export default function JoinPension() {
         autoCorrect={false}
         maxLength={12}
       />
+      <ActionBar message={error}>
+        <Button
+          title={t('onboarding.joinSubmit')}
+          fullWidth
+          onPress={submit}
+          loading={busy}
+          disabled={normalizeInviteCode(code).length === 0}
+        />
+      </ActionBar>
     </Screen>
   );
 }

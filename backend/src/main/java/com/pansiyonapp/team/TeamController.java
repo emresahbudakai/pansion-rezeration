@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.pansiyonapp.team.MembershipRepository.MemberView;
 import com.pansiyonapp.team.TeamDtos.AcceptRequest;
+import com.pansiyonapp.team.TeamDtos.CreateInviteRequest;
 import com.pansiyonapp.team.TeamDtos.InviteDto;
 import com.pansiyonapp.team.TeamDtos.JoinedDto;
 import com.pansiyonapp.team.TeamDtos.RoleRequest;
@@ -36,8 +37,8 @@ public class TeamController {
     @Operation(operationId = "createInvite")
     @PostMapping("/api/pensions/{pid}/invites")
     @ResponseStatus(HttpStatus.CREATED)
-    InviteDto createInvite(@PathVariable UUID pid, @Valid @RequestBody RoleRequest request) {
-        return service.createInvite(pid, request.role());
+    InviteDto createInvite(@PathVariable UUID pid, @Valid @RequestBody CreateInviteRequest request) {
+        return service.createInvite(pid, request.role(), request.name());
     }
 
     @Operation(operationId = "listInvites")

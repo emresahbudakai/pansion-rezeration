@@ -11,11 +11,11 @@ import { STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Checkbox } from '@/ui/Checkbox';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { Icon } from '@/ui/Icon';
+import { IconButton } from '@/ui/IconButton';
 import { DateField } from '@/ui/DateField';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
@@ -72,23 +72,16 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
             <Text style={[type.subheading, styles.title, { color: colors.text }]}>
               {t('stays.roomLine', { room: label, beds: bedsLabel(room.beds) })}
             </Text>
-            <Stepper
-              value={line.guestCount}
-              min={MIN_GUESTS}
-              max={maxGuests(room.beds)}
-              onChange={onGuests}
-              label={t('stays.roomGuests', { room: label })}
-              format={(n) => t('stays.guestsValue', { count: n })}
-            />
+            <IconButton icon="close" accessibilityLabel={t('stays.removeRoomLabel', { room: label })} onPress={onRemove} />
           </View>
-          <View style={styles.remove}>
-            <Button
-              title={t('stays.removeRoom')}
-              variant="danger"
-              accessibilityLabel={t('stays.removeRoomLabel', { room: label })}
-              onPress={onRemove}
-            />
-          </View>
+          <Stepper
+            value={line.guestCount}
+            min={MIN_GUESTS}
+            max={maxGuests(room.beds)}
+            onChange={onGuests}
+            label={t('stays.roomGuests', { room: label })}
+            format={(n) => t('stays.guestsValue', { count: n })}
+          />
           {line.guestCount > room.beds ? (
             <Text style={[type.body, { color: colors.status.attention.color }]}>
               {t('stays.overBeds', { room: label, beds: bedsLabel(room.beds), count: line.guestCount })}
@@ -137,9 +130,8 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
 
 const styles = StyleSheet.create({
   line: { gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   title: { flexShrink: 1 },
-  remove: { alignSelf: 'flex-start' },
   summary: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   own: { gap: space.md },
 });

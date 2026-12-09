@@ -80,7 +80,7 @@ const presentationOf = (text: string) => {
 const expectHeader = (title: string) =>
   expect(screen.container.queryAll((n) => n.props.title === title).length).toBeGreaterThan(0);
 
-test('stay detail opened from Doluluk stays in the Doluluk tab, with the tab bar and a back button', async () => {
+test('stay detail opened from Takvim stays in the Takvim tab, with the tab bar and a back button', async () => {
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await go('/stays/S1');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(occupancy)', 'stays', '[sid]']);
@@ -175,7 +175,7 @@ const open = async (href: string | undefined) => {
 };
 
 test('a stay notification right after start opens the stay in Bugün, with Bugün beneath it', async () => {
-  // The app always starts on Doluluk; the tap is handled once the tabs are up.
+  // The app always starts on Takvim; the tap is handled once the tabs are up.
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await open(stayTap?.href);
   expectInTab(r, '(today)');
@@ -247,7 +247,7 @@ const tapTab = async (label: string) => {
 test('switching tabs keeps each tab where it was; tapping the active tab again goes to its first screen', async () => {
   const r = await renderRouter(routes, { initialUrl: '/settings' });
   await go('/settings/pension');
-  await tapTab('Doluluk');
+  await tapTab('Takvim');
   expect(r.getPathname()).toBe('/occupancy');
   await tapTab('Ayarlar');
   expect(r.getPathname()).toBe('/settings/pension');
@@ -256,13 +256,13 @@ test('switching tabs keeps each tab where it was; tapping the active tab again g
   expect(tabStack(r, 'settings').map((x) => x.name)).toEqual(['index']);
 });
 
-test('tapping the active Doluluk tab with a stay open goes back to the occupancy screen', async () => {
+test('tapping the active Takvim tab with a stay open goes back to the occupancy screen', async () => {
   const r = await renderRouter(routes, { initialUrl: '/occupancy' });
   await go('/stays/S1');
   await tapTab('Bugün');
-  await tapTab('Doluluk');
+  await tapTab('Takvim');
   expect(r.getSegments()).toEqual(['(app)', '(tabs)', '(occupancy)', 'stays', '[sid]']);
-  await tapTab('Doluluk');
+  await tapTab('Takvim');
   expect(r.getPathname()).toBe('/occupancy');
   expect(tabStack(r, '(occupancy)').map((x) => x.name)).toEqual(['occupancy']);
 });

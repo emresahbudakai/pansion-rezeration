@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -10,6 +10,7 @@ import { membersQueryKey } from '@/settings/keys';
 import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { useConfirm } from '@/ui/Dialog';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { PersonHeader } from '@/ui/PersonHeader';
@@ -18,6 +19,7 @@ import { SectionHeader } from '@/ui/SectionHeader';
 
 export default function Member() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -72,10 +74,15 @@ export default function Member() {
   }
 
   const confirmRemove = () =>
-    Alert.alert(t('team.removeTitle'), t('team.removeMessage', { name: member.name }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('team.remove'), style: 'destructive', onPress: () => remove.mutate() },
-    ]);
+    void confirm({
+      title: t('team.removeTitle'),
+      message: t('team.removeMessage', { name: member.name }),
+      confirmLabel: t('team.remove'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    }).then((yes) => {
+      if (yes) remove.mutate();
+    });
 
   return (
     <Screen scroll>

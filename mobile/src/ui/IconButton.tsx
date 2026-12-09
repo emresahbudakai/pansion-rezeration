@@ -7,8 +7,8 @@ import { Icon, type IconName } from './Icon';
 
 type Props = { icon: IconName; accessibilityLabel: string; onPress: () => void; disabled?: boolean };
 
-// A 48 dp touch area with a 36 dp square drawn inside (Android ignores hitSlop past the parent's bounds).
-const SQUARE = 36;
+// A 44 dp touch area with a 32 dp square drawn inside (Android ignores hitSlop past the parent's bounds).
+const SQUARE = 32;
 
 /** The one small icon button (period arrows, stepper − / +). */
 export function IconButton({ icon, accessibilityLabel, onPress, disabled = false }: Props) {
@@ -22,7 +22,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, disabled = false
       onPress={onPress}
       style={[styles.touch, disabled && styles.inactive]}>
       <View testID="icon-button-square" style={[styles.square, { backgroundColor: colors.surfaceAlt }]}>
-        <Icon name={icon} size={20} color={colors.text} />
+        <Icon name={icon} size={18} color={colors.text} />
       </View>
     </Pressable>
   );

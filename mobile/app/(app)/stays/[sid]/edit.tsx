@@ -39,12 +39,11 @@ import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
-import { FormCancel } from '@/ui/FormCancel';
+import { FormCancel, useFormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
-import { TextLink } from '@/ui/TextLink';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
@@ -73,12 +72,13 @@ export default function EditStay() {
       unwrap(await api.GET('/api/pensions/{pid}/stays/{sid}', { params: { path: { pid: pensionId, sid: stayId } } })),
     enabled: pensionId !== '' && stayId !== '',
   });
+  const cancelLoading = useFormCancel(false);
 
   if (!pension.data || !structure.data || !stay.data) {
     const error = pension.error ?? structure.error ?? stay.error;
     return (
       <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, styles.padded, { backgroundColor: colors.background }]}>
-        <FormCancel dirty={false} />
+        <FormCancel onCancel={cancelLoading} />
         {error ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
@@ -189,6 +189,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   if ((values.phone.trim() === '' && stay.guest.phone) || phoneCheck.problem !== null) missing.push(t('stays.phone'));
   const canSave = missing.length === 0 && depositOk;
   const dirty = JSON.stringify(values) !== JSON.stringify(base);
+  const cancel = useFormCancel(dirty);
   const busy = saveStay.isPending || saveGuest.isPending;
 
   const changeCheckIn = (day: string) =>
@@ -231,19 +232,20 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
   }, [noticeText]);
 
-  const bar = (
+  const actions = (
     <ActionBar message={barMessage}>
       {overrideBody ? (
         <Button title={t('stays.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => send(overrideBody)} />
       ) : null}
       <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+      <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
     </ActionBar>
   );
 
   return (
     <>
-      <FormCancel dirty={dirty} />
-      <Screen scroll scrollRef={scroll} bar={bar}>
+      <FormCancel onCancel={cancel} />
+      <Screen scroll scrollRef={scroll}>
         <SectionHeader title={t('stays.room')} />
         <ChoiceChipGroup>
           {rooms.map((r) => (
@@ -265,7 +267,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
           max={STAY_NIGHTS_MAX}
         />
-        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
         {pickingCheckOut ? (
           <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
         ) : null}
@@ -324,8 +326,9 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           autoComplete="tel"
           maxLength={30}
         />
-        <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        <TextField label={t('stays.note')} multiline value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+        {actions}
       </Screen>
     </>
   );

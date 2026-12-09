@@ -22,8 +22,7 @@ import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
-import { Fab } from '@/ui/Fab';
-import { ListRow } from '@/ui/ListRow';
+import { FAB_SIZE, Fab } from '@/ui/Fab';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
 import { FILL, StatusBadge } from '@/ui/StatusBadge';
@@ -127,17 +126,24 @@ export default function Today() {
     const people = t('stays.guestsValue', { count: item.guestCount });
     const nights = t('stays.nights', { count: item.nights });
     const kind = stayKind(item, data?.date ?? '', new Date());
+    const badge = kind !== 'confirmed' && !(showPayment && kind === 'checkedIn');
+    const hasTags = badge || showPayment || note;
+    const shownButtons = canEdit ? buttons : [];
     return (
-      <ListRow
-        key={item.stayId}
-        title={t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
-        subtitle={t('today.rowSubtitle', { people, nights })}
-        onPress={() => router.push(`/stays/${item.stayId}`)}
-        left={<Avatar name={item.guestName} kind={FILL[kind]} />}
-        right={
-          <View style={styles.right}>
+      <Card key={item.stayId} testID="today-card" onPress={() => router.push(`/stays/${item.stayId}`)} style={styles.card}>
+        <View style={styles.head}>
+          <Avatar name={item.guestName} kind={FILL[kind]} />
+          <View style={styles.texts}>
+            <Text style={[type.bodyStrong, { color: colors.text }]}>
+              {t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
+            </Text>
+            <Text style={[type.caption, { color: colors.textMuted }]}>{t('today.rowSubtitle', { people, nights })}</Text>
+          </View>
+        </View>
+        {hasTags ? (
+          <View style={styles.tags}>
             {/* A departing guest has obviously arrived: the "Geldi ✓" badge is replaced by the payment state. */}
-            {kind !== 'confirmed' && !(showPayment && kind === 'checkedIn') ? <StatusBadge kind={kind} /> : null}
+            {badge ? <StatusBadge kind={kind} /> : null}
             {showPayment ? (
               <Text
                 style={[type.bodyStrong, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
@@ -145,20 +151,24 @@ export default function Today() {
               </Text>
             ) : null}
             {note ? <Text style={[type.caption, { color: colors.status.attention.color }]}>{note}</Text> : null}
-            {canEdit
-              ? buttons.map((button) => (
-                  <Button
-                    key={button.title}
-                    title={button.title}
-                    accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
-                    disabled={busy}
-                    onPress={button.onPress}
-                  />
-                ))
-              : null}
           </View>
-        }
-      />
+        ) : null}
+        {shownButtons.length > 0 ? (
+          <View style={styles.buttons}>
+            {shownButtons.map((button) => (
+              <View key={button.title} style={styles.buttonCell}>
+                <Button
+                  title={button.title}
+                  accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
+                  disabled={busy}
+                  fullWidth
+                  onPress={button.onPress}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
     );
   };
 
@@ -239,8 +249,8 @@ export default function Today() {
       <View style={styles.top}>
         <ScreenHeader overline={dateOverline(data?.date)} title={t('tabs.today')} />
         <View style={styles.summary}>
-          <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} accent />
-          <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} />
+          <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} accent onPress={() => setSegment('arrivals')} />
+          <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} onPress={() => setSegment('departures')} />
           {freeRooms.data ? <SummaryBox value={freeRooms.data.rooms.length} label={t('today.summary.freeRooms')} /> : null}
         </View>
         <Segmented
@@ -273,10 +283,11 @@ export default function Today() {
   );
 }
 
-function SummaryBox({ value, label, accent }: { value?: number; label: string; accent?: boolean }) {
+/** A tile with a number; with `onPress` it is a button (here: shows that segment below). */
+function SummaryBox({ value, label, accent, onPress }: { value?: number; label: string; accent?: boolean; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
-    <Card style={styles.box}>
+    <Card style={styles.box} onPress={onPress}>
       <Text style={[type.heading, { color: accent ? colors.primary : colors.text }]}>{value ?? '–'}</Text>
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
     </Card>
@@ -288,8 +299,13 @@ const styles = StyleSheet.create({
   top: { padding: space.lg, gap: space.md },
   summary: { flexDirection: 'row', gap: space.sm },
   box: { flex: 1, alignItems: 'center' },
-  content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: space.xxl * 2 },
+  content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  right: { alignItems: 'flex-end', gap: space.sm },
+  card: { gap: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  texts: { flex: 1 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  buttons: { flexDirection: 'row', gap: space.sm },
+  buttonCell: { flex: 1 },
 });
