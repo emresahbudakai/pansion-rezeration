@@ -26,10 +26,13 @@ import {
 import { fetchStructure, structureQueryKey } from '@/setup/structure';
 import { BEDS_MAX } from '@/stays/limits';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 
@@ -129,16 +132,12 @@ export default function Setup() {
   const clashText = t('setup.rangeClash', { names: clashes.map(roomLabel).join(', ') });
   const roomClash = rangeClashes([roomName.trim()], s.existingNames).length > 0;
 
-  const heading = (text: string) => (
-    <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
-      {text}
-    </Text>
-  );
-  const back = <Button title={t('setup.back')} variant="secondary" onPress={() => dispatch({ type: 'back' })} />;
+  const heading = (text: string) => <ScreenHeader title={text} />;
+  const back = <Button title={t('setup.back')} variant="secondary" fullWidth onPress={() => dispatch({ type: 'back' })} />;
   const structureError = structure.isError ? (
     <>
       <ErrorText message={errorMessage(structure.error, t)} />
-      <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+      <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void structure.refetch()} />
     </>
   ) : null;
 
@@ -154,7 +153,23 @@ export default function Setup() {
     case 'group': {
       const otherTaken = groupNameTaken(s.otherName, s.existingGroups);
       return (
-        <Screen scroll>
+        <Screen
+          scroll
+          bar={
+            <ActionBar>
+              {otherTaken ? null : errorText}
+              {structureError}
+              {s.otherOpen ? (
+                <Button
+                  title={t('setup.next')}
+                  fullWidth
+                  disabled={s.otherName.trim() === '' || otherTaken}
+                  onPress={() => dispatch({ type: 'confirmOther' })}
+                />
+              ) : null}
+              <Button title={t('setup.addSingleRoom')} variant="secondary" fullWidth onPress={() => dispatch({ type: 'addSingleRoom' })} />
+            </ActionBar>
+          }>
           {heading(t('setup.groupQuestion'))}
           <GroupChips
             presets={availablePresets(s.existingGroups)}
@@ -166,25 +181,15 @@ export default function Setup() {
             onOther={() => dispatch({ type: 'chooseOther' })}
           />
           {s.otherOpen ? (
-            <>
-              <TextField
-                label={t('setup.groupName')}
-                placeholder={t('setup.groupNameHint')}
-                value={s.otherName}
-                onChangeText={(name) => dispatch({ type: 'setOtherName', name })}
-                maxLength={100}
-                error={otherTaken ? t('setup.groupTaken') : undefined}
-              />
-              <Button
-                title={t('setup.next')}
-                disabled={s.otherName.trim() === '' || otherTaken}
-                onPress={() => dispatch({ type: 'confirmOther' })}
-              />
-            </>
+            <TextField
+              label={t('setup.groupName')}
+              placeholder={t('setup.groupNameHint')}
+              value={s.otherName}
+              onChangeText={(name) => dispatch({ type: 'setOtherName', name })}
+              maxLength={100}
+              error={otherTaken ? t('setup.groupTaken') : undefined}
+            />
           ) : null}
-          {otherTaken ? null : errorText}
-          {structureError}
-          <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
         </Screen>
       );
     }
@@ -193,7 +198,22 @@ export default function Setup() {
       if (s.firstNumber !== '' && names === 'invalid') inlineError = t('setup.rangeInvalid');
       if (clashes.length > 0) inlineError = clashText;
       return (
-        <Screen scroll>
+        <Screen
+          scroll
+          bar={
+            <ActionBar>
+              {inlineError ? null : errorText}
+              {structureError}
+              <Button
+                title={t('setup.next')}
+                fullWidth
+                // Without the existing room names the clash check cannot run.
+                disabled={!structure.isSuccess || tileNames.length === 0 || clashes.length > 0}
+                onPress={() => dispatch({ type: 'confirmRange' })}
+              />
+              {back}
+            </ActionBar>
+          }>
           {heading(s.groupName)}
           <TextField
             label={t('setup.rangeStart')}
@@ -202,7 +222,7 @@ export default function Setup() {
             maxLength={9}
             onChangeText={(value) => dispatch({ type: 'setFirstNumber', value })}
           />
-          <Text style={{ color: colors.textMuted }}>{t('setup.roomCount')}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('setup.roomCount')}</Text>
           <Stepper
             value={s.roomCount}
             min={1}
@@ -211,51 +231,67 @@ export default function Setup() {
             label={t('setup.roomCount')}
           />
           {tileNames.length > 0 ? (
-            <Text style={{ color: colors.text, fontSize: 16 }}>
+            <Text style={[type.subheading, { color: colors.text }]}>
               {tileNames.length === 1
                 ? tileNames[0]
                 : t('setup.rangePreview', { first: tileNames[0], last: tileNames[tileNames.length - 1] })}
             </Text>
           ) : null}
-          {inlineError ? <ErrorText message={inlineError} /> : errorText}
-          {structureError}
-          <Button
-            title={t('setup.next')}
-            // Without the existing room names the clash check cannot run.
-            disabled={!structure.isSuccess || tileNames.length === 0 || clashes.length > 0}
-            onPress={() => dispatch({ type: 'confirmRange' })}
-          />
-          {back}
+          {inlineError ? <ErrorText message={inlineError} /> : null}
         </Screen>
       );
     }
     case 'beds':
       return (
-        <Screen scroll>
+        <Screen
+          scroll
+          bar={
+            <ActionBar>
+              {errorText}
+              <Button title={t('setup.saveGroup')} fullWidth loading={saveGroup.isPending} onPress={() => saveGroup.mutate()} />
+              {saveGroup.isPending ? null : back}
+            </ActionBar>
+          }>
           {heading(t('setup.bedsQuestion'))}
-          <Text style={{ color: colors.textMuted }}>{t('setup.bedsHelp', { beds: bedsLabel(DEFAULT_BEDS) })}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('setup.bedsHelp', { beds: bedsLabel(DEFAULT_BEDS) })}</Text>
           <RoomTiles
             names={tileNames}
             beds={Object.fromEntries(tileNames.map((n) => [n, bedsOf(s, n)]))}
             onBedsChange={(name, beds) => dispatch({ type: 'setBeds', name, beds })}
           />
-          {errorText}
-          <Button title={t('setup.saveGroup')} loading={saveGroup.isPending} onPress={() => saveGroup.mutate()} />
-          {saveGroup.isPending ? null : back}
         </Screen>
       );
     case 'next':
       return (
-        <Screen scroll>
+        <Screen
+          scroll
+          bar={
+            <ActionBar>
+              <Button title={t('setup.addAnotherGroup')} fullWidth onPress={() => dispatch({ type: 'addAnotherGroup' })} />
+              <Button title={t('setup.addSingleRoom')} variant="secondary" fullWidth onPress={() => dispatch({ type: 'addSingleRoom' })} />
+              <Button title={t('setup.finish')} variant="secondary" fullWidth onPress={finish} />
+            </ActionBar>
+          }>
           {heading(t('setup.saved'))}
-          <Button title={t('setup.addAnotherGroup')} onPress={() => dispatch({ type: 'addAnotherGroup' })} />
-          <Button title={t('setup.addSingleRoom')} variant="secondary" onPress={() => dispatch({ type: 'addSingleRoom' })} />
-          <Button title={t('setup.finish')} variant="secondary" onPress={finish} />
         </Screen>
       );
     case 'singleRoom':
       return (
-        <Screen scroll>
+        <Screen
+          scroll
+          bar={
+            <ActionBar>
+              {errorText}
+              <Button
+                title={t('setup.saveRoom')}
+                fullWidth
+                disabled={roomName.trim() === '' || roomClash}
+                loading={saveRoom.isPending}
+                onPress={() => saveRoom.mutate()}
+              />
+              {saveRoom.isPending ? null : back}
+            </ActionBar>
+          }>
           <TextField
             label={t('setup.singleRoomName')}
             placeholder={t('setup.singleRoomHint')}
@@ -267,7 +303,7 @@ export default function Setup() {
             maxLength={100}
             error={roomClash ? t('setup.singleRoomClash') : undefined}
           />
-          <Text style={{ color: colors.textMuted }}>{t('setup.singleRoomBeds')}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('setup.singleRoomBeds')}</Text>
           <Stepper
             value={roomBeds}
             min={1}
@@ -279,14 +315,6 @@ export default function Setup() {
             label={t('setup.singleRoomBeds')}
             format={bedsLabel}
           />
-          {errorText}
-          <Button
-            title={t('setup.saveRoom')}
-            disabled={roomName.trim() === '' || roomClash}
-            loading={saveRoom.isPending}
-            onPress={() => saveRoom.mutate()}
-          />
-          {saveRoom.isPending ? null : back}
         </Screen>
       );
     case 'done':

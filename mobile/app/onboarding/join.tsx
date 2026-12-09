@@ -6,6 +6,7 @@ import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { normalizeInviteCode } from '@/setup/normalizeInviteCode';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
@@ -42,7 +43,20 @@ export default function JoinPension() {
   };
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar>
+          {error ? <ErrorText message={error} /> : null}
+          <Button
+            title={t('onboarding.joinSubmit')}
+            fullWidth
+            onPress={submit}
+            loading={busy}
+            disabled={normalizeInviteCode(code).length === 0}
+          />
+        </ActionBar>
+      }>
       <TextField
         label={t('onboarding.inviteCode')}
         value={code}
@@ -50,13 +64,6 @@ export default function JoinPension() {
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={12}
-      />
-      {error ? <ErrorText message={error} /> : null}
-      <Button
-        title={t('onboarding.joinSubmit')}
-        onPress={submit}
-        loading={busy}
-        disabled={normalizeInviteCode(code).length === 0}
       />
     </Screen>
   );

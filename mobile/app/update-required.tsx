@@ -5,10 +5,12 @@ import { Text } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 
 export default function UpdateRequired() {
   const { t } = useTranslation();
@@ -33,13 +35,11 @@ export default function UpdateRequired() {
 
   return (
     <Screen>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700' }}>
-        {t('update.title')}
-      </Text>
-      <Text style={{ color: colors.text }}>{t('update.message')}</Text>
-      <Text style={{ color: colors.text, fontWeight: '600' }}>{t('update.install')}</Text>
+      <ScreenHeader title={t('update.title')} />
+      <Text style={[type.body, { color: colors.text }]}>{t('update.message')}</Text>
+      <Text style={[type.bodyStrong, { color: colors.text }]}>{t('update.install')}</Text>
       {error ? <ErrorText message={error} /> : null}
-      <Button title={t('common.retry')} onPress={() => void retry()} loading={busy} />
+      <Button title={t('common.retry')} fullWidth onPress={() => void retry()} loading={busy} />
     </Screen>
   );
 }

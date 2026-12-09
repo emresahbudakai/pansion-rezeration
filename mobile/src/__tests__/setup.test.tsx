@@ -57,8 +57,8 @@ async function renderSetup() {
 }
 
 async function pickPreset(name: string) {
-  await waitFor(() => expect(screen.getByRole('button', { name })).toBeEnabled());
-  await fireEvent.press(screen.getByRole('button', { name }));
+  await waitFor(() => expect(screen.getByRole('radio', { name })).toBeEnabled());
+  await fireEvent.press(screen.getByRole('radio', { name }));
 }
 
 /** 1. Kat, rooms 101..110, then Devam to the beds step. */
@@ -124,8 +124,8 @@ test('presets already used by a group are hidden; Diğer normalizes the typed na
   mockPost.mockResolvedValue(ok({ group: {}, rooms: [] }));
   await renderSetup();
   await pickPreset('Diğer');
-  expect(screen.queryByRole('button', { name: '1. Kat' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Zemin Kat' })).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: '1. Kat' })).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Zemin Kat' })).toBeOnTheScreen();
 
   await fireEvent.changeText(screen.getByLabelText('Kat adı'), '1.kat');
   expect(screen.getByText('Bu adla bir kat zaten var.')).toBeOnTheScreen();
@@ -148,7 +148,7 @@ test('hardware back on the range step goes to the group step without leaving the
 
   expect(await pressHardwareBack()).toBe(true);
   expect(screen.queryByLabelText('İlk oda numarası')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Diğer' })).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Diğer' })).toBeOnTheScreen();
   expect(mockBack).not.toHaveBeenCalled();
 
   await pickPreset('1. Kat');
@@ -159,7 +159,7 @@ test('hardware back on the first step is left to the navigator (addGroup: back t
   mockParams = { mode: 'addGroup' };
   await renderSetup();
   expect(await pressHardwareBack()).toBe(false);
-  expect(screen.getByRole('button', { name: 'Diğer' })).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Diğer' })).toBeOnTheScreen();
 });
 
 test('a first number with a leading zero shows the invalid range error', async () => {
@@ -222,8 +222,8 @@ test('Başka kat ekle starts again and hides the floor just saved', async () => 
   await reachBeds();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Başka kat ekle' }));
-  expect(screen.getByRole('button', { name: '2. Kat' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: '1. Kat' })).toBeNull();
+  expect(screen.getByRole('radio', { name: '2. Kat' })).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: '1. Kat' })).toBeNull();
 });
 
 test('single room after a floor is posted with its name and beds', async () => {
@@ -266,7 +266,7 @@ test('single-room-only pension: Tek oda ekle on the first step, then finish', as
 test('a single room with a taken name cannot be saved', async () => {
   mockGet.mockResolvedValue(structureWith('', 'Bahçe evi'));
   await renderSetup();
-  await waitFor(() => expect(screen.getByRole('button', { name: '1. Kat' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('radio', { name: '1. Kat' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Tek oda ekle' }));
   await fireEvent.changeText(screen.getByLabelText('Oda adı'), 'bahçe evi');
   expect(screen.getByText('Bu oda adı zaten var.')).toBeOnTheScreen();
@@ -277,9 +277,9 @@ test('structure fetch failure shows the error, blocks the presets, and retry ena
   mockGet.mockRejectedValueOnce(networkError());
   await renderSetup();
   expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: '1. Kat' })).toBeDisabled();
+  expect(screen.getByRole('radio', { name: '1. Kat' })).toBeDisabled();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: '1. Kat' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('radio', { name: '1. Kat' })).toBeEnabled());
   expect(screen.queryByText(/Sunucuya ulaşılamadı/)).toBeNull();
 });

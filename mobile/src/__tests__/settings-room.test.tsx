@@ -223,9 +223,9 @@ test('add group goes to the setup screen in addGroup mode', async () => {
 
 test('group rename: a preset chip saves that name', async () => {
   await render(wrap(<Group />));
-  expect(await screen.findByRole('button', { name: 'Bahçe', selected: true })).toBeOnTheScreen();
+  expect(await screen.findByRole('radio', { name: 'Bahçe', checked: true })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: '2. Kat' }));
+  await fireEvent.press(screen.getByRole('radio', { name: '2. Kat' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
   expect(mockPatch.mock.calls[0][1].body).toEqual({ name: '2. Kat' });
@@ -234,7 +234,7 @@ test('group rename: a preset chip saves that name', async () => {
 
 test('group rename: Diğer is normalized and may not match another group', async () => {
   await render(wrap(<Group />));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Diğer' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Diğer' }));
   await fireEvent.changeText(screen.getByLabelText('Kat adı'), 'ana');
   expect(screen.getByText('Bu adla bir kat zaten var.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
@@ -280,7 +280,7 @@ test('new room: save sits in the action bar and the kat choice is a radio group'
 
 test('group rename: save sits in the action bar', async () => {
   await render(wrap(<Group />));
-  await screen.findByRole('button', { name: 'Diğer' });
+  await screen.findByRole('radio', { name: 'Diğer' });
   expect(inBar().getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
 });
 

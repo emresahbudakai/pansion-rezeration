@@ -12,6 +12,7 @@ import { queryClient } from '@/api/queryClient';
 import { configureNotificationHandler } from '@/notifications/push';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { OfflineBanner } from '@/ui/OfflineBanner';
@@ -37,13 +38,13 @@ function Loading() {
     <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]}>
       {startError != null ? (
         <>
-          <Text style={{ color: colors.text }}>{errorMessage(startError, t)}</Text>
-          <Button title={t('common.retry')} onPress={retryStart} />
+          <Text style={[type.body, { color: colors.text }]}>{errorMessage(startError, t)}</Text>
+          <Button title={t('common.retry')} fullWidth onPress={retryStart} />
         </>
       ) : (
         <>
           <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('common.loading')}</Text>
         </>
       )}
     </View>
@@ -122,5 +123,5 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  loading: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 },
+  loading: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.lg },
 });

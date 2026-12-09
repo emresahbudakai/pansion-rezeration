@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BEDS_MAX } from '@/stays/limits';
-import { useTheme } from '@/theme/useTheme';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { space, type } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
+import { Card } from '@/ui/Card';
 import { Stepper } from '@/ui/Stepper';
 
 type Props = {
@@ -33,8 +35,8 @@ export function RoomTiles({ names, beds, onBedsChange }: Props) {
           testID="room-tile-row"
           style={[styles.row, row.length < TILES_PER_ROW ? styles.shortRow : styles.fullRow]}>
           {row.map((name) => (
-            <View key={name} style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>
+            <Card key={name} testID={`room-tile-${name}`} style={styles.tile}>
+              <Text style={[type.subheading, styles.name, { color: colors.text }]} numberOfLines={2}>
                 {roomLabel(name)}
               </Text>
               <Stepper
@@ -46,7 +48,7 @@ export function RoomTiles({ names, beds, onBedsChange }: Props) {
                 label={t('setup.bedsFor', { room: roomLabel(name) })}
                 format={bedsLabel}
               />
-            </View>
+            </Card>
           ))}
         </View>
       ))}
@@ -55,18 +57,16 @@ export function RoomTiles({ names, beds, onBedsChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  row: { flexDirection: 'row', gap: 8 },
+  wrap: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm },
   fullRow: { justifyContent: 'space-between' },
   shortRow: { justifyContent: 'center' },
   tile: {
     width: '32%',
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.sm,
     alignItems: 'center',
-    gap: 6,
+    gap: space.sm,
   },
-  name: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  name: { textAlign: 'center' },
 });

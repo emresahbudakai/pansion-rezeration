@@ -209,6 +209,16 @@ describe.each([
     expect(flat(screen.getByText('Oda 101')).color).toBe(colors.onPrimary);
   });
 
+  test('ChoiceChip can be disabled: not pressable, dimmed, reported disabled', async () => {
+    const onPress = jest.fn();
+    await render(<ChoiceChip label="Oda 101" selected={false} disabled onPress={onPress} />);
+    const chip = screen.getByRole('radio', { name: 'Oda 101' });
+    expect(chip).toBeDisabled();
+    await fireEvent.press(chip);
+    expect(onPress).not.toHaveBeenCalled();
+    expect(flat(chip).opacity).toBeLessThan(1);
+  });
+
   test('TextLink is a 48 dp button with primary underlined text', async () => {
     const onPress = jest.fn();
     await render(<TextLink title="Tarih seç" onPress={onPress} />);

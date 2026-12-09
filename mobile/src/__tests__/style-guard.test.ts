@@ -4,16 +4,7 @@ import path from 'path';
 // Screens and parts outside src/ui and src/theme must take colours, sizes and spacing from the theme tokens.
 // PENDING lists files not yet migrated (paths relative to mobile/, forward slashes). Migration tasks delete
 // their entries; the list may only shrink.
-const PENDING: string[] = [
-  'app/_layout.tsx',
-  'app/choose-pension.tsx',
-  'app/onboarding/index.tsx',
-  'app/setup/index.tsx',
-  'app/sign-in.tsx',
-  'app/update-required.tsx',
-  'src/setup/GroupChips.tsx',
-  'src/setup/RoomTiles.tsx',
-];
+const PENDING: string[] = [];
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
