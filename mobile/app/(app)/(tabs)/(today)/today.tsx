@@ -34,10 +34,12 @@ type Section = 'arrivals' | 'departures';
 
 const isSection = (value: string | undefined): value is Section => value === 'arrivals' || value === 'departures';
 
-/** Device date as 'Salı · 9 Aralık'. */
-function dateOverline(now: Date): string {
-  const weekday = now.toLocaleDateString('tr-TR', { weekday: 'long' });
-  const dayMonth = now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+/** 'Salı · 9 Aralık' for the pension's day ('2026-12-09') once loaded, else for the device's date. */
+function dateOverline(day: string | undefined): string {
+  const [y, m, d] = day ? day.split('-').map(Number) : [];
+  const date = day ? new Date(y, m - 1, d, 12) : new Date();
+  const weekday = date.toLocaleDateString('tr-TR', { weekday: 'long' });
+  const dayMonth = date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
   return `${weekday} · ${dayMonth}`;
 }
 
@@ -235,7 +237,7 @@ export default function Today() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.top}>
-        <ScreenHeader overline={dateOverline(new Date())} title={t('tabs.today')} />
+        <ScreenHeader overline={dateOverline(data?.date)} title={t('tabs.today')} />
         <View style={styles.summary}>
           <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} accent />
           <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} />

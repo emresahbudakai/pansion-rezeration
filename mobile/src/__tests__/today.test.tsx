@@ -369,11 +369,20 @@ test('a failed refetch shows the error and keeps the stale rows', async () => {
   expect(screen.getByText('Oda 101 · Ali Veli')).toBeOnTheScreen();
 });
 
-test('header shows the device date overline and the title', async () => {
+test('header shows the device date overline while loading, and the title', async () => {
   jest.useFakeTimers({ now: new Date(2026, 11, 8, 12), advanceTimers: true });
+  mockGet.mockImplementation(() => new Promise(() => {}));
   await render(wrap(<Today />));
   expect(await screen.findByText('Salı · 8 Aralık')).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'Bugün' })).toBeOnTheScreen();
+});
+
+test('once loaded, the overline shows the pension day the list is for', async () => {
+  // The device is a few days off; the server's day (data.date = 5 Aralık) wins.
+  jest.useFakeTimers({ now: new Date(2026, 11, 8, 12), advanceTimers: true });
+  await render(wrap(<Today />));
+  expect(await screen.findByText('Cumartesi · 5 Aralık')).toBeOnTheScreen();
+  expect(screen.queryByText('Salı · 8 Aralık')).toBeNull();
 });
 
 test('summary shows arrivals, departures and free rooms', async () => {
