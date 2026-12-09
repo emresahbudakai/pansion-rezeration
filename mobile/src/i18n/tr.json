@@ -16,8 +16,6 @@
   },
   "inputs": {
     "less": "Azalt",
-    "minusSign": "−",
-    "plusSign": "+",
     "more": "Artır",
     "nightsChip": "{{count}} gece",
     "checkoutLine": "Çıkış: {{date}}",
@@ -353,7 +351,6 @@
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
     "today": "Bugün",
-    "legend": "Durumlar",
     "legendUnpaid": "Ödenmedi"
   },
   "today": {

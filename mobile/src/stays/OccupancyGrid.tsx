@@ -19,7 +19,7 @@ import { initials } from '@/ui/initials';
 import { FILL } from '@/ui/StatusBadge';
 
 import { daysFrom, formatDay, formatDayNumber, formatRange, formatWeekday } from './dates';
-import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridSizes } from './gridLayout';
+import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridRow, type GridSizes } from './gridLayout';
 import { GridLegend } from './GridLegend';
 import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { kindStyle, stayKind } from './visual';
@@ -75,6 +75,14 @@ export function OccupancyGrid({
   const columns = useMemo(() => daysFrom(from, days), [from, days]);
   const bars = useMemo(() => layoutBars(stays, from, days), [stays, from, days]);
   const rows = useMemo(() => gridRows(groups), [groups]);
+  // Measured kat titles (they wrap on long names / large fonts): the band grows to fit, in the column and the body.
+  const [titleHeights, setTitleHeights] = useState<Record<string, number>>({});
+  const heightOf = (row: GridRow) =>
+    row.kind === 'group'
+      ? Math.max(rowHeight(row, sizes), (titleHeights[row.key] ?? 0) + space.xs * 2)
+      : rowHeight(row, sizes);
+  const onTitleLayout = (key: string, height: number) =>
+    setTitleHeights((prev) => (prev[key] === height ? prev : { ...prev, [key]: height }));
   const now = new Date();
   const headerRef = useRef<ScrollViewInstance>(null);
   const bodyRef = useRef<ScrollViewInstance>(null);
@@ -132,12 +140,12 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.groupBand, { height: rowHeight(row, sizes), backgroundColor: band }]}>
+                  style={[styles.groupBand, { height: heightOf(row), backgroundColor: band }]}>
                   {/* The title spans the column and the days (it overflows the narrow column), so the full kat name
-                      shows and stays put while the days scroll sideways under it. */}
+                      shows and stays put while the days scroll sideways under it. Long names wrap. */}
                   <Text
                     accessibilityRole="header"
-                    numberOfLines={1}
+                    onLayout={(e) => onTitleLayout(row.key, e.nativeEvent.layout.height)}
                     style={[type.label, { width: gridWidth - space.sm * 2, color: colors.text }]}>
                     {row.group.name}
                   </Text>
@@ -146,7 +154,7 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.nameCell, rowBorder, { height: rowHeight(row, sizes) }]}>
+                  style={[styles.nameCell, rowBorder, { height: heightOf(row) }]}>
                   <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>
                     {roomLabel(row.room.name)}
                   </Text>
@@ -162,7 +170,7 @@ export function OccupancyGrid({
                   <View
                     key={row.key}
                     testID={`grid-body-${row.key}`}
-                    style={{ height: rowHeight(row, sizes), backgroundColor: band }}
+                    style={{ height: heightOf(row), backgroundColor: band }}
                   />
                 ) : (
                   <RoomRow
@@ -291,6 +299,8 @@ function StayBar({
   const faded = kind === 'checkedOut' || kind === 'cancelled';
   const textColor = faded ? colors.textMuted : onFill;
   const unpaid = colors.status.unpaid;
+  // A one-night bar at a large font has room for the initials only: no status icon, the ₺ tag in the corner.
+  const narrow = bar.span === 1 && PixelRatio.getFontScale() > 1.2;
   const label = t('stays.barLabel', {
     room: roomName,
     guest: stay.guestName,
@@ -326,16 +336,16 @@ function StayBar({
         },
       ]}>
       {style.striped ? <Stripes color={onFill} /> : null}
-      {style.icon ? (
+      {style.icon && !narrow ? (
         <Text importantForAccessibility="no" style={[type.small, { color: textColor }]}>
           {style.icon}
         </Text>
       ) : null}
-      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barText, { color: textColor }]}>
+      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, { color: textColor }]}>
         {initials(stay.guestName)}
       </Text>
       {!stay.paymentReceived && unpaid.icon ? (
-        <View testID="unpaid-tag" importantForAccessibility="no" style={[styles.tag, { backgroundColor: unpaid.fill }]}>
+        <View testID="unpaid-tag" importantForAccessibility="no" style={[narrow ? styles.cornerTag : styles.tag, { backgroundColor: unpaid.fill }]}>
           <Text style={[type.small, { color: unpaid.onFill }]}>{unpaid.icon}</Text>
         </View>
       ) : null}
@@ -385,14 +395,14 @@ const styles = StyleSheet.create({
   groupBand: { paddingHorizontal: space.sm, justifyContent: 'center' },
   bar: {
     position: 'absolute',
-    top: 4,
-    bottom: 4,
+    top: space.xs,
+    bottom: space.xs,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
     paddingHorizontal: space.xs,
     overflow: 'hidden',
   },
-  barText: { flexShrink: 1 },
   tag: { marginLeft: 'auto', paddingHorizontal: space.xs, borderRadius: radius.sm / 2 },
+  cornerTag: { position: 'absolute', top: 0, right: 0, paddingHorizontal: space.xs, borderBottomLeftRadius: radius.sm },
 });

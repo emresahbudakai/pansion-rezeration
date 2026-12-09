@@ -11,7 +11,9 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Fab } from './Fab';
+import { IconButton } from './IconButton';
 import { ListRow } from './ListRow';
+import { Pill } from './Pill';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
@@ -56,6 +58,31 @@ describe.each([
     expect(flat(fab).backgroundColor).toBe(colors.primary);
     expect(screen.getByTestId('icon-add')).toBeOnTheScreen();
     await fireEvent.press(fab);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('IconButton is a 48 dp labelled button around a surfaceAlt square with the icon', async () => {
+    const onPress = jest.fn();
+    const { rerender } = await render(<IconButton icon="chevronLeft" accessibilityLabel="Önceki" onPress={onPress} />);
+    const button = screen.getByRole('button', { name: 'Önceki' });
+    expect(flat(button).width).toBeGreaterThanOrEqual(48);
+    expect(flat(button).height).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByTestId('icon-button-square')).backgroundColor).toBe(colors.surfaceAlt);
+    expect(screen.getByTestId('icon-chevron-back')).toBeOnTheScreen();
+    await fireEvent.press(button);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await rerender(<IconButton icon="chevronLeft" accessibilityLabel="Önceki" onPress={onPress} disabled />);
+    expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
+  });
+
+  test('Pill is a soft primary button, 48 dp tall to touch', async () => {
+    const onPress = jest.fn();
+    await render(<Pill title="Bugün" onPress={onPress} />);
+    const pill = screen.getByRole('button', { name: 'Bugün' });
+    expect(flat(pill).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByTestId('pill')).backgroundColor).toBe(colors.primarySoft);
+    expect(flat(screen.getByText('Bugün')).color).toBe(colors.onPrimarySoft);
+    await fireEvent.press(pill);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

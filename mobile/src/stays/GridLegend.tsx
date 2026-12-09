@@ -15,7 +15,7 @@ export function GridLegend() {
   const { colors } = useTheme();
   const unpaid = colors.status.unpaid;
   return (
-    <View testID="grid-legend" accessibilityLabel={t('occupancy.legend')} style={styles.legend}>
+    <View testID="grid-legend" style={styles.legend}>
       {KINDS.map((kind) => {
         const style = kindStyle(kind, colors);
         const { fill } = colors.status[FILL[kind]];

@@ -1,5 +1,5 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Keyboard, Platform, StyleSheet, Text } from 'react-native';
 
 import '@/i18n';
@@ -36,6 +36,12 @@ describe('Stepper', () => {
       }
       await unmount();
     }
+  });
+
+  test('its buttons are the shared IconButton with the remove / add icons', async () => {
+    await render(<Stepper value={2} min={1} max={5} onChange={jest.fn()} label="Kişi" />);
+    expect(within(screen.getByRole('button', { name: 'Azalt' })).getByTestId('icon-remove')).toBeOnTheScreen();
+    expect(within(screen.getByRole('button', { name: 'Artır' })).getByTestId('icon-add')).toBeOnTheScreen();
   });
 
   test('accessibility actions increment and decrement', async () => {

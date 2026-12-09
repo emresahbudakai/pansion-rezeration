@@ -61,7 +61,7 @@ export const dark: Palette = {
   textMuted: '#8B95A1',
   primary: '#E8C27A',
   onPrimary: '#0F1419',
-  primarySoft: '#3A2E16',
+  primarySoft: '#33280F',
   onPrimarySoft: '#E8C27A',
   danger: '#EF5350',
   onDanger: '#0F1419',
