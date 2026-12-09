@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { light } from '@/theme/colors';
 
 import Personal from '../../app/(app)/(tabs)/settings/personal';
 
@@ -188,4 +189,10 @@ test('test push with nothing sent and nothing failed shows the not-registered te
   expect(
     await screen.findByText('Bu telefon bildirim için kayıtlı değil. Bildirim iznini açıp uygulamayı yeniden aç.'),
   ).toBeOnTheScreen();
+});
+
+test('leave is a danger button (red text) like every destructive action', async () => {
+  await render(wrap(<Personal />));
+  const leave = screen.getByRole('button', { name: 'Pansiyondan ayrıl' });
+  expect(StyleSheet.flatten(within(leave).getByText('Pansiyondan ayrıl').props.style).color).toBe(light.danger);
 });

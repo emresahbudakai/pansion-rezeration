@@ -5,10 +5,12 @@ import { StyleSheet, Text } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { GoogleUnavailableError } from '@/auth/google';
 import { useSession } from '@/session/SessionProvider';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { TextField } from '@/ui/TextField';
 
 export default function SignIn() {
@@ -33,18 +35,19 @@ export default function SignIn() {
 
   return (
     <Screen scroll>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[type.title, styles.title, { color: colors.text }]}>
         {t('app.name')}
       </Text>
       <Button
         title={t('auth.googleButton')}
+        fullWidth
         loading={busy === 'google'}
         disabled={busy !== null}
         onPress={() => run('google', signInWithGoogle)}
       />
       {__DEV__ ? (
         <>
-          <Text style={[styles.section, { color: colors.textMuted }]}>{t('auth.devTitle')}</Text>
+          <SectionHeader title={t('auth.devTitle')} />
           <TextField
             label={t('auth.email')}
             value={email}
@@ -56,6 +59,7 @@ export default function SignIn() {
           <Button
             title={t('auth.devButton')}
             variant="secondary"
+            fullWidth
             loading={busy === 'dev'}
             disabled={busy !== null || email.trim() === ''}
             onPress={() => run('dev', () => signInDev(email.trim()))}
@@ -68,6 +72,5 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: '700', marginVertical: 24, textAlign: 'center' },
-  section: { fontSize: 14, marginTop: 24 },
+  title: { marginVertical: space.xl, textAlign: 'center' },
 });

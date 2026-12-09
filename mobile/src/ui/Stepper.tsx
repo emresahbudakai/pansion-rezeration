@@ -1,7 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { IconButton } from './IconButton';
 
 type Props = {
   value: number;
@@ -35,43 +38,22 @@ export function Stepper({ value, min, max, onChange, label, format = String, com
       style={compact ? styles.column : styles.row}>
       {compact ? valueText : null}
       <View style={compact ? styles.compactButtons : styles.row}>
-        <Pressable
-          accessibilityRole="button"
+        <IconButton
+          icon="remove"
           accessibilityLabel={t('inputs.less')}
-          accessibilityState={{ disabled: !canDecrement }}
           disabled={!canDecrement}
           onPress={() => onChange(Math.min(value - 1, max))}
-          style={[styles.button, { borderColor: colors.border, backgroundColor: colors.surface }, !canDecrement && styles.inactive]}>
-          <Text style={[styles.symbol, { color: colors.primary }]}>{t('inputs.minusSign')}</Text>
-        </Pressable>
+        />
         {compact ? null : valueText}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('inputs.more')}
-          accessibilityState={{ disabled: !canIncrement }}
-          disabled={!canIncrement}
-          onPress={() => onChange(value + 1)}
-          style={[styles.button, { borderColor: colors.border, backgroundColor: colors.surface }, !canIncrement && styles.inactive]}>
-          <Text style={[styles.symbol, { color: colors.primary }]}>{t('inputs.plusSign')}</Text>
-        </Pressable>
+        <IconButton icon="add" accessibilityLabel={t('inputs.more')} disabled={!canIncrement} onPress={() => onChange(value + 1)} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  column: { alignItems: 'center', gap: 4 },
-  compactButtons: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  button: {
-    minWidth: 44,
-    minHeight: 44,
-    borderWidth: 1,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inactive: { opacity: 0.4 },
-  symbol: { fontSize: 22 },
-  value: { fontSize: 16, minWidth: 56, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  column: { alignItems: 'center', gap: space.xs },
+  compactButtons: { flexDirection: 'row', alignItems: 'center' },
+  value: { ...type.bodyStrong, minWidth: space.xxl, textAlign: 'center' },
 });

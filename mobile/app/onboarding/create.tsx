@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
-import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -46,15 +46,20 @@ export default function CreatePension() {
   };
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar message={error}>
+          <Button
+            title={t('onboarding.createSubmit')}
+            fullWidth
+            onPress={submit}
+            loading={busy}
+            disabled={name.trim().length === 0}
+          />
+        </ActionBar>
+      }>
       <TextField label={t('onboarding.pensionName')} value={name} onChangeText={setName} maxLength={100} />
-      {error ? <ErrorText message={error} /> : null}
-      <Button
-        title={t('onboarding.createSubmit')}
-        onPress={submit}
-        loading={busy}
-        disabled={name.trim().length === 0}
-      />
     </Screen>
   );
 }

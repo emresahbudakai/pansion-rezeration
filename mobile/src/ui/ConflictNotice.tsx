@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /** Conflict / option-held explanation, one line per fact. */
@@ -9,7 +10,7 @@ export function ConflictNotice({ lines }: { lines: string[] }) {
   return (
     <View accessibilityRole="alert" style={[styles.box, { borderColor: colors.status.attention.color, backgroundColor: colors.surface }]}>
       {lines.map((line) => (
-        <Text key={line} style={[styles.line, { color: colors.text }]}>
+        <Text key={line} style={[type.body, { color: colors.text }]}>
           {line}
         </Text>
       ))}
@@ -18,6 +19,5 @@ export function ConflictNotice({ lines }: { lines: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
-  line: { fontSize: 15 },
+  box: { borderWidth: 1.5, borderRadius: radius.md, padding: space.md, gap: space.xs },
 });

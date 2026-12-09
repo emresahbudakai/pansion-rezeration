@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import '@/i18n';
 
@@ -137,4 +137,33 @@ test('owner sees pension and rooms rows', async () => {
   await fireEvent.press(screen.getByText('Pansiyon'));
   expect(mockPush).toHaveBeenCalledWith('/settings/pension');
   expect(screen.getByText('Odalar')).toBeOnTheScreen();
+});
+
+// --- Plan 9 redesign ---
+test('pension form: save sits in the action bar and deposit tracking is a checkbox', async () => {
+  await render(wrap(<Pension />));
+  await screen.findByLabelText('Konum linki');
+  expect(within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+  expect(screen.getByRole('checkbox', { name: 'Kapora takibi', checked: false })).toBeOnTheScreen();
+  const deposit = screen.getByRole('checkbox', { name: 'Kapora takibi' });
+  await fireEvent.press(deposit);
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+  expect(mockPatch.mock.calls[0][1].body).toEqual({ depositTracking: true });
+});
+
+test('settings index: rows are list rows grouped under section headers', async () => {
+  await render(<Settings />);
+  expect(screen.getByRole('header', { name: 'Yönetim' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Hesap' })).toBeOnTheScreen();
+  for (const name of ['Pansiyon', 'Odalar', 'Ekip', 'Kişisel']) {
+    expect(within(screen.getByRole('button', { name })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
+  }
+});
+
+test('settings index: a viewer has no Yönetim section', async () => {
+  mockRole = 'VIEWER';
+  await render(<Settings />);
+  expect(screen.queryByRole('header', { name: 'Yönetim' })).toBeNull();
+  expect(screen.getByRole('header', { name: 'Hesap' })).toBeOnTheScreen();
 });

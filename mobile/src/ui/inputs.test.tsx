@@ -1,8 +1,9 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Keyboard, Platform, Text } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Keyboard, Platform, StyleSheet, Text } from 'react-native';
 
 import '@/i18n';
+import { hit } from '@/theme/tokens';
 
 import { DismissKeyboard } from './Screen';
 import { NightsPicker } from './NightsPicker';
@@ -23,6 +24,24 @@ describe('Stepper', () => {
     expect(screen.getByRole('button', { name: 'Azalt' })).toBeEnabled();
     await rerender(<Stepper value={1} min={1} max={5} onChange={jest.fn()} label="Kişi" />);
     expect(screen.getByRole('button', { name: 'Azalt' })).toBeDisabled();
+  });
+
+  test('each button has at least a 48 dp touch area, in both layouts', async () => {
+    for (const compact of [false, true]) {
+      const { unmount } = await render(<Stepper value={2} min={1} max={5} onChange={jest.fn()} label="Kişi" compact={compact} />);
+      for (const name of ['Azalt', 'Artır']) {
+        const style = StyleSheet.flatten(screen.getByRole('button', { name }).props.style);
+        expect(style.width).toBeGreaterThanOrEqual(hit.min);
+        expect(style.height).toBeGreaterThanOrEqual(hit.min);
+      }
+      await unmount();
+    }
+  });
+
+  test('its buttons are the shared IconButton with the remove / add icons', async () => {
+    await render(<Stepper value={2} min={1} max={5} onChange={jest.fn()} label="Kişi" />);
+    expect(within(screen.getByRole('button', { name: 'Azalt' })).getByTestId('icon-remove')).toBeOnTheScreen();
+    expect(within(screen.getByRole('button', { name: 'Artır' })).getByTestId('icon-add')).toBeOnTheScreen();
   });
 
   test('accessibility actions increment and decrement', async () => {

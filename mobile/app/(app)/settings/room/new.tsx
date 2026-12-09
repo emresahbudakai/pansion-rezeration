@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -11,17 +10,17 @@ import { BEDS_MAX } from '@/stays/limits';
 import { DEFAULT_BEDS } from '@/setup/setupMachine';
 import { structureQueryKey } from '@/setup/structure';
 import { bedsLabel } from '@/stays/roomLabel';
-import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
-import { ErrorText } from '@/ui/ErrorText';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { FormCancel } from '@/ui/FormCancel';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 
 export default function NewRoom() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const structure = useStructure();
@@ -52,31 +51,38 @@ export default function NewRoom() {
   const groupId = picked === undefined ? presetId : picked;
   const dirty = name !== '' || beds !== DEFAULT_BEDS || groupId !== presetId;
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+          <Button
+            title={t('common.save')}
+            fullWidth
+            disabled={name.trim() === ''}
+            loading={save.isPending}
+            onPress={() => save.mutate()}
+          />
+        </ActionBar>
+      }>
       <FormCancel dirty={dirty} />
       <TextField label={t('settings.roomName')} value={name} onChangeText={setName} maxLength={100} />
-      <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
+      <SectionHeader title={t('settings.roomBeds')} />
       <Stepper value={beds} min={1} max={BEDS_MAX} onChange={setBeds} label={t('settings.roomBeds')} format={bedsLabel} />
       {groups.length > 1 ? (
         <>
-          <Text style={{ color: colors.textMuted }}>{t('settings.roomGroup')}</Text>
-          {groups.map((g) => (
-            <Button
-              key={g.id}
-              title={g.name}
-              variant={(groupId ?? groups.find((x) => x.isDefault)?.id) === g.id ? 'primary' : 'secondary'}
-              onPress={() => setPicked(g.isDefault ? null : g.id)}
-            />
-          ))}
+          <SectionHeader title={t('settings.roomGroup')} />
+          <ChoiceChipGroup accessibilityLabel={t('settings.roomGroup')}>
+            {groups.map((g) => (
+              <ChoiceChip
+                key={g.id}
+                label={g.name}
+                selected={(groupId ?? groups.find((x) => x.isDefault)?.id) === g.id}
+                onPress={() => setPicked(g.isDefault ? null : g.id)}
+              />
+            ))}
+          </ChoiceChipGroup>
         </>
       ) : null}
-      {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
-      <Button
-        title={t('common.save')}
-        disabled={name.trim() === ''}
-        loading={save.isPending}
-        onPress={() => save.mutate()}
-      />
     </Screen>
   );
 }

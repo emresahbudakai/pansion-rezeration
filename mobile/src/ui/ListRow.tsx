@@ -1,26 +1,37 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { useCardStyle } from './Card';
 
 type Props = {
   title: string;
   subtitle?: string;
   onPress?: () => void;
   right?: ReactNode;
+  /** Avatar slot. */
+  left?: ReactNode;
+  /** Overrides the label read from the texts (e.g. to add a status). */
+  accessibilityLabel?: string;
 };
 
-export function ListRow({ title, subtitle, onPress, right }: Props) {
+/** One card per row; the list around the rows spaces them (gap: space.sm), no hairlines. */
+export function ListRow({ title, subtitle, onPress, right, left, accessibilityLabel }: Props) {
   const { colors } = useTheme();
+  const card = useCardStyle();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
       disabled={!onPress}
       onPress={onPress}
-      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={[card, styles.row]}>
+      {left}
       <View style={styles.texts}>
-        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.subtitle, { color: colors.textMuted }]}>{subtitle}</Text> : null}
+        <Text style={[type.bodyStrong, { color: colors.text }]}>{title}</Text>
+        {subtitle ? <Text style={[type.caption, { color: colors.textMuted }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </Pressable>
@@ -29,15 +40,12 @@ export function ListRow({ title, subtitle, onPress, right }: Props) {
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 56,
+    minHeight: hit.min,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
-  texts: { flex: 1, gap: 2 },
-  title: { fontSize: 16 },
-  subtitle: { fontSize: 14 },
+  texts: { flex: 1 },
 });

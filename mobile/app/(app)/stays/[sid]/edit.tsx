@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -29,16 +29,22 @@ import { GUEST_NAME_MAX, GUEST_NOTE_MAX, STAY_NIGHTS_MAX, maxGuests } from '@/st
 import { formatPhoneInput, limitPhoneDigits } from '@/stays/phone';
 import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useStayMutation } from '@/stays/useStayMutation';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
+import { Checkbox } from '@/ui/Checkbox';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
-import { DismissKeyboard } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
+import { TextLink } from '@/ui/TextLink';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 type Room = components['schemas']['RoomDto'];
@@ -79,6 +85,7 @@ export default function EditStay() {
             <Button
               title={t('common.retry')}
               variant="secondary"
+              fullWidth
               onPress={() => {
                 void pension.refetch();
                 void structure.refetch();
@@ -87,7 +94,7 @@ export default function EditStay() {
             />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </SafeAreaView>
     );
@@ -127,6 +134,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     { pensionId },
   );
   const sending = useRef(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(values.phone, pension.countryCode);
 
@@ -212,142 +220,118 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     guestMessage = stayDone ? t('stays.staySavedGuestFailed', { error: message }) : message;
   }
 
+  // The bar keeps one short line: the refusal, else what is still missing. Longer notices sit at the end of the form.
+  const barMessage =
+    shownStayError && notice.length === 0
+      ? errorMessage(shownStayError, t)
+      : (guestMessage ?? (missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null));
+  // A new notice at the end of the form is scrolled into view.
+  const noticeText = notice.join('\n');
+  useEffect(() => {
+    if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
+  }, [noticeText]);
+
+  const bar = (
+    <ActionBar message={barMessage}>
+      {overrideBody ? (
+        <Button title={t('stays.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => send(overrideBody)} />
+      ) : null}
+      <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+    </ActionBar>
+  );
+
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <>
       <FormCancel dirty={dirty} />
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-          <DismissKeyboard style={styles.content}>
-            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.room')}</Text>
-            <View style={styles.rooms}>
-              {rooms.map((r) => {
-                const picked = r.id === values.roomId;
-                const label = t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) });
-                return (
-                  <Pressable
-                    key={r.id}
-                    accessibilityRole="radio"
-                    accessibilityLabel={label}
-                    accessibilityState={{ checked: picked }}
-                    onPress={() => set('roomId', r.id)}
-                    style={[
-                      styles.roomChip,
-                      { borderColor: colors.primary, backgroundColor: picked ? colors.primary : colors.surface },
-                    ]}>
-                    <Text style={{ color: picked ? colors.onPrimary : colors.text }}>{label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {values.roomId !== stay.roomId ? <Text style={{ color: colors.textMuted }}>{t('stays.roomMoveHint')}</Text> : null}
-
-            <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
-            <NightsPicker
-              checkIn={values.checkIn}
-              nights={nightsBetween(values.checkIn, values.checkOut)}
-              onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
-              max={STAY_NIGHTS_MAX}
+      <Screen scroll scrollRef={scroll} bar={bar}>
+        <SectionHeader title={t('stays.room')} />
+        <ChoiceChipGroup>
+          {rooms.map((r) => (
+            <ChoiceChip
+              key={r.id}
+              label={t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) })}
+              selected={r.id === values.roomId}
+              onPress={() => set('roomId', r.id)}
             />
-            <Pressable accessibilityRole="button" onPress={() => setPickingCheckOut((p) => !p)} style={styles.link}>
-              <Text style={[styles.linkText, { color: colors.primary }]}>{t('stays.pickCheckOut')}</Text>
-            </Pressable>
-            {pickingCheckOut ? (
-              <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
-            ) : null}
+          ))}
+        </ChoiceChipGroup>
+        {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
 
-            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
-            <Stepper
-              value={values.guestCount}
-              min={MIN_GUESTS}
-              max={room ? maxGuests(room.beds) : MAX_GUESTS}
-              onChange={(n) => set('guestCount', n)}
-              label={t('stays.guests')}
-              format={(n) => t('stays.guestsValue', { count: n })}
+        <SectionHeader title={t('stays.dates')} />
+        <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
+        <NightsPicker
+          checkIn={values.checkIn}
+          nights={nightsBetween(values.checkIn, values.checkOut)}
+          onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
+          max={STAY_NIGHTS_MAX}
+        />
+        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        {pickingCheckOut ? (
+          <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+        ) : null}
+
+        <SectionHeader title={t('stays.guests')} />
+        <Stepper
+          value={values.guestCount}
+          min={MIN_GUESTS}
+          max={room ? maxGuests(room.beds) : MAX_GUESTS}
+          onChange={(n) => set('guestCount', n)}
+          label={t('stays.guests')}
+          format={(n) => t('stays.guestsValue', { count: n })}
+        />
+        {room && values.guestCount > room.beds ? (
+          <Text style={[type.body, { color: colors.status.attention.color }]}>
+            {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
+          </Text>
+        ) : null}
+
+        {pension.depositTracking ? (
+          <>
+            <Checkbox
+              label={t('stays.depositReceived')}
+              checked={values.depositReceived}
+              onPress={() => set('depositReceived', !values.depositReceived)}
             />
-            {room && values.guestCount > room.beds ? (
-              <Text style={{ color: colors.status.attention.color }}>
-                {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
-              </Text>
+            {values.depositReceived ? (
+              <TextField
+                label={t('stays.depositAmount')}
+                value={values.depositAmount}
+                onChangeText={(v) => set('depositAmount', v)}
+                keyboardType="decimal-pad"
+                maxLength={12}
+                error={depositOk ? undefined : t('stays.depositInvalid')}
+              />
             ) : null}
+          </>
+        ) : null}
 
-            {pension.depositTracking ? (
-              <>
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={t('stays.depositReceived')}
-                  accessibilityState={{ checked: values.depositReceived }}
-                  onPress={() => set('depositReceived', !values.depositReceived)}
-                  style={styles.checkRow}>
-                  <View
-                    style={[
-                      styles.box,
-                      { borderColor: colors.primary, backgroundColor: values.depositReceived ? colors.primary : colors.surface },
-                    ]}
-                  />
-                  <Text style={{ color: colors.text }}>{t('stays.depositReceived')}</Text>
-                </Pressable>
-                {values.depositReceived ? (
-                  <TextField
-                    label={t('stays.depositAmount')}
-                    value={values.depositAmount}
-                    onChangeText={(v) => set('depositAmount', v)}
-                    keyboardType="decimal-pad"
-                    maxLength={12}
-                    error={depositOk ? undefined : t('stays.depositInvalid')}
-                  />
-                ) : null}
-              </>
-            ) : null}
-
-            <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.guestSection')}</Text>
-            <TextField
-              label={t('stays.guestName')}
-              value={values.name}
-              onChangeText={(v) => set('name', v)}
-              autoCapitalize="words"
-              maxLength={GUEST_NAME_MAX}
-            />
-            <TextField
-              label={t('stays.phone')}
-              value={values.phone}
-              onChangeText={(v) => set('phone', formatPhoneInput(limitPhoneDigits(v), pension.countryCode))}
-              onBlur={phoneCheck.onBlur}
-              error={phoneCheck.error}
-              keyboardType="phone-pad"
-              textContentType="telephoneNumber"
-              autoComplete="tel"
-              maxLength={30}
-            />
-            <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
-
-            {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-            {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}
-            {guestMessage ? <ErrorText message={guestMessage} /> : null}
-            {overrideBody ? (
-              <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
-            ) : null}
-
-            {missing.length > 0 ? (
-              <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
-            ) : null}
-            <Button title={t('common.save')} disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
-          </DismissKeyboard>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <SectionHeader title={t('stays.guestSection')} />
+        <TextField
+          label={t('stays.guestName')}
+          value={values.name}
+          onChangeText={(v) => set('name', v)}
+          autoCapitalize="words"
+          maxLength={GUEST_NAME_MAX}
+        />
+        <TextField
+          label={t('stays.phone')}
+          value={values.phone}
+          onChangeText={(v) => set('phone', formatPhoneInput(limitPhoneDigits(v), pension.countryCode))}
+          onBlur={phoneCheck.onBlur}
+          error={phoneCheck.error}
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
+          maxLength={30}
+        />
+        <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+      </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  padded: { padding: 16, gap: 12 },
-  content: { padding: 16, gap: 12, paddingBottom: 32 },
-  grow: { flexGrow: 1 },
-  section: { fontSize: 14 },
-  rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  roomChip: { minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center' },
-  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontSize: 16, textDecorationLine: 'underline' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
+  padded: { padding: space.lg, gap: space.md },
 });

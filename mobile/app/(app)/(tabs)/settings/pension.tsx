@@ -2,15 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
+import { Checkbox } from '@/ui/Checkbox';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
@@ -37,10 +40,10 @@ export default function PensionSettings() {
       {pension.isError ? (
         <>
           <ErrorText message={errorMessage(pension.error, t)} />
-          <Button title={t('common.retry')} variant="secondary" onPress={() => void pension.refetch()} />
+          <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void pension.refetch()} />
         </>
       ) : (
-        <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+        <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
       )}
     </Screen>
   );
@@ -48,7 +51,6 @@ export default function PensionSettings() {
 
 function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: string }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const { refreshMe } = useSession();
   const queryClient = useQueryClient();
@@ -86,7 +88,19 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
   });
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+          <Button
+            title={t('common.save')}
+            fullWidth
+            disabled={!changed || !valid}
+            loading={save.isPending}
+            onPress={() => save.mutate()}
+          />
+        </ActionBar>
+      }>
       <TextField
         label={t('settings.pensionName')}
         value={name}
@@ -104,21 +118,7 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
       />
       <TimeField label={t('settings.morningTime')} value={morning} onChange={setMorning} />
       <TimeField label={t('settings.eveningTime')} value={evening} onChange={setEvening} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Text style={{ color: colors.text, fontSize: 16, flex: 1 }}>{t('settings.depositTracking')}</Text>
-        <Switch
-          accessibilityLabel={t('settings.depositTracking')}
-          value={deposit}
-          onValueChange={setDeposit}
-        />
-      </View>
-      {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
-      <Button
-        title={t('common.save')}
-        disabled={!changed || !valid}
-        loading={save.isPending}
-        onPress={() => save.mutate()}
-      />
+      <Checkbox label={t('settings.depositTracking')} checked={deposit} onPress={() => setDeposit(!deposit)} />
     </Screen>
   );
 }

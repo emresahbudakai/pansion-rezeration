@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -9,11 +9,14 @@ import { useCan } from '@/session/SessionProvider';
 import { reorderPatches } from '@/settings/reorder';
 import { useStructure } from '@/settings/useStructure';
 import { structureQueryKey } from '@/setup/structure';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
+import { Icon } from '@/ui/Icon';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 export default function Rooms() {
@@ -45,10 +48,10 @@ export default function Rooms() {
         {isError ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void refetch()} />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </Screen>
     );
@@ -59,27 +62,28 @@ export default function Rooms() {
     <Screen scroll>
       {move.isError ? <ErrorText message={errorMessage(move.error, t)} /> : null}
       {groups.map((g, index) => (
-        <View key={g.id}>
-          <View style={{ gap: 8, paddingVertical: 8 }}>
-            <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>
-              {g.isDefault ? t('settings.defaultGroup') : g.name}
-            </Text>
+        <View key={g.id} style={styles.group}>
+          <View style={styles.group}>
+            <SectionHeader title={g.isDefault ? t('settings.defaultGroup') : g.name} />
             {g.isDefault ? null : (
               <>
                 <Button
                   title={t('settings.editGroup')}
                   variant="secondary"
+                  fullWidth
                   onPress={() => router.push({ pathname: '/settings/group/[gid]', params: { gid: g.id } })}
                 />
                 <Button
                   title={t('settings.moveUpNamed', { name: g.name })}
                   variant="secondary"
+                  fullWidth
                   disabled={index === 0 || move.isPending}
                   onPress={() => move.mutate(reorderPatches(groups, index, index - 1))}
                 />
                 <Button
                   title={t('settings.moveDownNamed', { name: g.name })}
                   variant="secondary"
+                  fullWidth
                   disabled={index === groups.length - 1 || move.isPending}
                   onPress={() => move.mutate(reorderPatches(groups, index, index + 1))}
                 />
@@ -92,24 +96,35 @@ export default function Rooms() {
               title={roomLabel(r.name)}
               subtitle={bedsLabel(r.beds)}
               onPress={() => router.push({ pathname: '/settings/room/[rid]', params: { rid: r.id } })}
+              right={<Icon name="chevronRight" />}
             />
           ))}
           <Button
             title={t('settings.addRoomToGroup')}
             variant="secondary"
+            icon="add"
+            fullWidth
             onPress={() => router.push({ pathname: '/settings/room/new', params: { groupId: g.id } })}
           />
         </View>
       ))}
       {groups.every((g) => g.rooms.length === 0) ? (
-        <Text style={{ color: colors.textMuted }}>{t('settings.noRooms')}</Text>
+        <Text style={[type.body, { color: colors.textMuted }]}>{t('settings.noRooms')}</Text>
       ) : null}
       <Button
         title={t('settings.addGroup')}
         variant="secondary"
+        icon="add"
+        fullWidth
         onPress={() => router.push({ pathname: '/setup', params: { mode: 'addGroup' } })}
       />
-      {manage ? <ListRow title={t('settings.archivedRooms')} onPress={() => router.push('/settings/archived-rooms')} /> : null}
+      {manage ? (
+        <ListRow title={t('settings.archivedRooms')} onPress={() => router.push('/settings/archived-rooms')} right={<Icon name="chevronRight" />} />
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  group: { gap: space.sm },
+});

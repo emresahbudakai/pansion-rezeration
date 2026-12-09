@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import type { Problem } from '@/api/errors';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Stays = NonNullable<Problem['stays']>;
@@ -16,9 +17,9 @@ export function StayList({ stays }: { stays: Stays }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: space.xs }}>
       {stays.map((s) => (
-        <Text key={s.stayId} style={{ color: colors.text }}>
+        <Text key={s.stayId} style={[type.body, { color: colors.text }]}>
           {t('settings.stayLine', { date: dayMonthYear(s.checkIn), count: s.guestCount })}
         </Text>
       ))}

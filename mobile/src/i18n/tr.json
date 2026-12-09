@@ -16,8 +16,6 @@
   },
   "inputs": {
     "less": "Azalt",
-    "minusSign": "−",
-    "plusSign": "+",
     "more": "Artır",
     "nightsChip": "{{count}} gece",
     "checkoutLine": "Çıkış: {{date}}",
@@ -140,6 +138,8 @@
   },
   "settings": {
     "signOut": "Çıkış yap",
+    "sectionManage": "Yönetim",
+    "sectionAccount": "Hesap",
     "pension": "Pansiyon",
     "rooms": "Odalar",
     "pensionName": "Pansiyon adı",
@@ -241,8 +241,6 @@
     "pickCheckOut": "Tarih seç",
     "guests": "Kişi sayısı",
     "guestsValue": "{{count}} kişi",
-    "guestsLess": "Kişi azalt",
-    "guestsMore": "Kişi artır",
     "selectRooms": "Seç",
     "noRoomsFree": "Bu tarihlerde uygun oda yok",
     "noRoomThatBig": "Pansiyonda {{count}} kişilik oda yok (en büyük oda {{max}} kişilik).",
@@ -254,6 +252,7 @@
     "note": "Not",
     "noteHint": "Örn. Konyalı",
     "visits": "{{count}} kez geldi",
+    "dates": "Tarihler",
     "rooms": "Odalar",
     "roomLine": "{{room}} · {{beds}}",
     "roomGuests": "{{room}} kişi sayısı",
@@ -284,7 +283,6 @@
     "overrideWarning": "Yine de kaydedersen opsiyon iptal olur.",
     "saveAnyway": "Yine de kaydet",
     "roomTitle": "{{room}}",
-    "phoneHint": "Aramak ya da WhatsApp'tan yazmak için dokunun",
     "guestHint": "Misafirin bilgilerini ve kalışlarını görmek için dokunun",
     "call": "Ara",
     "whatsApp": "WhatsApp",
@@ -354,13 +352,19 @@
     "views": "Görünüm",
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
-    "today": "Bugün"
+    "today": "Bugün",
+    "legendUnpaid": "Ödenmedi"
   },
   "today": {
     "arrivals": "Bugün gelecekler",
     "departures": "Yarın çıkacaklar",
     "segmentArrivals": "Gelecekler",
     "segmentDepartures": "Çıkacaklar",
+    "summary": {
+      "arrivals": "gelecek",
+      "departures": "çıkacak",
+      "freeRooms": "boş oda"
+    },
     "notCheckedIn": "⚠ Geldi olarak işaretlenmemiş",
     "attention": "Dikkat",
     "noArrivals": "Bugün gelecek misafir yok",
@@ -379,7 +383,6 @@
     "searchPlaceholder": "Ad ya da telefon",
     "searchHint": "Ad ya da telefonla aramak için en az 2 karakter yazın.",
     "clearSearch": "Aramayı temizle",
-    "clearSearchGlyph": "✕",
     "clearHistory": "Geçmişi temizle",
     "noResults": "Bu aramaya uyan misafir yok.",
     "resultLine": "{{phone}} · {{visits}}",

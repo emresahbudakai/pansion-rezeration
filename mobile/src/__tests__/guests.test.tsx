@@ -181,3 +181,17 @@ test('the cross clears the text and brings back the hint', async () => {
   expect(screen.getByLabelText('Misafir ara').props.value).toBe('');
   expect(screen.queryByLabelText('Aramayı temizle')).toBeNull();
 });
+
+test('result rows carry an initials avatar', async () => {
+  await render(wrap(<Guests />));
+  await fireEvent.changeText(screen.getByLabelText('Misafir ara'), 'Ali');
+  await settle();
+  await screen.findByText('Ali Veli');
+  expect(screen.getByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByText('AK', { includeHiddenElements: true })).toBeOnTheScreen();
+});
+
+test('the screen has a title header', async () => {
+  await render(wrap(<Guests />));
+  expect(screen.getByRole('header', { name: 'Misafirler' })).toBeOnTheScreen();
+});

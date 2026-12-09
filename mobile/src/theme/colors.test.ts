@@ -25,6 +25,17 @@ const pairs: [string, (c: Palette) => [string, string]][] = [
   ['primary on background', (c) => [c.primary, c.background]],
   ['danger on background', (c) => [c.danger, c.background]],
   ['danger on surface', (c) => [c.danger, c.surface]],
+  ['text on surfaceAlt', (c) => [c.text, c.surfaceAlt]],
+  // Not a pair: danger on surfaceAlt (dark 3.67:1). Nothing draws danger on surfaceAlt; keep it that way.
+  ['onPrimarySoft on primarySoft', (c) => [c.onPrimarySoft, c.primarySoft]],
+  // Checked-out bar text over the tinted today column.
+  ['textMuted on primarySoft', (c) => [c.textMuted, c.primarySoft]],
+  ...(['option', 'confirmed', 'checkedIn', 'checkedOut', 'attention', 'unpaid'] as const).flatMap(
+    (kind): [string, (c: Palette) => [string, string]][] => [
+      [`${kind} onFill on fill`, (c) => [c.status[kind].onFill, c.status[kind].fill]],
+      [`${kind} color on surface`, (c) => [c.status[kind].color, c.surface]],
+    ],
+  ),
 ];
 
 describe.each([

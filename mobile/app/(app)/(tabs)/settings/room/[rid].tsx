@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { ApiError, errorMessage, unwrap } from '@/api/errors';
@@ -12,10 +12,14 @@ import { StayList } from '@/settings/StayList';
 import { useStructure } from '@/settings/useStructure';
 import { BEDS_MAX } from '@/stays/limits';
 import { structureQueryKey } from '@/setup/structure';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
+import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
@@ -39,10 +43,10 @@ export default function RoomSettings() {
         {structure.isError ? (
           <>
             <ErrorText message={errorMessage(structure.error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void structure.refetch()} />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </Screen>
     );
@@ -50,7 +54,7 @@ export default function RoomSettings() {
   if (!room) {
     return (
       <Screen>
-        <Text style={{ color: colors.text }}>{t('settings.roomNotFound')}</Text>
+        <Text style={[type.body, { color: colors.text }]}>{t('settings.roomNotFound')}</Text>
       </Screen>
     );
   }
@@ -82,11 +86,14 @@ function Archived({ pensionId, rid }: { pensionId: string; rid: string }) {
     },
   });
   return (
-    <Screen>
-      <Text style={{ color: colors.text, fontSize: 18 }}>{t('settings.archived')}</Text>
-      {undo.isError ? <ErrorText message={errorMessage(undo.error, t)} /> : null}
-      <Button title={t('settings.undo')} variant="secondary" loading={undo.isPending} onPress={() => undo.mutate()} />
-      <Button title={t('settings.done')} disabled={undo.isPending} onPress={() => router.back()} />
+    <Screen
+      bar={
+        <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
+          <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
+          <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
+        </ActionBar>
+      }>
+      <Text style={[type.heading, { color: colors.text }]}>{t('settings.archived')}</Text>
     </Screen>
   );
 }
@@ -103,7 +110,6 @@ function RoomForm({
   onArchived: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -175,7 +181,22 @@ function RoomForm({
   const futureStays = archiveError?.code === 'ROOM_HAS_FUTURE_STAYS' ? archiveError.problem?.stays : undefined;
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
+          {bedsBelow ? (
+            <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
+          ) : null}
+          <Button
+            title={t('common.save')}
+            fullWidth
+            disabled={!changed || busy}
+            loading={save.isPending}
+            onPress={() => save.mutate(false)}
+          />
+        </ActionBar>
+      }>
       <TextField
         label={t('settings.roomName')}
         value={name}
@@ -185,7 +206,7 @@ function RoomForm({
         }}
         maxLength={100}
       />
-      <Text style={{ color: colors.textMuted }}>{t('settings.roomBeds')}</Text>
+      <SectionHeader title={t('settings.roomBeds')} />
       <Stepper
         value={beds}
         min={1}
@@ -199,54 +220,49 @@ function RoomForm({
       />
       {structure.groups.length > 1 ? (
         <>
-          <Text style={{ color: colors.textMuted }}>{t('settings.roomGroup')}</Text>
-          {structure.groups.map((g) => (
-            <Button
-              key={g.id}
-              title={g.name}
-              variant={g.id === groupId ? 'primary' : 'secondary'}
-              onPress={() => {
-                save.reset();
-                setGroupId(g.id);
-              }}
-            />
-          ))}
+          <SectionHeader title={t('settings.roomGroup')} />
+          <ChoiceChipGroup accessibilityLabel={t('settings.roomGroup')}>
+            {structure.groups.map((g) => (
+              <ChoiceChip
+                key={g.id}
+                label={g.name}
+                selected={g.id === groupId}
+                onPress={() => {
+                  save.reset();
+                  setGroupId(g.id);
+                }}
+              />
+            ))}
+          </ChoiceChipGroup>
         </>
       ) : null}
 
       {bedsBelow ? (
-        <View style={{ gap: 8 }}>
+        <View style={styles.block}>
           <ErrorText message={t('settings.bedsBelowTitle')} />
           <StayList stays={bedsBelow} />
-          <Button title={t('settings.saveAnyway')} variant="danger" disabled={busy} onPress={() => save.mutate(true)} />
         </View>
-      ) : save.isError ? (
-        <ErrorText message={errorMessage(save.error, t)} />
       ) : null}
-      <Button
-        title={t('common.save')}
-        disabled={!changed || busy}
-        loading={save.isPending}
-        onPress={() => save.mutate(false)}
-      />
 
-      <Text style={{ color: colors.textMuted }}>{t('settings.order')}</Text>
+      <SectionHeader title={t('settings.order')} />
       <Button
         title={t('settings.moveUp')}
         variant="secondary"
+        fullWidth
         disabled={index <= 0 || busy}
         onPress={() => move.mutate(index - 1)}
       />
       <Button
         title={t('settings.moveDown')}
         variant="secondary"
+        fullWidth
         disabled={index < 0 || index >= groupRooms.length - 1 || busy}
         onPress={() => move.mutate(index + 1)}
       />
       {move.isError ? <ErrorText message={errorMessage(move.error, t)} /> : null}
 
       {futureStays ? (
-        <View style={{ gap: 8 }}>
+        <View style={styles.block}>
           <ErrorText message={t('settings.futureStaysTitle')} />
           <StayList stays={futureStays} />
         </View>
@@ -256,6 +272,7 @@ function RoomForm({
       <Button
         title={t('settings.archive')}
         variant="danger"
+        fullWidth
         disabled={busy}
         loading={archive.isPending}
         onPress={confirmArchive}
@@ -263,3 +280,7 @@ function RoomForm({
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  block: { gap: space.sm },
+});

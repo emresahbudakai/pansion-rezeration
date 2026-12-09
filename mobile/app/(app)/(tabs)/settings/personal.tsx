@@ -11,6 +11,7 @@ import { ApiError, errorMessage, unwrap } from '@/api/errors';
 import { usePushDenied } from '@/notifications/push';
 import { activePension } from '@/session/activePension';
 import { useCan, useSession } from '@/session/SessionProvider';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
@@ -76,10 +77,11 @@ export default function Personal() {
     <Screen scroll>
       {pushDenied ? (
         <>
-          <Text style={{ color: colors.textMuted }}>{t('personal.permissionOff')}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('personal.permissionOff')}</Text>
           <Button
             title={t('personal.openSystemSettings')}
             variant="secondary"
+            fullWidth
             onPress={() => void Linking.openSettings()}
           />
         </>
@@ -87,6 +89,7 @@ export default function Personal() {
       <Button
         title={t('personal.testPush')}
         variant="secondary"
+        fullWidth
         loading={testPush.isPending}
         onPress={() => testPush.mutate()}
       />
@@ -94,22 +97,23 @@ export default function Personal() {
         result.failed ? (
           <ErrorText message={result.text} />
         ) : (
-          <Text style={{ color: colors.textMuted }}>{result.text}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{result.text}</Text>
         )
       ) : null}
       {(me?.memberships.length ?? 0) > 1 ? (
         <Button
           title={t('personal.switchPension')}
           variant="secondary"
+          fullWidth
           onPress={() => router.push('/choose-pension')}
         />
       ) : null}
       {!manage ? (
-        <Button title={t('personal.leave')} variant="danger" loading={leave.isPending} onPress={confirmLeave} />
+        <Button title={t('personal.leave')} variant="danger" fullWidth loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
       {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
-      <Button title={t('settings.signOut')} variant="secondary" loading={signingOut} onPress={onSignOut} />
-      <Text style={{ color: colors.textMuted }}>
+      <Button title={t('settings.signOut')} variant="secondary" fullWidth loading={signingOut} onPress={onSignOut} />
+      <Text style={[type.caption, { color: colors.textMuted }]}>
         {t('settings.version', {
           version: Constants.expoConfig?.version ?? '',
           update:

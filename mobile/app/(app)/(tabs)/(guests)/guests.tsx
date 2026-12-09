@@ -11,10 +11,15 @@ import { useSession } from '@/session/SessionProvider';
 import { guestSearchKey } from '@/stays/keys';
 import { GUEST_SEARCH_MAX } from '@/stays/limits';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { Avatar } from '@/ui/Avatar';
 import { ErrorText } from '@/ui/ErrorText';
+import { Icon } from '@/ui/Icon';
+import { IconButton } from '@/ui/IconButton';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
+import { ScreenHeader } from '@/ui/ScreenHeader';
 import { TextField } from '@/ui/TextField';
 
 // Decision 8: at least 2 characters, searched once typing pauses for 300 ms.
@@ -75,53 +80,49 @@ export default function Guests() {
 
   return (
     <Screen>
-      <View>
-        <TextField
-          label={t('guests.search')}
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => remember(text)}
-          placeholder={t('guests.searchPlaceholder')}
-          autoCorrect={false}
-          returnKeyType="search"
-          maxLength={GUEST_SEARCH_MAX}
-        />
-        {text !== '' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('guests.clearSearch')}
-            hitSlop={8}
-            onPress={() => setText('')}
-            style={styles.clear}>
-            <Text style={{ color: colors.textMuted, fontSize: 18 }}>{t('guests.clearSearchGlyph')}</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <ScreenHeader title={t('tabs.guests')} />
+      <TextField
+        label={t('guests.search')}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => remember(text)}
+        placeholder={t('guests.searchPlaceholder')}
+        autoCorrect={false}
+        returnKeyType="search"
+        maxLength={GUEST_SEARCH_MAX}
+        trailing={
+          <View style={styles.trailing}>
+            {text !== '' ? <IconButton icon="close" accessibilityLabel={t('guests.clearSearch')} onPress={() => setText('')} /> : null}
+            <Icon name="search" color={colors.textMuted} />
+          </View>
+        }
+      />
       {text.trim() === '' && history.length > 0 ? (
-        <View>
+        <View style={styles.rows}>
           {history.map((phrase) => (
             <ListRow key={phrase} title={phrase} onPress={() => setText(phrase)} />
           ))}
           <Pressable accessibilityRole="button" onPress={forget} style={styles.clearHistory}>
-            <Text style={{ color: colors.textMuted }}>{t('guests.clearHistory')}</Text>
+            <Text style={[type.bodyStrong, { color: colors.textMuted }]}>{t('guests.clearHistory')}</Text>
           </Pressable>
         </View>
       ) : null}
-      {tooShort ? <Text style={{ color: colors.textMuted }}>{t('guests.searchHint')}</Text> : null}
+      {tooShort ? <Text style={[type.body, { color: colors.textMuted }]}>{t('guests.searchHint')}</Text> : null}
       {!tooShort && ready && !search.data && search.isFetching ? (
-        <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+        <Text style={[type.body, { color: colors.textMuted }]}>{t('common.loading')}</Text>
       ) : null}
       {!tooShort && search.error ? <ErrorText message={errorMessage(search.error, t)} /> : null}
-      {results && results.length === 0 ? <Text style={{ color: colors.text }}>{t('guests.noResults')}</Text> : null}
+      {results && results.length === 0 ? <Text style={[type.body, { color: colors.text }]}>{t('guests.noResults')}</Text> : null}
       {results && results.length > 0 ? (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.list}>
-          <View>
+          <View style={styles.rows}>
             {results.map((g) => {
               const visits = t('stays.visits', { count: g.visitCount });
               return (
                 <ListRow
                   key={g.id}
                   title={g.name}
+                  left={<Avatar name={g.name} />}
                   subtitle={g.phone ? t('guests.resultLine', { phone: g.phone, visits }) : visits}
                   onPress={() => {
                     remember(text);
@@ -139,6 +140,7 @@ export default function Guests() {
 
 const styles = StyleSheet.create({
   list: { flex: 1 },
-  clear: { position: 'absolute', right: 0, bottom: 0, height: 48, width: 44, alignItems: 'center', justifyContent: 'center' },
-  clearHistory: { alignSelf: 'flex-start', paddingVertical: 12 },
+  rows: { gap: space.sm },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  clearHistory: { alignSelf: 'flex-start', paddingVertical: space.md },
 });

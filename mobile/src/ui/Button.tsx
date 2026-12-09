@@ -1,23 +1,37 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { elevation, hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { Icon, type IconName } from './Icon';
 
 type Props = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  /**
+   * primary: the one filled action; secondary: outlined; danger: red text button for destructive acts (cancel a
+   * booking, delete, archive); quiet: muted text button that only dismisses a form or sheet ("Vazgeç").
+   */
+  variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
   loading?: boolean;
   disabled?: boolean;
   /** For icon-like titles ('‹'); defaults to the title. */
   accessibilityLabel?: string;
+  icon?: IconName;
+  fullWidth?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel }: Props) {
+export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel, icon, fullWidth = false }: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const filled = variant !== 'secondary';
-  const background = variant === 'danger' ? colors.danger : colors.primary;
-  const textColor = variant === 'danger' ? colors.onDanger : filled ? colors.onPrimary : colors.primary;
+  const textColor =
+    variant === 'primary' ? colors.onPrimary : variant === 'danger' ? colors.danger : variant === 'quiet' ? colors.textMuted : colors.primary;
+  const look =
+    variant === 'primary'
+      ? { backgroundColor: colors.primary, ...(inactive ? null : elevation(colors)) }
+      : variant === 'secondary'
+        ? { borderColor: colors.primary, borderWidth: 1.5 }
+        : null;
 
   return (
     <Pressable
@@ -26,12 +40,11 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={[
-        styles.base,
-        filled ? { backgroundColor: background } : { borderColor: colors.primary, borderWidth: 1 },
-        inactive && styles.inactive,
-      ]}>
-      <Text style={[styles.title, { color: textColor }, loading && styles.hidden]}>{title}</Text>
+      style={[styles.base, variant === 'quiet' && styles.quiet, look, fullWidth && styles.fullWidth, inactive && styles.inactive]}>
+      <View style={[styles.content, loading && styles.hidden]}>
+        {icon ? <Icon name={icon} color={textColor} /> : null}
+        <Text style={[styles.title, { color: textColor }]}>{title}</Text>
+      </View>
       {loading ? (
         <View style={styles.spinner}>
           <ActivityIndicator testID="button-spinner" color={textColor} />
@@ -43,15 +56,19 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 8,
+    minHeight: hit.min,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inactive: { opacity: 0.5 },
-  title: { fontSize: 16, fontWeight: '600' },
+  // A text button: less side padding, so it also fits a header; still 48 dp tall.
+  quiet: { paddingHorizontal: space.sm },
+  fullWidth: { alignSelf: 'stretch' },
+  inactive: { opacity: 0.45 },
+  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  title: { ...type.subheading, textAlign: 'center', flexShrink: 1 },
   hidden: { opacity: 0 },
   spinner: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

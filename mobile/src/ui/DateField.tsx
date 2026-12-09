@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatDay } from '@/stays/dates';
+import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
@@ -46,8 +47,7 @@ export function DateField({ label, value, onChange, minimumDay, disabled = false
   }
 
   return (
-    <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
+    <View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${formatDay(value)}`}
@@ -55,8 +55,9 @@ export function DateField({ label, value, onChange, minimumDay, disabled = false
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={show}
-        style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.value, { color: colors.text }]}>{formatDay(value)}</Text>
+        style={[styles.field, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border, borderWidth: open ? 1.5 : 1 }, disabled && styles.inactive]}>
+        <Text style={[type.caption, { color: open ? colors.primary : colors.textMuted }]}>{label}</Text>
+        <Text style={[type.body, { color: colors.text }]}>{formatDay(value)}</Text>
       </Pressable>
       {open && Platform.OS !== 'android' ? (
         <DateTimePicker
@@ -76,15 +77,12 @@ export function DateField({ label, value, onChange, minimumDay, disabled = false
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 4 },
-  label: { fontSize: 14 },
   field: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: hit.min,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     justifyContent: 'center',
   },
-  value: { fontSize: 16 },
+  inactive: { opacity: 0.45 },
 });

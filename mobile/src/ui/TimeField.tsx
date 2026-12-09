@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { ErrorText } from './ErrorText';
 
 type Props = {
   label: string;
@@ -30,6 +33,7 @@ export function TimeField({ label, value, onChange, error }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const borderColor = error ? colors.danger : open ? colors.primary : colors.border;
 
   function show() {
     if (Platform.OS === 'android') {
@@ -46,16 +50,16 @@ export function TimeField({ label, value, onChange, error }: Props) {
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}`}
         accessibilityHint={t('inputs.timeFieldHint')}
         onPress={show}
-        style={[styles.field, { backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border }]}>
-        <Text style={[styles.value, { color: colors.text }]}>{value}</Text>
+        style={[styles.field, { backgroundColor: colors.surface, borderColor, borderWidth: error || open ? 1.5 : 1 }]}>
+        <Text style={[type.caption, { color: error ? colors.danger : open ? colors.primary : colors.textMuted }]}>{label}</Text>
+        <Text style={[type.body, { color: colors.text }]}>{value}</Text>
       </Pressable>
-      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      {error ? <ErrorText message={error} /> : null}
       {open && Platform.OS !== 'android' ? (
         <DateTimePicker
           mode="time"
@@ -71,16 +75,12 @@ export function TimeField({ label, value, onChange, error }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 4 },
-  label: { fontSize: 14 },
   field: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: hit.min,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     justifyContent: 'center',
   },
-  value: { fontSize: 16 },
-  error: { fontSize: 14 },
+  wrapper: { gap: space.xs },
 });

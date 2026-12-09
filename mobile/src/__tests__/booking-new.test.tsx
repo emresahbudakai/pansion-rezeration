@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
+import { light } from '@/theme/colors';
 import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
 import NewStay from '../../app/(app)/stays/new';
@@ -352,6 +353,12 @@ test('option held asks and resends with override', async () => {
 
   expect(await screen.findByText('Bu oda Mustafa Uçar için opsiyonlu (bitiş: 6 Ara 18:00).')).toBeOnTheScreen();
   expect(screen.getByText('Yine de kaydedersen opsiyon iptal olur.')).toBeOnTheScreen();
+  // The notice sits in the form; the bar holds only its buttons.
+  const bar = screen.getByTestId('action-bar');
+  expect(within(bar).queryByText(/Mustafa Uçar/)).toBeNull();
+  expect(within(bar).getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+  // Every bar button spans the bar.
+  for (const b of within(bar).getAllByRole('button')) expect(StyleSheet.flatten(b.props.style).alignSelf).toBe('stretch');
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
   expect(mockPush).not.toHaveBeenCalled();
 
@@ -556,6 +563,8 @@ test('a short phone is flagged when the field is left', async () => {
   expect(screen.queryByText(tooShort)).toBeNull();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
   expect(screen.getByText(missingPhone)).toBeOnTheScreen();
+  // It is the bar's one message line.
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent(missingPhone);
   await fireEvent(screen.getByLabelText('Telefon'), 'blur');
   expect(screen.getByText(tooShort)).toBeOnTheScreen();
 
@@ -585,7 +594,11 @@ test('past arrival asks whether the guest is present', async () => {
 
   await fillContact();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Evet' }));
+  // Evet/Hayır is a pick-one group, like every other choice.
+  expect(screen.getByLabelText('Misafir şu an pansiyonda mı?').props.accessibilityRole).toBe('radiogroup');
+  expect(screen.getByRole('radio', { name: 'Hayır', checked: false })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Evet' }));
+  expect(screen.getByRole('radio', { name: 'Evet', checked: true })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(bookingCalls()).toHaveLength(1));
@@ -897,4 +910,37 @@ test('the option default follows the earliest room arrival', async () => {
   // Back on the common dates: back to tomorrow evening.
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
+});
+
+describe('look', () => {
+  const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as StyleProp<ViewStyle>) ?? {};
+
+  test('sections are headers and the visit count is a badge inside the name field', async () => {
+    lookupResult = () => ok({ guest: { id: 'G1', name: 'Fatma Yılmaz', note: null, visitCount: 2 } });
+    await render(wrap(<NewStay />));
+    for (const title of ['Misafir', 'Tarihler', 'Odalar']) expect(await screen.findByRole('header', { name: title })).toBeOnTheScreen();
+    const phone = screen.getByLabelText('Telefon');
+    await fireEvent.changeText(phone, '0532 111 22 33');
+    await fireEvent(phone, 'blur');
+
+    await screen.findByText('2 kez geldi');
+    const nameBox = screen.getAllByTestId('text-field-box').find((box) => within(box).queryByLabelText('Misafir adı'));
+    expect(within(nameBox!).getByTestId('tag')).toHaveTextContent('2 kez geldi');
+  });
+
+  test('Kaydet (primary) and Opsiyonlu kaydet (secondary) sit in the action bar', async () => {
+    mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+    await render(wrap(<NewStay />));
+    const bar = await screen.findByTestId('action-bar');
+    const save = within(bar).getByRole('button', { name: 'Kaydet' });
+    const option = within(bar).getByRole('button', { name: 'Opsiyonlu kaydet' });
+    expect(flat(save).backgroundColor).toBe(light.primary);
+    expect(flat(option).backgroundColor).toBeUndefined();
+    expect(flat(option).borderColor).toBe(light.primary);
+    // "Oda ekle" is a secondary button with the add icon.
+    const add = screen.getByRole('button', { name: 'Oda ekle' });
+    expect(flat(add).borderColor).toBe(light.primary);
+    expect(within(add).getByTestId('icon-add', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(bar).queryByRole('button', { name: 'Oda ekle' })).toBeNull();
+  });
 });

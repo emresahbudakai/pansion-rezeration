@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import '@/i18n';
 import { addDays, todayIn } from '@/stays/dates';
@@ -61,6 +61,9 @@ function wrap(node: React.ReactNode) {
   return <QueryClientProvider client={client}>{node}</QueryClientProvider>;
 }
 
+/** The − / + of the guest count stepper. */
+const guestsButton = (name: 'Artır' | 'Azalt') => within(screen.getByLabelText('Kişi sayısı')).getByRole('button', { name });
+
 /** Lets the debounce elapse and the resulting request settle. */
 async function settle(ms = 400) {
   await act(async () => {
@@ -117,7 +120,7 @@ test('search sends dates and guests and lists rooms in server order', async () =
 test('rapid changes send one request with the final params, a later change sends another', async () => {
   await render(wrap(<OccupancySearch />));
   await screen.findByText('Oda 102');
-  const more = screen.getByRole('button', { name: 'Kişi artır' });
+  const more = guestsButton('Artır');
   await fireEvent.press(more);
   await fireEvent.press(more);
   await fireEvent.press(more);
@@ -130,7 +133,7 @@ test('rapid changes send one request with the final params, a later change sends
     checkOut: addDays(today(), 1),
     guests: 5,
   });
-  await fireEvent.press(screen.getByRole('button', { name: 'Kişi azalt' }));
+  await fireEvent.press(guestsButton('Azalt'));
   await settle();
   expect(availabilityCalls()).toHaveLength(3);
   expect(availabilityCalls()[2][1].params.query.guests).toBe(4);
@@ -140,7 +143,7 @@ test('old results stay visible while the next search is loading', async () => {
   await render(wrap(<OccupancySearch />));
   await screen.findByText('Oda 102');
   availabilityResult = () => new Promise(() => {});
-  await fireEvent.press(screen.getByRole('button', { name: 'Kişi artır' }));
+  await fireEvent.press(guestsButton('Artır'));
   await settle();
   expect(availabilityCalls()).toHaveLength(2);
   expect(screen.getByText('Oda 102')).toBeOnTheScreen();
@@ -152,7 +155,7 @@ test('nights shown and checkout follows checkin', async () => {
   await render(wrap(<OccupancySearch />));
   await screen.findByText('Oda 102');
   // The nights picker's stepper carries the night count.
-  const nightsNow = () => screen.getByRole('adjustable').props.accessibilityValue.now;
+  const nightsNow = () => screen.getByRole('adjustable', { name: /gece/ }).props.accessibilityValue.now;
   expect(nightsNow()).toBe(1);
   // A month end: check-out snaps across the month and year boundary.
   mockPicked = { Geliş: '2026-12-31' };
@@ -187,7 +190,7 @@ test('changing the inputs clears the picked rooms', async () => {
   await screen.findByText('Oda 102');
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' }));
   expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).toBeChecked();
-  await fireEvent.press(screen.getByRole('button', { name: 'Kişi artır' }));
+  await fireEvent.press(guestsButton('Artır'));
   await settle();
   expect(screen.getByRole('checkbox', { name: 'Oda 101, 3 kişilik' })).not.toBeChecked();
 });
@@ -203,7 +206,7 @@ test('no room is big enough: says the pension has no such room', async () => {
   availabilityResult = () => ok({ nights: 1, rooms: [] });
   await render(wrap(<OccupancySearch />));
   expect(await screen.findByText('Bu tarihlerde uygun oda yok')).toBeOnTheScreen();
-  const more = screen.getByRole('button', { name: 'Kişi artır' });
+  const more = guestsButton('Artır');
   for (let i = 0; i < 4; i++) await fireEvent.press(more);
   await settle();
   expect(

@@ -9,9 +9,13 @@ import { roomRange, type RoomLine } from '@/stays/bookingForm';
 import { nightsBetween } from '@/stays/dates';
 import { STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { Checkbox } from '@/ui/Checkbox';
 import { ConflictNotice } from '@/ui/ConflictNotice';
+import { Icon } from '@/ui/Icon';
 import { DateField } from '@/ui/DateField';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
@@ -61,13 +65,13 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
   const busy = own !== null && availability.data !== undefined && !availability.data.rooms.some((r) => r.roomId === room.id);
 
   return (
-    <View testID={`room-card-${room.id}`} style={[styles.line, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+    <Card testID={`room-card-${room.id}`} style={styles.line}>
       {open ? (
         <>
-          <Text style={[styles.lineTitle, { color: colors.text }]}>
-            {t('stays.roomLine', { room: label, beds: bedsLabel(room.beds) })}
-          </Text>
-          <View style={styles.stepper}>
+          <View style={styles.head}>
+            <Text style={[type.subheading, styles.title, { color: colors.text }]}>
+              {t('stays.roomLine', { room: label, beds: bedsLabel(room.beds) })}
+            </Text>
             <Stepper
               value={line.guestCount}
               min={MIN_GUESTS}
@@ -76,28 +80,26 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
               label={t('stays.roomGuests', { room: label })}
               format={(n) => t('stays.guestsValue', { count: n })}
             />
+          </View>
+          <View style={styles.remove}>
             <Button
               title={t('stays.removeRoom')}
-              variant="secondary"
+              variant="danger"
               accessibilityLabel={t('stays.removeRoomLabel', { room: label })}
               onPress={onRemove}
             />
           </View>
           {line.guestCount > room.beds ? (
-            <Text style={{ color: colors.status.attention.color }}>
+            <Text style={[type.body, { color: colors.status.attention.color }]}>
               {t('stays.overBeds', { room: label, beds: bedsLabel(room.beds), count: line.guestCount })}
             </Text>
           ) : null}
           {canOwnDates ? (
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityLabel={t('stays.roomOwnDates')}
-              accessibilityState={{ checked: own !== null }}
+            <Checkbox
+              label={t('stays.roomOwnDates')}
+              checked={own !== null}
               onPress={() => onOwnDates(own ? null : { checkIn, nights: nightsBetween(checkIn, checkOut) })}
-              style={styles.checkRow}>
-              <View style={[styles.box, { borderColor: colors.primary, backgroundColor: own ? colors.primary : colors.surface }]} />
-              <Text style={{ color: colors.text }}>{t('stays.roomOwnDates')}</Text>
-            </Pressable>
+            />
           ) : null}
           {own ? (
             <View accessibilityLabel={t('stays.roomDates', { room: label })} style={styles.own}>
@@ -114,30 +116,30 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
               />
             </View>
           ) : null}
-          {busy ? <Text style={{ color: colors.status.attention.color }}>{t('stays.roomBusy', { rooms: label })}</Text> : null}
+          {busy ? <Text style={[type.body, { color: colors.status.attention.color }]}>{t('stays.roomBusy', { rooms: label })}</Text> : null}
         </>
       ) : (
         <Pressable accessibilityRole="button" onPress={onOpen} style={styles.summary}>
-          <Text style={[styles.lineTitle, { color: colors.text }]}>
+          <Text style={[type.body, styles.title, { color: colors.text }]}>
             {t('stays.roomSummary', {
               room: label,
               guests: t('stays.guestsValue', { count: line.guestCount }),
               nights: t('stays.nights', { count: nights }),
             })}
           </Text>
+          <Icon name="chevronRight" />
         </Pressable>
       )}
       {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 8 },
-  lineTitle: { fontSize: 16, fontWeight: '600' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  summary: { minHeight: 44, justifyContent: 'center' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
-  own: { gap: 12 },
+  line: { gap: space.sm },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
+  title: { flexShrink: 1 },
+  remove: { alignSelf: 'flex-start' },
+  summary: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  own: { gap: space.md },
 });

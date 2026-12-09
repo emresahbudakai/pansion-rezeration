@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -11,21 +11,37 @@ import { errorMessage, unwrap } from '@/api/errors';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { CheckInSheet } from '@/stays/CheckInSheet';
 import { canCheckIn, checkInTargets } from '@/stays/checkInTargets';
+import { addDays } from '@/stays/dates';
 import { todayKey } from '@/stays/keys';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { stayKind } from '@/stays/visual';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
+import { Fab } from '@/ui/Fab';
 import { ListRow } from '@/ui/ListRow';
-import { StatusBadge } from '@/ui/StatusBadge';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Segmented } from '@/ui/Segmented';
+import { FILL, StatusBadge } from '@/ui/StatusBadge';
 import { roomLabel } from '@/stays/roomLabel';
 
 type Item = components['schemas']['TodayItem'];
 type Section = 'arrivals' | 'departures';
 
 const isSection = (value: string | undefined): value is Section => value === 'arrivals' || value === 'departures';
+
+/** 'Salı · 9 Aralık' for the pension's day ('2026-12-09') once loaded, else for the device's date. */
+function dateOverline(day: string | undefined): string {
+  const [y, m, d] = day ? day.split('-').map(Number) : [];
+  const date = day ? new Date(y, m - 1, d, 12) : new Date();
+  const weekday = date.toLocaleDateString('tr-TR', { weekday: 'long' });
+  const dayMonth = date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  return `${weekday} · ${dayMonth}`;
+}
 
 // `section` (arrivals | departures) comes from notification taps: it picks the segment that is shown.
 export default function Today() {
@@ -44,6 +60,19 @@ export default function Today() {
   });
   // Several people share the pension: coming back to the tab shows fresh data.
   useRefreshOnFocus(today.refetch);
+
+  // Free rooms for tonight (one guest fits any room); a failure only hides the summary box.
+  const day = today.data?.date;
+  const freeRooms = useQuery({
+    queryKey: ['availability', pensionId, day, 'tonight'],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/pensions/{pid}/availability', {
+          params: { path: { pid: pensionId }, query: { checkIn: day ?? '', checkOut: addDays(day ?? '', 1), guests: 1 } },
+        }),
+      ),
+    enabled: pensionId !== '' && day !== undefined,
+  });
 
   const mutation = useStayMutation((run: () => Promise<unknown>) => run(), { pensionId });
   const path = (stayId: string) => ({ pid: pensionId, sid: stayId });
@@ -71,7 +100,7 @@ export default function Today() {
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await today.refetch();
+      await Promise.all([today.refetch(), day ? freeRooms.refetch() : undefined]);
     } finally {
       setRefreshing(false);
     }
@@ -104,17 +133,18 @@ export default function Today() {
         title={t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
         subtitle={t('today.rowSubtitle', { people, nights })}
         onPress={() => router.push(`/stays/${item.stayId}`)}
+        left={<Avatar name={item.guestName} kind={FILL[kind]} />}
         right={
           <View style={styles.right}>
             {/* A departing guest has obviously arrived: the "Geldi ✓" badge is replaced by the payment state. */}
             {kind !== 'confirmed' && !(showPayment && kind === 'checkedIn') ? <StatusBadge kind={kind} /> : null}
             {showPayment ? (
               <Text
-                style={[styles.payment, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
+                style={[type.bodyStrong, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
                 {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
               </Text>
             ) : null}
-            {note ? <Text style={[styles.note, { color: colors.status.attention.color }]}>{note}</Text> : null}
+            {note ? <Text style={[type.caption, { color: colors.status.attention.color }]}>{note}</Text> : null}
             {canEdit
               ? buttons.map((button) => (
                   <Button
@@ -137,10 +167,10 @@ export default function Today() {
     body = today.error ? (
       <>
         <ErrorText message={errorMessage(today.error, t)} />
-        <Button title={t('common.retry')} variant="secondary" onPress={() => void today.refetch()} />
+        <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void today.refetch()} />
       </>
     ) : (
-      <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+      <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
     );
   } else {
     body = (
@@ -152,10 +182,10 @@ export default function Today() {
             {attention.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.attentionHeading}>
-                  <Text importantForAccessibility="no" style={[styles.heading, { color: colors.status.attention.color }]}>
+                  <Text importantForAccessibility="no" style={[type.heading, { color: colors.status.attention.color }]}>
                     {colors.status.attention.icon}
                   </Text>
-                  <Text accessibilityRole="header" style={[styles.heading, { color: colors.status.attention.color }]}>
+                  <Text accessibilityRole="header" style={[type.heading, { color: colors.status.attention.color }]}>
                     {t('today.attention')}
                   </Text>
                 </View>
@@ -167,11 +197,11 @@ export default function Today() {
             ) : null}
 
             <View testID="today-section-arrivals" style={styles.section}>
-              <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+              <Text accessibilityRole="header" style={[type.heading, { color: colors.text }]}>
                 {t('today.arrivals')}
               </Text>
               {data.arrivals.length === 0 ? (
-                <Text style={{ color: colors.textMuted }}>{t('today.noArrivals')}</Text>
+                <Text style={[type.body, { color: colors.textMuted }]}>{t('today.noArrivals')}</Text>
               ) : (
                 data.arrivals.map((item) =>
                   row(item, canCheckIn(item.status, item.checkIn, data.date)
@@ -183,11 +213,11 @@ export default function Today() {
           </>
         ) : (
           <View testID="today-section-departures" style={styles.section}>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>
+            <Text accessibilityRole="header" style={[type.heading, { color: colors.text }]}>
               {t('today.departures')}
             </Text>
             {departures.length === 0 ? (
-              <Text style={{ color: colors.textMuted }}>{t('today.noDepartures')}</Text>
+              <Text style={[type.body, { color: colors.textMuted }]}>{t('today.noDepartures')}</Text>
             ) : (
               departures.map((item) => {
                 const unmarked = canCheckIn(item.status, item.checkIn, data.date);
@@ -206,22 +236,21 @@ export default function Today() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <View style={styles.tabs}>
-        {(['arrivals', 'departures'] as const).map((key) => {
-          const selected = segment === key;
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => setSegment(key)}
-              style={[styles.tab, { backgroundColor: selected ? colors.primary : colors.surface, borderColor: colors.primary }]}>
-              <Text style={[styles.tabText, { color: selected ? colors.onPrimary : colors.text }]}>
-                {t(key === 'arrivals' ? 'today.segmentArrivals' : 'today.segmentDepartures')}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={styles.top}>
+        <ScreenHeader overline={dateOverline(data?.date)} title={t('tabs.today')} />
+        <View style={styles.summary}>
+          <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} accent />
+          <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} />
+          {freeRooms.data ? <SummaryBox value={freeRooms.data.rooms.length} label={t('today.summary.freeRooms')} /> : null}
+        </View>
+        <Segmented
+          options={[
+            { key: 'arrivals', label: t('today.segmentArrivals') },
+            { key: 'departures', label: t('today.segmentDepartures') },
+          ]}
+          value={segment}
+          onChange={(key) => setSegment(key as Section)}
+        />
       </View>
       <ScrollView
         testID="today-scroll"
@@ -229,6 +258,7 @@ export default function Today() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
         {body}
       </ScrollView>
+      {canEdit ? <Fab accessibilityLabel={t('stays.newTitle')} onPress={() => router.push('/stays/new')} /> : null}
       <CheckInSheet
         visible={pick !== null}
         targets={pick ?? []}
@@ -243,16 +273,23 @@ export default function Today() {
   );
 }
 
+function SummaryBox({ value, label, accent }: { value?: number; label: string; accent?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <Card style={styles.box}>
+      <Text style={[type.heading, { color: accent ? colors.primary : colors.text }]}>{value ?? '–'}</Text>
+      <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
-  section: { gap: 8 },
-  attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  heading: { fontSize: 18, fontWeight: '700' },
-  right: { alignItems: 'flex-end', gap: 6 },
-  note: { fontSize: 13, fontWeight: '600' },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 16 },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 8 },
-  tabText: { fontSize: 16, fontWeight: '600' },
-  payment: { fontSize: 14, fontWeight: '700' },
+  top: { padding: space.lg, gap: space.md },
+  summary: { flexDirection: 'row', gap: space.sm },
+  box: { flex: 1, alignItems: 'center' },
+  content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: space.xxl * 2 },
+  section: { gap: space.sm },
+  attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  right: { alignItems: 'flex-end', gap: space.sm },
 });

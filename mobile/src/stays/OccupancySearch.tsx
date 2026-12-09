@@ -12,11 +12,14 @@ import { useStructure } from '@/settings/useStructure';
 import { addDays, nightsBetween, todayIn } from '@/stays/dates';
 import { STAY_NIGHTS_MAX } from '@/stays/limits';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { useCardStyle } from '@/ui/Card';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { NightsPicker } from '@/ui/NightsPicker';
+import { Stepper } from '@/ui/Stepper';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 const MIN_GUESTS = 1;
@@ -41,10 +44,10 @@ export function OccupancySearch() {
     return pension.error ? (
       <>
         <ErrorText message={errorMessage(pension.error, t)} />
-        <Button title={t('common.retry')} variant="secondary" onPress={() => void pension.refetch()} />
+        <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void pension.refetch()} />
       </>
     ) : (
-      <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+      <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
     );
   }
   return <SearchForm pensionId={pensionId} today={todayIn(pension.data.timezone)} />;
@@ -55,6 +58,8 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   const { colors } = useTheme();
   const router = useRouter();
   const { edit } = useCan();
+  const card = useCardStyle();
+  const pickedCard = useCardStyle({ selected: true });
   const [checkIn, setCheckIn] = useState(today);
   const [checkOut, setCheckOut] = useState(addDays(today, 1));
   const [guests, setGuests] = useState(DEFAULT_GUESTS);
@@ -137,32 +142,21 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
       <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
       <NightsPicker checkIn={checkIn} nights={nights} onChange={changeNights} max={STAY_NIGHTS_MAX} />
 
-      <View style={styles.stepper}>
-        <Text style={[styles.stepperLabel, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
-        <Button
-          title="−"
-          variant="secondary"
-          accessibilityLabel={t('stays.guestsLess')}
-          disabled={guests <= MIN_GUESTS}
-          onPress={() => changeGuests(guests - 1)}
-        />
-        <Text accessibilityLabel={t('stays.guestsValue', { count: guests })} style={[styles.guests, { color: colors.text }]}>
-          {guests}
-        </Text>
-        <Button
-          title="+"
-          variant="secondary"
-          accessibilityLabel={t('stays.guestsMore')}
-          disabled={guests >= MAX_GUESTS}
-          onPress={() => changeGuests(guests + 1)}
-        />
-      </View>
+      <Text style={[type.label, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
+      <Stepper
+        value={guests}
+        min={MIN_GUESTS}
+        max={MAX_GUESTS}
+        onChange={changeGuests}
+        label={t('stays.guests')}
+        format={(n) => t('stays.guestsValue', { count: n })}
+      />
 
       {availability.error ? <ErrorText message={errorMessage(availability.error, t)} /> : null}
-      {!rooms && !availability.error ? <Text style={{ color: colors.text }}>{t('common.loading')}</Text> : null}
+      {!rooms && !availability.error ? <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text> : null}
 
       {rooms && rooms.length === 0 ? (
-        <Text style={{ color: colors.text }}>
+        <Text style={[type.body, { color: colors.text }]}>
           {noSuchRoom
             ? t('stays.noRoomThatBig', { count: searched.guests, max: largestRoom })
             : t('stays.noRoomsFree')}
@@ -176,18 +170,12 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
             const isSelected = selected.includes(room.roomId);
             const body = (
               <>
-                <Text style={[styles.roomName, { color: colors.text }]}>{roomLabel(room.name)}</Text>
-                <Text style={{ color: colors.textMuted }}>{bedsLabel(room.beds)}</Text>
+                <Text style={[type.subheading, { color: colors.text }]}>{roomLabel(room.name)}</Text>
+                <Text style={[type.body, { color: colors.textMuted }]}>{bedsLabel(room.beds)}</Text>
               </>
             );
-            const rowStyle = [
-              styles.row,
-              {
-                borderColor: isSelected ? colors.primary : colors.border,
-                backgroundColor: colors.surface,
-                borderWidth: isSelected ? 2 : 1,
-              },
-            ];
+            // A picked room gets the card's selected frame.
+            const rowStyle = [isSelected ? pickedCard : card, styles.row];
             return edit ? (
               <Pressable
                 key={room.roomId}
@@ -229,11 +217,7 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12, paddingBottom: 24 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stepperLabel: { fontSize: 14, flexShrink: 1 },
-  guests: { fontSize: 18, fontWeight: '600', minWidth: 28, textAlign: 'center' },
-  results: { gap: 8 },
-  row: { borderRadius: 8, padding: 12, gap: 2 },
-  roomName: { fontSize: 16, fontWeight: '600' },
+  content: { gap: space.md, paddingBottom: space.xl },
+  results: { gap: space.sm },
+  row: { padding: space.md, gap: space.xs },
 });

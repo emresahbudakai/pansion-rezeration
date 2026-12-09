@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, Linking, Share, type AlertButton } from 'react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { Alert, Linking, Share, StyleSheet, type AlertButton } from 'react-native';
 
 import '@/i18n';
 import { addDays, formatDayLocative, formatRange, todayIn } from '@/stays/dates';
+import { dark, light } from '@/theme/colors';
 
 import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
 
@@ -358,6 +360,29 @@ test('cancel then undo restores', async () => {
   expect(await screen.findByRole('button', { name: 'İptal et' })).toBeOnTheScreen();
 });
 
+test('the scroll view survives cancel and undo (no jump to the top)', async () => {
+  postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => {
+    stay.status = 'CANCELLED';
+    stay.cancelReason = 'CANCELLED';
+    return ok({ cancelledStayIds: ['S1'] });
+  };
+  postResults['/api/pensions/{pid}/stays/restore'] = () => {
+    stay.status = 'CONFIRMED';
+    stay.cancelReason = null;
+    return ok([]);
+  };
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'İptal et' }));
+  const scroll = screen.getByTestId('screen-scroll');
+  press(alertButtons(alert), 'İptal et');
+  expect(await screen.findByText('Rezervasyon iptal edildi.')).toBeOnTheScreen();
+  expect(screen.getByTestId('screen-scroll')).toBe(scroll);
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
+  expect(await screen.findByRole('button', { name: 'İptal et' })).toBeOnTheScreen();
+  expect(screen.getByTestId('screen-scroll')).toBe(scroll);
+});
+
 test('undoAfterRoomTakenShowsConflict', async () => {
   postResults['/api/pensions/{pid}/stays/{sid}/cancel'] = () => {
     stay.status = 'CANCELLED';
@@ -413,26 +438,110 @@ test('viewerSeesNoChangeButtons', async () => {
   await render(wrap(<StayDetail />));
   await screen.findByText('Ali Veli');
 
+  // Only the top row: calling, writing and sharing work for viewers too.
   const labels = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string);
-  expect(labels).toEqual(['+905321112233', 'Paylaş']);
+  expect(labels).toEqual(['Ara', 'WhatsApp', 'Paylaş']);
+  expect(screen.queryByTestId('action-bar')).toBeNull();
   for (const name of ['Geldi', 'Ödeme alındı', 'Kesinleştir', 'Süreyi uzat', 'Boşalt', 'Gelmedi', 'İptal et']) {
     expect(screen.queryByRole('button', { name })).toBeNull();
   }
 });
 
-test('phone offers call and whatsapp', async () => {
+test('Ara and WhatsApp buttons open the phone', async () => {
   mockEdit = false; // calling works for viewers too
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(wrap(<StayDetail />));
-  await fireEvent.press(await screen.findByRole('button', { name: '+905321112233' }));
-
-  const buttons = alertButtons(alert);
-  expect(buttons.map((b) => b.text)).toEqual(['Ara', 'WhatsApp', 'Vazgeç']);
-  press(buttons, 'Ara');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Ara' }));
   expect(open).toHaveBeenLastCalledWith('tel:+905321112233');
-  press(buttons, 'WhatsApp');
+  await fireEvent.press(screen.getByRole('button', { name: 'WhatsApp' }));
   expect(open).toHaveBeenLastCalledWith('https://wa.me/905321112233');
+});
+
+test('without a phone only Paylaş stays in the top row', async () => {
+  stay.guest = { id: 'G1', name: 'Ali Veli', phone: null, note: null };
+  await render(wrap(<StayDetail />));
+  await screen.findByText('Ali Veli');
+  const tiles = within(screen.getByTestId('action-tiles')).getAllByRole('button');
+  expect(tiles.map((b) => b.props.accessibilityLabel)).toEqual(['Paylaş']);
+});
+
+test('a checked-in stay puts Ödeme alındı first in the bar', async () => {
+  stay.status = 'CHECKED_IN';
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'İptal et']);
+});
+
+test('an option stay puts Kesinleştir in the bar, not Ödeme alındı', async () => {
+  stay.status = 'OPTION';
+  stay.optionExpiresAt = '2030-01-01T15:00:00Z';
+  stay.checkIn = addDays(today, 3);
+  stay.checkOut = addDays(today, 4);
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Kesinleştir', 'İptal et']);
+});
+
+test('a paid checked-in stay has no primary: the payment reversal stays outlined above the bar', async () => {
+  stay.status = 'CHECKED_IN';
+  stay.paymentReceived = true;
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
+  expect(screen.getByRole('button', { name: 'Ödeme alınmadı olarak işaretle' })).toBeOnTheScreen();
+});
+
+test('a paid confirmed stay on a later day has no primary either', async () => {
+  stay.paymentReceived = true;
+  stay.checkIn = addDays(today, 2);
+  stay.checkOut = addDays(today, 4);
+  await render(wrap(<StayDetail />));
+  const bar = await screen.findByTestId('action-bar');
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
+});
+
+test('a cancelled stay has no action bar, only sharing', async () => {
+  stay.status = 'CANCELLED';
+  stay.cancelReason = 'CANCELLED';
+  await render(wrap(<StayDetail />));
+  await screen.findByLabelText('İptal');
+  expect(screen.queryByTestId('action-bar')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Paylaş' })).toBeOnTheScreen();
+});
+
+const flat = (el: { props: { style?: unknown } }) =>
+  (StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {}) as ReactNative.TextStyle;
+
+describe.each([
+  ['light', light],
+  ['dark', dark],
+] as const)('look in %s', (scheme, colors) => {
+  beforeEach(() => {
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
+  });
+
+  test('header, top row and one primary action at the bottom', async () => {
+    await render(wrap(<StayDetail />));
+    expect(await screen.findByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('+905321112233')).toBeOnTheScreen();
+
+    const tiles = within(screen.getByTestId('action-tiles')).getAllByRole('button');
+    expect(tiles.map((b) => b.props.accessibilityLabel)).toEqual(['Ara', 'WhatsApp', 'Paylaş']);
+
+    // The first action (Geldi) is the only filled button; İptal et is red text at the end.
+    const bar = screen.getByTestId('action-bar');
+    const inBar = within(bar).getAllByRole('button');
+    expect(inBar.map((b) => b.props.accessibilityLabel)).toEqual(['Geldi', 'İptal et']);
+    expect(flat(inBar[0]).backgroundColor).toBe(colors.primary);
+    expect(flat(inBar[1]).backgroundColor).toBeUndefined();
+    expect(flat(within(bar).getByText('İptal et')).color).toBe(colors.danger);
+    for (const name of ['Ödeme alındı', 'Uzat', 'Düzenle']) {
+      const button = screen.getByRole('button', { name });
+      expect(flat(button).borderColor).toBe(colors.primary);
+      expect(flat(button).backgroundColor).toBeUndefined();
+    }
+    expect(screen.queryByRole('button', { name: 'Paylaş' })).toBe(tiles[2]);
+  });
 });
 
 test('sibling room opens its stay', async () => {
@@ -488,6 +597,8 @@ test('stale write shows the changed message and re-reads the stay', async () => 
   await fireEvent.press(await screen.findByRole('button', { name: 'Geldi' }));
 
   expect(await screen.findByText(/Bu kayıt az önce başka biri tarafından değiştirildi/)).toBeOnTheScreen();
+  // Shown right above the bar's buttons, not at the end of the scrolling content.
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent(/başka biri tarafından değiştirildi/);
   await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
 });
 

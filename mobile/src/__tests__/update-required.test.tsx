@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import '@/i18n';
+import { light } from '@/theme/colors';
 
 import UpdateRequired from '../../app/update-required';
 import { SessionProvider } from '@/session/SessionProvider';
@@ -57,4 +59,15 @@ test('retry stays and shows an error when still unsupported or unreachable', asy
   expect(await screen.findByText(/Bir şeyler ters gitti/)).toBeOnTheScreen();
   expect(screen.queryByText(/hâlâ desteklenmiyor/)).toBeNull();
   expect(mockReplace).not.toHaveBeenCalled();
+});
+
+test('Tekrar dene is the same outlined retry as on every other screen', async () => {
+  mockGet.mockResolvedValue(config('2.0.0'));
+  await renderScreen();
+  const retry = screen.getByRole('button', { name: 'Tekrar dene' });
+  const look = StyleSheet.flatten(retry.props.style);
+  expect(look.backgroundColor).toBeUndefined();
+  expect(look.borderColor).toBe(light.primary);
+  expect(look.alignSelf).toBe('stretch');
+  await waitFor(() => expect(mockGet).toHaveBeenCalled());
 });

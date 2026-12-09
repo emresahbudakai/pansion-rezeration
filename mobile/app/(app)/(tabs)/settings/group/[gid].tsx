@@ -10,7 +10,9 @@ import { useStructure } from '@/settings/useStructure';
 import { GroupChips } from '@/setup/GroupChips';
 import { availablePresets, GROUP_PRESETS, groupNameTaken, normalizeGroupName } from '@/setup/groupNames';
 import { structureQueryKey } from '@/setup/structure';
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
@@ -29,10 +31,10 @@ export default function GroupSettings() {
         {structure.isError ? (
           <>
             <ErrorText message={errorMessage(structure.error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void structure.refetch()} />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{structure.data ? t('errors.NOT_FOUND') : t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{structure.data ? t('errors.NOT_FOUND') : t('common.loading')}</Text>
         )}
       </Screen>
     );
@@ -77,7 +79,19 @@ function GroupForm({
   });
 
   return (
-    <Screen scroll>
+    <Screen
+      scroll
+      bar={
+        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
+          <Button
+            title={t('common.save')}
+            fullWidth
+            disabled={name === '' || name === initialName || taken}
+            loading={save.isPending}
+            onPress={() => save.mutate()}
+          />
+        </ActionBar>
+      }>
       <GroupChips
         presets={availablePresets(otherNames)}
         selected={preset}
@@ -104,13 +118,6 @@ function GroupForm({
           error={taken ? t('setup.groupTaken') : undefined}
         />
       ) : null}
-      {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
-      <Button
-        title={t('common.save')}
-        disabled={name === '' || name === initialName || taken}
-        loading={save.isPending}
-        onPress={() => save.mutate()}
-      />
     </Screen>
   );
 }

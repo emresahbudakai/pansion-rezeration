@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +12,7 @@ import { queryClient } from '@/api/queryClient';
 import { configureNotificationHandler } from '@/notifications/push';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { OfflineBanner } from '@/ui/OfflineBanner';
@@ -35,13 +38,13 @@ function Loading() {
     <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]}>
       {startError != null ? (
         <>
-          <Text style={{ color: colors.text }}>{errorMessage(startError, t)}</Text>
-          <Button title={t('common.retry')} onPress={retryStart} />
+          <Text style={[type.body, { color: colors.text }]}>{errorMessage(startError, t)}</Text>
+          <Button title={t('common.retry')} variant="secondary" fullWidth onPress={retryStart} />
         </>
       ) : (
         <>
           <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.textMuted }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.textMuted }]}>{t('common.loading')}</Text>
         </>
       )}
     </View>
@@ -101,6 +104,9 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  // Icons are invisible until the font is in. A load error must not block startup, so only wait while it is pending.
+  const [fontsLoaded, fontsError] = useFonts(Ionicons.font);
+  if (!fontsLoaded && fontsError == null) return null;
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
@@ -117,5 +123,5 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  loading: { alignItems: 'center', justifyContent: 'center', gap: 12, padding: 16 },
+  loading: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.lg },
 });
