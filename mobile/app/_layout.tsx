@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
@@ -101,6 +103,9 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  // Icons are invisible until the font is in. A load error must not block startup, so only wait while it is pending.
+  const [fontsLoaded, fontsError] = useFonts(Ionicons.font);
+  if (!fontsLoaded && fontsError == null) return null;
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
