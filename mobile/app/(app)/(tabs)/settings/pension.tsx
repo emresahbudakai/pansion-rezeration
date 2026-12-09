@@ -91,8 +91,7 @@ function PensionForm({ pension, pensionId }: { pension: PensionDto; pensionId: s
     <Screen
       scroll
       bar={
-        <ActionBar>
-          {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
+        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
           <Button
             title={t('common.save')}
             fullWidth

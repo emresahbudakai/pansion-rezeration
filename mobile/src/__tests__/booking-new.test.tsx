@@ -353,6 +353,10 @@ test('option held asks and resends with override', async () => {
 
   expect(await screen.findByText('Bu oda Mustafa Uçar için opsiyonlu (bitiş: 6 Ara 18:00).')).toBeOnTheScreen();
   expect(screen.getByText('Yine de kaydedersen opsiyon iptal olur.')).toBeOnTheScreen();
+  // The notice sits in the form; the bar holds only its buttons.
+  const bar = screen.getByTestId('action-bar');
+  expect(within(bar).queryByText(/Mustafa Uçar/)).toBeNull();
+  expect(within(bar).getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli');
   expect(mockPush).not.toHaveBeenCalled();
 
@@ -557,6 +561,8 @@ test('a short phone is flagged when the field is left', async () => {
   expect(screen.queryByText(tooShort)).toBeNull();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
   expect(screen.getByText(missingPhone)).toBeOnTheScreen();
+  // It is the bar's one message line.
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent(missingPhone);
   await fireEvent(screen.getByLabelText('Telefon'), 'blur');
   expect(screen.getByText(tooShort)).toBeOnTheScreen();
 

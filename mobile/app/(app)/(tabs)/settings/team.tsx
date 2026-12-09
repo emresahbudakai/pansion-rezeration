@@ -92,8 +92,7 @@ export default function Team() {
       scroll
       bar={
         manage ? (
-          <ActionBar>
-            {create.isError ? <ErrorText message={errorMessage(create.error, t)} /> : null}
+          <ActionBar message={create.isError ? errorMessage(create.error, t) : null}>
             <Button title={t('team.createInvite')} fullWidth loading={create.isPending} onPress={() => create.mutate()} />
           </ActionBar>
         ) : null

@@ -278,6 +278,10 @@ test('structure fetch failure shows the error, blocks the presets, and retry ena
   await renderSetup();
   expect(await screen.findByText(/Sunucuya ulaşılamadı/)).toBeOnTheScreen();
   expect(screen.getByRole('radio', { name: '1. Kat' })).toBeDisabled();
+  // The error and its retry sit in the content; the bar keeps only its buttons.
+  const bar = screen.getByTestId('action-bar');
+  expect(within(bar).queryByText(/Sunucuya ulaşılamadı/)).toBeNull();
+  expect(within(bar).queryByRole('button', { name: 'Tekrar dene' })).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Tekrar dene' }));
   await waitFor(() => expect(screen.getByRole('radio', { name: '1. Kat' })).toBeEnabled());

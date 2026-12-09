@@ -401,6 +401,19 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   // The exact body that was refused, sent again with the option override.
   const overrideBody = apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
 
+  // The bar keeps one short line: the refusal or failed lookup, else what is still missing. Longer notices sit at the end of the form.
+  const shownError = error && notice.length === 0 && cardNotice.size === 0 ? error : lookupError;
+  const barMessage = shownError
+    ? errorMessage(shownError, t)
+    : missing.length > 0
+      ? t('stays.missing', { fields: missing.join(', ') })
+      : null;
+  // A new notice at the end of the form is scrolled into view.
+  const noticeText = notice.join('\n');
+  useEffect(() => {
+    if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
+  }, [noticeText]);
+
   const visits = known && known.phone === phone.trim() && known.visitCount > 0 ? t('stays.visits', { count: known.visitCount }) : null;
 
   return (
@@ -542,12 +555,10 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
                 ) : null}
               </>
             ) : null}
+            {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
           </DismissKeyboard>
         </ScrollView>
-        <ActionBar>
-          {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-          {error && notice.length === 0 && cardNotice.size === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
-          {lookupError ? <ErrorText message={errorMessage(lookupError, t)} /> : null}
+        <ActionBar message={barMessage}>
           {overrideBody ? (
             <Button
               title={t('stays.saveAnyway')}
@@ -555,9 +566,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               disabled={save.isPending}
               onPress={() => void send(overrideBody, false)}
             />
-          ) : null}
-          {missing.length > 0 ? (
-            <Text style={[type.caption, { color: colors.textMuted }]}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
           ) : null}
           <Button
             title={t('common.save')}

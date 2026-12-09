@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet, Text } from 'react-native';
 
@@ -246,6 +246,24 @@ describe.each([
     );
     expect(screen.getByTestId('action-bar')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('ActionBar shows one short danger message above its buttons', async () => {
+    const LONG = 'Bu kayıt az önce başka biri tarafından değiştirildi. '.repeat(5);
+    await render(
+      <ActionBar message={LONG}>
+        <Button title="Kaydet" onPress={jest.fn()} />
+      </ActionBar>,
+    );
+    const message = screen.getByRole('alert');
+    expect(message).toHaveTextContent(LONG.trim());
+    expect(message.props.numberOfLines).toBe(2);
+    expect(flat(message)).toMatchObject({ color: colors.danger, fontSize: 12 });
+    // Message first, then the buttons.
+    const bar = screen.getByTestId('action-bar');
+    const order = within(bar).getAllByText(/./).map((n) => n.props.children);
+    expect(order[0]).toBe(LONG);
   });
 
   test('ActionTile is an equal-width 48 dp labelled button with its icon', async () => {

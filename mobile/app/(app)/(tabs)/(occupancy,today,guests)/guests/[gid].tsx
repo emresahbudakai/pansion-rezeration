@@ -219,7 +219,6 @@ type EditFormProps = { pensionId: string; countryCode: string; guest: Guest; onD
 
 function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormProps) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const qc = useQueryClient();
   const [name, setName] = useState(guest.name);
   const [phone, setPhone] = useState(guest.phone ?? '');
@@ -290,7 +289,8 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   return (
     <Shell
       bar={
-        <ActionBar>
+        <ActionBar
+          message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
           <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
           <Button title={t('guests.cancelEdit')} variant="secondary" fullWidth disabled={busy} onPress={onDone} />
         </ActionBar>
@@ -309,8 +309,6 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
         maxLength={30}
       />
       <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
-      {error ? <ErrorText message={errorMessage(error, t)} /> : null}
-      {missing.length > 0 ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
     </View>
       {children}
     </Shell>

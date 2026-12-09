@@ -252,6 +252,8 @@ test('staleEditShowsChangedMessage', async () => {
   expect(
     await screen.findByText('Bu kayıt az önce başka biri tarafından değiştirildi. Güncel hali gösteriliyor, lütfen tekrar deneyin.'),
   ).toBeOnTheScreen();
+  // A one-line refusal is the bar's message, right above Kaydet.
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent(/başka biri tarafından değiştirildi/);
   await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
   // The fresh head count shows; what the user typed stays.
   expect(await screen.findByText('3 kişi')).toBeOnTheScreen();
@@ -277,6 +279,10 @@ test('option held offers override, and editing drops the stale override', async 
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   expect(await screen.findByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
   expect(screen.getByText(/Mustafa Uçar/)).toBeOnTheScreen();
+  // The notice sits in the form; the bar holds only its buttons.
+  const bar = screen.getByTestId('action-bar');
+  expect(within(bar).queryByText(/Mustafa Uçar/)).toBeNull();
+  expect(within(bar).getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
 
   // The owner edits the stay: the notice and its override no longer apply.
   mockPicked = { 'Çıkış': '2026-12-11' };

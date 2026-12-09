@@ -88,8 +88,7 @@ function Archived({ pensionId, rid }: { pensionId: string; rid: string }) {
   return (
     <Screen
       bar={
-        <ActionBar>
-          {undo.isError ? <ErrorText message={errorMessage(undo.error, t)} /> : null}
+        <ActionBar message={undo.isError ? errorMessage(undo.error, t) : null}>
           <Button title={t('settings.done')} fullWidth disabled={undo.isPending} onPress={() => router.back()} />
           <Button title={t('settings.undo')} variant="secondary" fullWidth loading={undo.isPending} onPress={() => undo.mutate()} />
         </ActionBar>
@@ -185,11 +184,9 @@ function RoomForm({
     <Screen
       scroll
       bar={
-        <ActionBar>
+        <ActionBar message={!bedsBelow && save.isError ? errorMessage(save.error, t) : null}>
           {bedsBelow ? (
             <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
-          ) : save.isError ? (
-            <ErrorText message={errorMessage(save.error, t)} />
           ) : null}
           <Button
             title={t('common.save')}

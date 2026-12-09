@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -133,6 +133,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     { pensionId },
   );
   const sending = useRef(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(values.phone, pension.countryCode);
 
@@ -218,11 +219,22 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     guestMessage = stayDone ? t('stays.staySavedGuestFailed', { error: message }) : message;
   }
 
+  // The bar keeps one short line: the refusal, else what is still missing. Longer notices sit at the end of the form.
+  const barMessage =
+    shownStayError && notice.length === 0
+      ? errorMessage(shownStayError, t)
+      : (guestMessage ?? (missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null));
+  // A new notice at the end of the form is scrolled into view.
+  const noticeText = notice.join('\n');
+  useEffect(() => {
+    if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
+  }, [noticeText]);
+
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
       <FormCancel dirty={dirty} />
       <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+        <ScrollView ref={scroll} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
           <DismissKeyboard style={styles.content}>
             <SectionHeader title={t('stays.room')} />
             <View accessibilityRole="radiogroup" style={styles.rooms}>
@@ -305,17 +317,12 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
               maxLength={30}
             />
             <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+            {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
           </DismissKeyboard>
         </ScrollView>
-        <ActionBar>
-          {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-          {shownStayError && notice.length === 0 ? <ErrorText message={errorMessage(shownStayError, t)} /> : null}
-          {guestMessage ? <ErrorText message={guestMessage} /> : null}
+        <ActionBar message={barMessage}>
           {overrideBody ? (
             <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
-          ) : null}
-          {missing.length > 0 ? (
-            <Text style={[type.caption, { color: colors.textMuted }]}>{t('stays.missing', { fields: missing.join(', ') })}</Text>
           ) : null}
           <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
         </ActionBar>

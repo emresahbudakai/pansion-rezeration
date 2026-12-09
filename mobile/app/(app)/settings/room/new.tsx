@@ -15,7 +15,6 @@ import { space } from '@/theme/tokens';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { ChoiceChip } from '@/ui/ChoiceChip';
-import { ErrorText } from '@/ui/ErrorText';
 import { FormCancel } from '@/ui/FormCancel';
 import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -57,8 +56,7 @@ export default function NewRoom() {
     <Screen
       scroll
       bar={
-        <ActionBar>
-          {save.isError ? <ErrorText message={errorMessage(save.error, t)} /> : null}
+        <ActionBar message={save.isError ? errorMessage(save.error, t) : null}>
           <Button
             title={t('common.save')}
             fullWidth

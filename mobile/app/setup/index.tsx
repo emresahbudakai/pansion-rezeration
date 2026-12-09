@@ -147,7 +147,7 @@ export default function Setup() {
     if (s.error === ERR_GROUP_TAKEN) return t('setup.groupTaken');
     return s.error;
   };
-  const errorText = s.error ? <ErrorText message={stepError() ?? ''} /> : null;
+  const stepMessage = s.error ? (stepError() ?? null) : null;
 
   switch (s.step) {
     case 'group': {
@@ -156,9 +156,7 @@ export default function Setup() {
         <Screen
           scroll
           bar={
-            <ActionBar>
-              {otherTaken ? null : errorText}
-              {structureError}
+            <ActionBar message={otherTaken ? null : stepMessage}>
               {s.otherOpen ? (
                 <Button
                   title={t('setup.next')}
@@ -190,6 +188,7 @@ export default function Setup() {
               error={otherTaken ? t('setup.groupTaken') : undefined}
             />
           ) : null}
+          {structureError}
         </Screen>
       );
     }
@@ -201,9 +200,7 @@ export default function Setup() {
         <Screen
           scroll
           bar={
-            <ActionBar>
-              {inlineError ? null : errorText}
-              {structureError}
+            <ActionBar message={inlineError ? null : stepMessage}>
               <Button
                 title={t('setup.next')}
                 fullWidth
@@ -238,6 +235,7 @@ export default function Setup() {
             </Text>
           ) : null}
           {inlineError ? <ErrorText message={inlineError} /> : null}
+          {structureError}
         </Screen>
       );
     }
@@ -246,8 +244,7 @@ export default function Setup() {
         <Screen
           scroll
           bar={
-            <ActionBar>
-              {errorText}
+            <ActionBar message={stepMessage}>
               <Button title={t('setup.saveGroup')} fullWidth loading={saveGroup.isPending} onPress={() => saveGroup.mutate()} />
               {saveGroup.isPending ? null : back}
             </ActionBar>
@@ -280,8 +277,7 @@ export default function Setup() {
         <Screen
           scroll
           bar={
-            <ActionBar>
-              {errorText}
+            <ActionBar message={stepMessage}>
               <Button
                 title={t('setup.saveRoom')}
                 fullWidth

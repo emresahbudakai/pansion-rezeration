@@ -7,7 +7,6 @@ import { errorMessage, unwrap } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
-import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { TextField } from '@/ui/TextField';
 
@@ -50,8 +49,7 @@ export default function CreatePension() {
     <Screen
       scroll
       bar={
-        <ActionBar>
-          {error ? <ErrorText message={error} /> : null}
+        <ActionBar message={error}>
           <Button
             title={t('onboarding.createSubmit')}
             fullWidth

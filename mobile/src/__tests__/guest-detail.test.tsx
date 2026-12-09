@@ -319,4 +319,7 @@ test('saving sits in the action bar', async () => {
   await render(wrap(<GuestDetail />));
   await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
   expect(within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+  // What is still missing is the bar's one message line, as in the stay forms.
+  await fireEvent.changeText(screen.getByLabelText('Misafir adı'), '');
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent('Kaydetmek için eksik: Misafir adı');
 });
