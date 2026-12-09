@@ -807,18 +807,36 @@ test('a room with its own dates sends its own range, the other the common one', 
   ]);
 });
 
+test('a single room has no own-dates choice; only an added room gets it', async () => {
+  mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  expect(screen.queryByRole('checkbox', { name: 'Bu odanın tarihleri farklı' })).toBeNull();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 (2 kişilik)' }));
+  expect(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' })).toBeOnTheScreen();
+
+  // The first room always follows the booking dates.
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 1 gece' }));
+  expectGuests('101', 2);
+  expect(screen.queryByRole('checkbox', { name: 'Bu odanın tarihleri farklı' })).toBeNull();
+});
+
 test('a room own arrival moves its range', async () => {
   const checkIn = addDays(today(), 1);
-  mockParams = { roomId: 'r-2', checkIn, checkOut: addDays(checkIn, 3) };
+  mockParams = { checkIn, checkOut: addDays(checkIn, 3), rooms: 'r-1,r-2' };
   mockPicked = { 'Oda 102 geliş': addDays(checkIn, 1) };
   await render(wrap(<NewStay />));
-  await findGuests('102', 2);
+  await findGuests('101', 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 geliş' }));
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
   await waitFor(() => expect(bookingCalls()).toHaveLength(1));
   expect(bookingCalls()[0][1].body.rooms).toEqual([
+    { roomId: 'r-1', guestCount: 2 },
     { roomId: 'r-2', guestCount: 2, checkIn: addDays(checkIn, 1), checkOut: addDays(checkIn, 4) },
   ]);
 
@@ -861,7 +879,7 @@ test('a conflict on one room shows on that room card only', async () => {
 
 test('the option default follows the earliest room arrival', async () => {
   jest.useFakeTimers({ now: new Date('2026-12-07T07:00:00Z') }); // 7 Dec 10:00 local
-  mockParams = { roomId: 'r-2', checkIn: '2026-12-10', checkOut: '2026-12-13' };
+  mockParams = { checkIn: '2026-12-10', checkOut: '2026-12-13', rooms: 'r-1,r-2' };
   mockPicked = { 'Oda 102 geliş': '2026-12-08' };
   await render(wrap(<NewStay />));
   await screen.findByText('Geliş=2026-12-10');
@@ -870,6 +888,7 @@ test('the option default follows the earliest room arrival', async () => {
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
 
   // Room 102 now arrives tomorrow: the option ends at tomorrow noon, before that guest comes.
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 geliş' }));
   expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();

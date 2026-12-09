@@ -424,7 +424,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
             <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
             <Text style={[styles.section, { color: colors.textMuted }]}>{t('stays.rooms')}</Text>
-            {lines.map((line) => {
+            {lines.map((line, index) => {
               const room = roomsById.get(line.roomId);
               if (!room) return null;
               return (
@@ -440,6 +440,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
                   onGuests={(n) => setGuests(line.roomId, n)}
                   onRemove={() => removeLine(line.roomId)}
                   onOwnDates={(own) => setOwnDates(line.roomId, own)}
+                  // A room that already has its own dates keeps the choice (e.g. it became first when the first was removed).
+                  canOwnDates={index > 0 || line.ownDates !== null}
                   notice={cardNotice.get(line.roomId) ?? []}
                 />
               );
