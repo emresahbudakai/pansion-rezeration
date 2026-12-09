@@ -6,13 +6,17 @@ import { useTheme } from '@/theme/useTheme';
 
 type Props = { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; testID?: string };
 
-/** Surface block: shadow in light, 1 px border in dark (shadows do not show on a dark background). */
-export function useCardStyle(): ViewStyle {
+/**
+ * Surface block: shadow in light, 1 px border in dark (shadows do not show on a dark background).
+ * `selected` (a picked card, e.g. a room in the search) adds a 2 px primary frame.
+ */
+export function useCardStyle({ selected = false }: { selected?: boolean } = {}): ViewStyle {
   const { colors, scheme } = useTheme();
   return {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     ...(scheme === 'dark' ? { borderWidth: 1, borderColor: colors.border } : elevation(colors)),
+    ...(selected ? { borderWidth: 2, borderColor: colors.primary } : null),
   };
 }
 

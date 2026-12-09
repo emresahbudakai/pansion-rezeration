@@ -117,7 +117,7 @@ export default function Team() {
             ) : (
               invites.data.map((invite) => (
                 <Card key={invite.code} testID="invite-card" style={styles.invite}>
-                  <Text selectable style={[type.title, styles.code, { color: colors.text }]}>
+                  <Text selectable style={[type.code, { color: colors.text }]}>
                     {invite.code}
                   </Text>
                   <Text style={[type.body, { color: colors.textMuted }]}>
@@ -188,7 +188,6 @@ export default function Team() {
 
 const styles = StyleSheet.create({
   invite: { gap: space.sm },
-  code: { letterSpacing: 4 },
   actions: { flexDirection: 'row', gap: space.sm },
   action: { flex: 1 },
   rows: { gap: space.sm },

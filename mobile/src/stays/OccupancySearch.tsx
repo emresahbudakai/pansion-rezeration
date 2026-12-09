@@ -59,6 +59,7 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   const router = useRouter();
   const { edit } = useCan();
   const card = useCardStyle();
+  const pickedCard = useCardStyle({ selected: true });
   const [checkIn, setCheckIn] = useState(today);
   const [checkOut, setCheckOut] = useState(addDays(today, 1));
   const [guests, setGuests] = useState(DEFAULT_GUESTS);
@@ -173,8 +174,8 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
                 <Text style={[type.body, { color: colors.textMuted }]}>{bedsLabel(room.beds)}</Text>
               </>
             );
-            // A picked room gets a primary frame on top of the card look.
-            const rowStyle = [card, styles.row, isSelected && { borderWidth: 2, borderColor: colors.primary }];
+            // A picked room gets the card's selected frame.
+            const rowStyle = [isSelected ? pickedCard : card, styles.row];
             return edit ? (
               <Pressable
                 key={room.roomId}

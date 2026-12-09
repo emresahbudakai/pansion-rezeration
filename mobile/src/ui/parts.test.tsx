@@ -10,7 +10,7 @@ import { ActionBar } from './ActionBar';
 import { ActionTile, ActionTileRow } from './ActionTile';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
-import { Card } from './Card';
+import { Card, useCardStyle } from './Card';
 import { Checkbox } from './Checkbox';
 import { ChoiceChip, ChoiceChipGroup } from './ChoiceChip';
 import { Fab } from './Fab';
@@ -285,6 +285,14 @@ describe.each([
     expect(flat(screen.getByText('Tarih seç'))).toMatchObject({ color: colors.primary, textDecorationLine: 'underline' });
     await fireEvent.press(link);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('a selected card adds a 2 px primary frame', async () => {
+    const Probe = ({ selected }: { selected: boolean }) => <ReactNative.View testID="probe" style={useCardStyle({ selected })} />;
+    const { rerender } = await render(<Probe selected={false} />);
+    expect(flat(screen.getByTestId('probe')).borderColor).not.toBe(colors.primary);
+    await rerender(<Probe selected />);
+    expect(flat(screen.getByTestId('probe'))).toMatchObject({ borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.surface });
   });
 
   test('Card takes a testID', async () => {

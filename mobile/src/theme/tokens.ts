@@ -8,6 +8,8 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 18, pill: 999 } as const;
 
 export const type = {
   title: { fontSize: 28, fontWeight: '700' },
+  /** An invite code: title size, spread out to read aloud. */
+  code: { fontSize: 28, fontWeight: '700', letterSpacing: 4 },
   heading: { fontSize: 20, fontWeight: '700' },
   subheading: { fontSize: 16, fontWeight: '600' },
   body: { fontSize: 15, fontWeight: '400' },
