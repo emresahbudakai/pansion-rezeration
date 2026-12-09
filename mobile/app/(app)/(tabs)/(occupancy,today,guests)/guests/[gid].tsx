@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -18,10 +18,18 @@ import { callUrl, formatPhoneInput, limitPhoneDigits, whatsAppUrl } from '@/stay
 import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { stayKind } from '@/stays/visual';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+import { ActionBar } from '@/ui/ActionBar';
+import { ActionTile, ActionTileRow } from '@/ui/ActionTile';
+import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
+import { InfoRow } from '@/ui/InfoRow';
+import { ListRow } from '@/ui/ListRow';
 import { DismissKeyboard } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
 import { roomLabel } from '@/stays/roomLabel';
@@ -80,7 +88,7 @@ export default function GuestScreen() {
             />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </SafeAreaView>
     );
@@ -110,87 +118,106 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
     Linking.openURL(url).catch(() => undefined);
   };
   const phone = guest.phone ?? '';
-  const askPhone = () =>
-    Alert.alert(phone, undefined, [
-      { text: t('stays.call'), onPress: () => openUrl(callUrl(phone)) },
-      { text: t('stays.whatsApp'), onPress: () => openUrl(whatsAppUrl(phone)) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
 
   const groups = groupStays(stays, today);
   const now = new Date();
   const sections: Section[] = ['upcoming', 'past', 'cancelled'];
 
-  return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-          <DismissKeyboard style={styles.content}>
-            {editing ? (
-              <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)} />
-            ) : (
-              <>
-                <Text style={[styles.name, { color: colors.text }]}>{guest.name}</Text>
-                {phone ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={phone}
-                    accessibilityHint={t('stays.phoneHint')}
-                    onPress={askPhone}
-                    style={styles.phone}>
-                    <Text style={[styles.phoneText, { color: colors.primary }]}>{phone}</Text>
-                  </Pressable>
-                ) : null}
-                {guest.note ? <Text style={{ color: colors.textMuted }}>{guest.note}</Text> : null}
-                <Text style={{ color: colors.textMuted }}>{t('stays.visits', { count: guest.visitCount })}</Text>
-                {canEdit ? <Button title={t('guests.edit')} variant="secondary" onPress={() => setEditing(true)} /> : null}
-              </>
-            )}
-
-            {stays.length === 0 ? <Text style={{ color: colors.textMuted }}>{t('guests.noStays')}</Text> : null}
-            {sections.map((section) =>
-              groups[section].length > 0 ? (
-                <View key={section} testID={`section-${section}`} style={styles.section}>
-                  <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                    {t(`guests.${section}`)}
-                  </Text>
-                  {groups[section].map((s) => {
-                    const title = t('stays.roomTitle', { room: roomLabel(s.roomName) });
-                    const line = t('guests.stayLine', {
+  const staySections = (
+    <>
+      {stays.length === 0 ? <Text style={[type.body, { color: colors.textMuted }]}>{t('guests.noStays')}</Text> : null}
+      {sections.map((section) =>
+        groups[section].length > 0 ? (
+          <View key={section} testID={`section-${section}`} style={styles.section}>
+            <SectionHeader title={t(`guests.${section}`)} />
+            <View>
+              {groups[section].map((s) => {
+                const state =
+                  s.status === 'CANCELLED'
+                    ? t(`guests.reason.${s.cancelReason ?? 'CANCELLED'}`, { defaultValue: t('stays.kind.cancelled') })
+                    : null;
+                return (
+                  <ListRow
+                    key={s.stayId}
+                    title={t('stays.roomTitle', { room: roomLabel(s.roomName) })}
+                    subtitle={t('guests.stayLine', {
                       range: formatRange(s.checkIn, s.checkOut),
                       people: t('stays.guestsValue', { count: s.guestCount }),
-                    });
-                    const state =
-                      s.status === 'CANCELLED'
-                        ? t(`guests.reason.${s.cancelReason ?? 'CANCELLED'}`, { defaultValue: t('stays.kind.cancelled') })
-                        : null;
-                    return (
-                      <Pressable
-                        key={s.stayId}
-                        accessibilityRole="button"
-                        onPress={() => router.push(`/stays/${s.stayId}`)}
-                        style={[styles.stay, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                        <Text style={[styles.stayTitle, { color: colors.text }]}>{title}</Text>
-                        <Text style={{ color: colors.textMuted }}>{line}</Text>
-                        {state ? (
-                          <Text style={{ color: colors.textMuted }}>{state}</Text>
-                        ) : (
-                          <StatusBadge kind={stayKind({ status: s.status as Status, checkIn: s.checkIn }, today, now)} />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null,
-            )}
-          </DismissKeyboard>
+                    })}
+                    right={
+                      state ? (
+                        <Text style={[type.caption, { color: colors.textMuted }]}>{state}</Text>
+                      ) : (
+                        <StatusBadge kind={stayKind({ status: s.status as Status, checkIn: s.checkIn }, today, now)} />
+                      )
+                    }
+                    onPress={() => router.push(`/stays/${s.stayId}`)}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ) : null,
+      )}
+    </>
+  );
+
+  if (editing) {
+    return (
+      <EditForm pensionId={pensionId} countryCode={countryCode} guest={guest} onDone={() => setEditing(false)}>
+        {staySections}
+      </EditForm>
+    );
+  }
+  return (
+    <Shell
+      bar={
+        canEdit ? (
+          <ActionBar>
+            <Button title={t('guests.edit')} fullWidth onPress={() => setEditing(true)} />
+          </ActionBar>
+        ) : null
+      }>
+      <View style={styles.header}>
+        <Avatar name={guest.name} size={52} />
+        <View style={styles.headerText}>
+          <Text style={[type.heading, { color: colors.text }]}>{guest.name}</Text>
+          {phone ? <Text style={[type.body, { color: colors.textMuted }]}>{phone}</Text> : null}
+        </View>
+      </View>
+      {phone ? (
+        <ActionTileRow>
+          <ActionTile icon="call" label={t('stays.call')} onPress={() => openUrl(callUrl(phone))} />
+          <ActionTile icon="whatsapp" label={t('stays.whatsApp')} onPress={() => openUrl(whatsAppUrl(phone))} />
+        </ActionTileRow>
+      ) : null}
+      <Card>
+        <Text style={[type.subheading, { color: colors.text }]}>{t('stays.visits', { count: guest.visitCount })}</Text>
+        {guest.note ? <InfoRow label={t('stays.note')}>{guest.note}</InfoRow> : null}
+      </Card>
+      {staySections}
+    </Shell>
+  );
+}
+
+/** Scrolling body with an optional bottom bar; shared by the view and the edit form. */
+function Shell({ children, bar }: { children: ReactNode; bar: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <SafeAreaView edges={bar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
+        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+          <DismissKeyboard style={styles.content}>{children}</DismissKeyboard>
         </ScrollView>
+        {bar}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string; countryCode: string; guest: Guest; onDone: () => void }) {
+type EditFormProps = { pensionId: string; countryCode: string; guest: Guest; onDone: () => void; children: ReactNode };
+
+function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const qc = useQueryClient();
@@ -261,7 +288,14 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
   const error = saveError ?? merge.error;
 
   return (
-    <View style={styles.form}>
+    <Shell
+      bar={
+        <ActionBar>
+          <Button title={t('common.save')} fullWidth disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
+          <Button title={t('guests.cancelEdit')} variant="secondary" fullWidth disabled={busy} onPress={onDone} />
+        </ActionBar>
+      }>
+      <View style={styles.form}>
       <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
       <TextField
         label={t('stays.phone')}
@@ -276,10 +310,10 @@ function EditForm({ pensionId, countryCode, guest, onDone }: { pensionId: string
       />
       <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
-      {missing.length > 0 ? <Text style={{ color: colors.textMuted }}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
-      <Button title={t('common.save')} disabled={missing.length > 0 || busy} loading={busy} onPress={submit} />
-      <Button title={t('guests.cancelEdit')} variant="secondary" disabled={busy} onPress={onDone} />
+      {missing.length > 0 ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.missing', { fields: missing.join(', ') })}</Text> : null}
     </View>
+      {children}
+    </Shell>
   );
 }
 
@@ -291,15 +325,11 @@ function phoneOwner(error: unknown): { id: string; name: string } | null {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  padded: { padding: 16, gap: 12 },
-  content: { padding: 16, gap: 12, paddingBottom: 32 },
+  padded: { padding: space.lg, gap: space.md },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   grow: { flexGrow: 1 },
-  name: { fontSize: 22, fontWeight: '700' },
-  phone: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' },
-  phoneText: { fontSize: 18, textDecorationLine: 'underline' },
-  form: { gap: 12 },
-  section: { gap: 8 },
-  sectionTitle: { fontSize: 14, fontWeight: '600' },
-  stay: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4, minHeight: 48 },
-  stayTitle: { fontSize: 16, fontWeight: '600' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerText: { flex: 1, gap: space.xs },
+  form: { gap: space.md },
+  section: { gap: space.sm },
 });

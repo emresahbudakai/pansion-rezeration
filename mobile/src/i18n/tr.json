@@ -382,7 +382,6 @@
     "searchPlaceholder": "Ad ya da telefon",
     "searchHint": "Ad ya da telefonla aramak için en az 2 karakter yazın.",
     "clearSearch": "Aramayı temizle",
-    "clearSearchGlyph": "✕",
     "clearHistory": "Geçmişi temizle",
     "noResults": "Bu aramaya uyan misafir yok.",
     "resultLine": "{{phone}} · {{visits}}",

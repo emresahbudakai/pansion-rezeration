@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ import { Card } from '@/ui/Card';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
+import { InfoRow } from '@/ui/InfoRow';
 import { ListRow } from '@/ui/ListRow';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Sheet } from '@/ui/Sheet';
@@ -374,24 +375,18 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
             <StatusBadge kind={kind} />
           </View>
           <InfoRow label={t('stays.dates')}>
-            <Text style={[type.body, styles.value, { color: colors.text }]}>
-              <Text>{formatRange(stay.checkIn, stay.checkOut)}</Text>
-              {' · '}
-              <Text>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
-            </Text>
+            <Text>{formatRange(stay.checkIn, stay.checkOut)}</Text>
+            <Text>{' · '}</Text>
+            <Text>{t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) })}</Text>
           </InfoRow>
-          <InfoRow label={t('stays.guests')}>
-            <Text style={[type.body, styles.value, { color: colors.text }]}>{t('stays.guestsValue', { count: stay.guestCount })}</Text>
-          </InfoRow>
+          <InfoRow label={t('stays.guests')}>{t('stays.guestsValue', { count: stay.guestCount })}</InfoRow>
           {stay.status === 'OPTION' && stay.optionExpiresAt ? (
             <View style={[styles.line, { borderTopColor: colors.border }]}>
               <Text style={[type.body, { color: colors.text }]}>{t('stays.optionUntil', { until: at(stay.optionExpiresAt) })}</Text>
             </View>
           ) : null}
           {stay.guest.note ? (
-            <InfoRow label={t('stays.note')}>
-              <Text style={[type.body, styles.value, { color: colors.text }]}>{stay.guest.note}</Text>
-            </InfoRow>
+            <InfoRow label={t('stays.note')}>{stay.guest.note}</InfoRow>
           ) : null}
         </Card>
 
@@ -485,17 +480,6 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   );
 }
 
-/** A "label · value" line of a detail card, with a divider above. */
-function InfoRow({ label, children }: { label: string; children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.line, styles.infoRow, { borderTopColor: colors.border }]}>
-      <Text style={[type.body, { color: colors.textMuted }]}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
 type DepositEditorProps = {
   visible: boolean;
   stay: Stay;
@@ -555,8 +539,6 @@ const styles = StyleSheet.create({
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
   grow: { flex: 1 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent', paddingVertical: space.sm },
-  infoRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.md },
-  value: { flexShrink: 1, textAlign: 'right' },
   siblings: { gap: space.sm },
   actions: { gap: space.sm },
   panel: { gap: space.sm },

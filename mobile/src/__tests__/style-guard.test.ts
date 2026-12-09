@@ -5,8 +5,6 @@ import path from 'path';
 // PENDING lists files not yet migrated (paths relative to mobile/, forward slashes). Migration tasks delete
 // their entries; the list may only shrink.
 const PENDING: string[] = [
-  'app/(app)/(tabs)/(guests)/guests.tsx',
-  'app/(app)/(tabs)/(occupancy,today,guests)/guests/[gid].tsx',
   'app/(app)/(tabs)/settings/index.tsx',
   'app/(app)/(tabs)/settings/member/[uid].tsx',
   'app/(app)/(tabs)/settings/pension.tsx',
@@ -19,7 +17,6 @@ const PENDING: string[] = [
   'app/setup/index.tsx',
   'app/sign-in.tsx',
   'app/update-required.tsx',
-  'src/settings/StayList.tsx',
   'src/setup/GroupChips.tsx',
   'src/setup/RoomTiles.tsx',
 ];

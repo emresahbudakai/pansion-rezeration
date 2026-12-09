@@ -15,6 +15,7 @@ import { Checkbox } from './Checkbox';
 import { ChoiceChip } from './ChoiceChip';
 import { Fab } from './Fab';
 import { IconButton } from './IconButton';
+import { InfoRow } from './InfoRow';
 import { ListRow } from './ListRow';
 import { Pill } from './Pill';
 import { ScreenHeader } from './ScreenHeader';
@@ -273,4 +274,11 @@ describe.each([
     await render(<ListRow title="Oda 102" subtitle="2 kişi" accessibilityLabel="Oda 102, 2 kişi, Geldi" onPress={jest.fn()} />);
     expect(screen.getByRole('button', { name: 'Oda 102, 2 kişi, Geldi' })).toBeOnTheScreen();
   });
+});
+
+const VALUE = '2 kişi';
+test('InfoRow shows the label and the value', async () => {
+  await render(<InfoRow label="Kişi sayısı"><Text>{VALUE}</Text></InfoRow>);
+  expect(screen.getByText('Kişi sayısı')).toBeOnTheScreen();
+  expect(screen.getByText('2 kişi')).toBeOnTheScreen();
 });

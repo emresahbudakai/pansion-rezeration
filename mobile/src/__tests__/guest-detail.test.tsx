@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, Linking, type AlertButton } from 'react-native';
 
 import '@/i18n';
 import { addDays, formatRange, todayIn } from '@/stays/dates';
@@ -285,13 +285,38 @@ test('declining merge keeps the form', async () => {
 
 test('viewerSeesNoGuestEdit', async () => {
   mockEdit = false;
-  const alert = jest.spyOn(Alert, 'alert');
   await render(wrap(<GuestDetail />));
 
   expect(await screen.findByText('Ali Veli')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Düzenle' })).toBeNull();
   expect(screen.queryByLabelText('Misafir adı')).toBeNull();
-  // Calling still works for a viewer.
-  await fireEvent.press(screen.getByRole('button', { name: '+905321112233' }));
-  expect(alertButtons(alert).map((b) => b.text)).toEqual(['Ara', 'WhatsApp', 'Vazgeç']);
+  // Calling still works for a viewer: the same Ara / WhatsApp tiles as the stay detail.
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await fireEvent.press(screen.getByRole('button', { name: 'Ara' }));
+  expect(open).toHaveBeenCalledWith('tel:+905321112233');
+});
+
+test('header matches the stay detail: avatar, name, phone and the Ara / WhatsApp tiles', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render(wrap(<GuestDetail />));
+  expect(await screen.findByText('Ali Veli')).toBeOnTheScreen();
+  expect(screen.getByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+  const tiles = within(screen.getByTestId('action-tiles'));
+  expect(tiles.getByRole('button', { name: 'Ara' })).toBeOnTheScreen();
+  expect(tiles.queryByRole('button', { name: 'Paylaş' })).toBeNull();
+  await fireEvent.press(tiles.getByRole('button', { name: 'WhatsApp' }));
+  expect(open).toHaveBeenCalledWith(expect.stringContaining('wa.me'));
+});
+
+test('a guest without a phone has no tiles', async () => {
+  guest.phone = null;
+  await render(wrap(<GuestDetail />));
+  expect(await screen.findByText('Ali Veli')).toBeOnTheScreen();
+  expect(screen.queryByTestId('action-tiles')).toBeNull();
+});
+
+test('saving sits in the action bar', async () => {
+  await render(wrap(<GuestDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Düzenle' }));
+  expect(within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
 });
