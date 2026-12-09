@@ -90,7 +90,7 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
             />
           </View>
           {line.guestCount > room.beds ? (
-            <Text style={{ color: colors.status.attention.color }}>
+            <Text style={[type.body, { color: colors.status.attention.color }]}>
               {t('stays.overBeds', { room: label, beds: bedsLabel(room.beds), count: line.guestCount })}
             </Text>
           ) : null}
@@ -116,7 +116,7 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
               />
             </View>
           ) : null}
-          {busy ? <Text style={{ color: colors.status.attention.color }}>{t('stays.roomBusy', { rooms: label })}</Text> : null}
+          {busy ? <Text style={[type.body, { color: colors.status.attention.color }]}>{t('stays.roomBusy', { rooms: label })}</Text> : null}
         </>
       ) : (
         <Pressable accessibilityRole="button" onPress={onOpen} style={styles.summary}>
@@ -127,7 +127,7 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
               nights: t('stays.nights', { count: nights }),
             })}
           </Text>
-          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+          <Icon name="chevronRight" />
         </Pressable>
       )}
       {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}

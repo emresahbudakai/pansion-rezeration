@@ -130,7 +130,7 @@ export default function NewStay() {
             />
           </>
         ) : (
-          <Text style={{ color: colors.text }}>{t('common.loading')}</Text>
+          <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
         )}
       </SafeAreaView>
     );
