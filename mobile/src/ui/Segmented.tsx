@@ -22,7 +22,7 @@ export function Segmented({ options, value, onChange, accessibilityLabel }: Prop
             accessibilityState={{ selected }}
             onPress={() => onChange(o.key)}
             style={[styles.option, selected && [{ backgroundColor: colors.surface }, lift]]}>
-            <Text style={[selected ? type.bodyStrong : type.body, styles.text, { color: selected ? colors.text : colors.textMuted }]}>{o.label}</Text>
+            <Text style={[selected ? type.bodyStrong : type.body, styles.text, { color: colors.text }]}>{o.label}</Text>
           </Pressable>
         );
       })}

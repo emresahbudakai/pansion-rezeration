@@ -117,6 +117,9 @@ describe.each([
     );
     expect(screen.getByRole('tab', { name: 'Bugün', selected: true })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Yarın', selected: false })).toBeOnTheScreen();
+    // Both labels use the text colour on the surfaceAlt track (muted text is below 4.5:1 there).
+    expect(flat(screen.getByText('Bugün')).color).toBe(colors.text);
+    expect(flat(screen.getByText('Yarın')).color).toBe(colors.text);
     await fireEvent.press(screen.getByRole('tab', { name: 'Yarın' }));
     expect(onChange).toHaveBeenCalledWith('b');
   });

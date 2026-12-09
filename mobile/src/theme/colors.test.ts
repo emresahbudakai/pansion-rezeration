@@ -26,6 +26,7 @@ const pairs: [string, (c: Palette) => [string, string]][] = [
   ['danger on background', (c) => [c.danger, c.background]],
   ['danger on surface', (c) => [c.danger, c.surface]],
   ['text on surfaceAlt', (c) => [c.text, c.surfaceAlt]],
+  // Not a pair: danger on surfaceAlt (dark 3.67:1). Nothing draws danger on surfaceAlt; keep it that way.
   ['onPrimarySoft on primarySoft', (c) => [c.onPrimarySoft, c.primarySoft]],
   // Checked-out bar text over the tinted today column.
   ['textMuted on primarySoft', (c) => [c.textMuted, c.primarySoft]],
