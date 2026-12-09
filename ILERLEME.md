@@ -1,15 +1,16 @@
 # İlerleme
 
-Son güncelleme: 2026-12-09
+Son güncelleme: 2026-12-10
 
 ## Şu anki aşama
 
-Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (son grup b88df465). Canlı veritabanı kullanıcı tarafından `TRUNCATE app_user, pension, push_ticket RESTART IDENTITY CASCADE` ile sıfırlandı (2026-12-09); pansiyon baştan kurulacak. Ardından düzeltme (03b1a8e): silinmiş kullanıcının token`ı `/api/me`de 401 alır (önce 500 → "sunucuya ulaşılamadı" döngüsü), açılış ekranı gerçek hata mesajını gösterir. "Bu odanın tarihleri farklı" artık sadece eklenen odalarda (ilk oda hep rezervasyon tarihlerinde). Plan 9 (görsel tasarım) uygulandı, `main`e birleştirildi ve EAS Update ile gönderildi (2026-12-09, grup 444970fd). Sırada kullanıcının telefonda denemesi.
+Plan 7 tamamen bitti, Task 13 dahil: FCM çalışıyor, deneme bildirimi telefona geldi (2026-12-08). Plan 8 (geri bildirim 2) uygulandı ve `main`e birleştirildi (2026-12-08). Plan 8 canlıda (2026-12-09): backend Railway'de, mobil EAS Update `preview` (son grup b88df465). Canlı veritabanı kullanıcı tarafından `TRUNCATE app_user, pension, push_ticket RESTART IDENTITY CASCADE` ile sıfırlandı (2026-12-09); pansiyon baştan kurulacak. Ardından düzeltme (03b1a8e): silinmiş kullanıcının token`ı `/api/me`de 401 alır (önce 500 → "sunucuya ulaşılamadı" döngüsü), açılış ekranı gerçek hata mesajını gösterir. "Bu odanın tarihleri farklı" artık sadece eklenen odalarda (ilk oda hep rezervasyon tarihlerinde). Plan 9 (görsel tasarım) uygulandı, `main`e birleştirildi ve EAS Update ile gönderildi (2026-12-09, grup 444970fd). Kullanıcı telefonda denedi, 13 maddelik geri bildirim verdi; Plan 10 (geri bildirim 3) uygulandı ve `main`e birleştirildi (2026-12-10): tema seçimi, düğmeler küçük ve üç tip, kendi uyarı penceresi, sabit alt şeritler kalktı, klavye kütüphanesi, oda kartında ✕ ve dolu odanın otomatik çıkması, Bugün kartları, adlı davetler, "Doluluk" → "Takvim".
 
 Notlar:
 - Railway otomatik dağıtmıyordu: Railway GitHub uygulaması depoda kurulu değildi ("Could not load branches"). Kullanıcı 2026-12-09'da bağlantıyı yeniledi ve dağıttı. Her backend değişikliğinden sonra Railway'de son dağıtımın commit'i yine kontrol edilir.
 - `eas update` komutu: `npx eas update --channel preview --environment preview --platform android --message "..."` (web paketi yok, `--platform android` şart).
 - **Dağıtım sırası:** önce backend (Railway), sonra mobil (EAS Update / APK). Eski backend, yeni uygulamanın oda başına tarihlerini sessizce yok sayar (Spring bilinmeyen alanı atar) ve her odayı ortak tarihe kaydeder.
+- **Plan 10'dan itibaren uygulama 1.1.0** (`react-native-keyboard-controller` native modül). `runtimeVersion` = uygulama sürümü, yani 1.0.0 APK'lar yeni EAS Update'leri almaz; yeni APK şart. Backend V7 (davet adı) eski uygulamayla uyumlu.
 - Plan 8'deki mobil değişiklikler native değil (bildirim kanalı JS'te açılıyor), EAS Update ile gönderilebilir; yeni APK gerekmez.
 - Kullanıcı Plan 7 sonunda "katsız kurulum seçeneği istenir mi" sorusunu yanıtlamadı; tekrar sorma.
 
@@ -139,6 +140,15 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Doluluk tablosunda oklar arasındaki yazı ay adı (tam aralık ekran okuyucuda). "+" düğmesi sadece tablo görünümünde.
 - Koyu temada kırmızının `surfaceAlt` üstündeki kontrastı 3.67 (şu an hiçbir yerde bu ikili yok, test kapsamı dışı).
 
+## Plan 10'da Claude'un verdiği kararlar
+
+- Kullanıcının 13 maddelik geri bildirimi (2026-12-10) onaylandı ve uygulandı. Düğme tipleri artık üç: dolu (ana), çerçeveli (ikincil), kırmızı çerçeveli (silme/iptal); tek istisna gri "Vazgeç". Test bunu zorluyor (`button-guard.test.ts`, `Alert.alert` da yasak).
+- Uyarı penceresinde iptal düğmesi "Vazgeç" ise gri yazı, "Düzenlemeye devam et" ise çerçeveli.
+- Sunucuda davet adı isteğe bağlı (eski 1.0.0 uygulama ad göndermiyor); yeni uygulama adı zorunlu soruyor. Adsız davetler "İsimsiz" görünür.
+- Ekip sayfasında "Davet oluştur" ve misafir düzenlemede Kaydet, ait oldukları alanların hemen altında (sayfanın en sonunda değil).
+- Kendi tarihleri olan bir odanın "dolu" ipucu, başka oda eklenince otomatik kaldırmaya dahil değil (✕ ile kaldırılır).
+- Görünüm seçimi telefonda (SecureStore) saklanır; "Sistem" = `Appearance.setColorScheme('auto')`.
+
 ## Sonraki planlara kalanlar
 
 - Plan 9'dan kalanlar (cihazda bakılacak): büyük yazı boyutunda tablo kutuları ve 3'lü düğme sıraları; Android'de klavye açıkken alttaki şerit; çakışma uyarısına kaydırma tam yetişiyor mu; kat şeridi taşması; sekme simgeleri yüklenirken boş ekran anı. Küçükler: Checkbox köşe yarıçapı sayı; 1 gecelik ödenmemiş kutuda ₺ kesilebilir.
@@ -252,7 +262,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı Plan 8 + Plan 9'u telefonda dener (uygulamayı iki kez kapatıp açınca güncelleme gelir): yeni görünüm açık ve koyu temada, bildirim titreşimi/sesi, doluluk tablosu, çok odalı farklı tarihli rezervasyon, arama geçmişi. Beğenilmeyen yerler için geri bildirim.
-2. Babanın telefonuna APK.
+1. Yeni APK (1.1.0) kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
+2. Kullanıcının yeni geri bildirimi varsa Plan 11.
 3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
