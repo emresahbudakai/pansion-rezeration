@@ -405,3 +405,8 @@ test('a Tag with onPress is a tappable small chip', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Zeynep' }));
   expect(onPress).toHaveBeenCalledTimes(1);
 });
+
+test('a tappable Tag has a touch area of at least 44 dp', async () => {
+  await render(<Tag label="Zeynep" onPress={jest.fn()} />);
+  expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Zeynep' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+});
