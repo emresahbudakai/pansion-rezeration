@@ -279,20 +279,20 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
         </ActionBar>
       }>
       <View style={styles.form}>
-      <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
-      <TextField
-        label={t('stays.phone')}
-        value={phone}
-        onChangeText={(text) => setPhone(formatPhoneInput(limitPhoneDigits(text), countryCode))}
-        onBlur={phoneCheck.onBlur}
-        error={phoneCheck.error}
-        keyboardType="phone-pad"
-        textContentType="telephoneNumber"
-        autoComplete="tel"
-        maxLength={30}
-      />
-      <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
-    </View>
+        <TextField label={t('stays.guestName')} value={name} onChangeText={setName} autoCapitalize="words" maxLength={GUEST_NAME_MAX} />
+        <TextField
+          label={t('stays.phone')}
+          value={phone}
+          onChangeText={(text) => setPhone(formatPhoneInput(limitPhoneDigits(text), countryCode))}
+          onBlur={phoneCheck.onBlur}
+          error={phoneCheck.error}
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
+          maxLength={30}
+        />
+        <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+      </View>
       {children}
     </Screen>
   );
