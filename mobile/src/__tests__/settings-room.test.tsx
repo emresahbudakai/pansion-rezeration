@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 import { Alert, StyleSheet } from 'react-native';
 
 import '@/i18n';
-import { light } from '@/theme/colors';
+import { dark, light } from '@/theme/colors';
 
 import Group from '../../app/(app)/(tabs)/settings/group/[gid]';
 import Room from '../../app/(app)/(tabs)/settings/room/[rid]';
@@ -290,4 +291,25 @@ test('rooms list: "Bu kata oda ekle" is a secondary button with a plus icon, row
   expect(within(add).getByTestId('icon-add')).toBeOnTheScreen();
   expect(textColor('Kat ekle')).toBe(light.primary);
   expect(within(screen.getByRole('button', { name: /Oda 101/ })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
+});
+
+test('beds-below stay list is in the body, not the action bar; only the buttons stay in the bar', async () => {
+  mockPatch.mockResolvedValueOnce(conflict({ code: 'BEDS_BELOW_GUEST_COUNT', stays }));
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  await setBedsTo1();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  const line = await screen.findByText('20.12.2026 · 3 kişi');
+  expect(inBar().queryByText('20.12.2026 · 3 kişi')).toBeNull();
+  expect(line).toBeOnTheScreen();
+  expect(inBar().getByRole('button', { name: 'Yine de kaydet' })).toBeOnTheScreen();
+  expect(inBar().getByRole('button', { name: 'Kaydet' })).toBeOnTheScreen();
+});
+
+test('dark scheme: archive uses the dark danger colour', async () => {
+  jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('dark');
+  await render(wrap(<Room />));
+  await screen.findByLabelText('Oda adı / numarası');
+  expect(textColor('Arşivle')).toBe(dark.danger);
+  jest.restoreAllMocks();
 });

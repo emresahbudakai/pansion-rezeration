@@ -31,7 +31,7 @@ export default function GroupSettings() {
         {structure.isError ? (
           <>
             <ErrorText message={errorMessage(structure.error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void structure.refetch()} />
           </>
         ) : (
           <Text style={[type.body, { color: colors.text }]}>{structure.data ? t('errors.NOT_FOUND') : t('common.loading')}</Text>

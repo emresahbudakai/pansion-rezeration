@@ -48,7 +48,7 @@ export default function Rooms() {
         {isError ? (
           <>
             <ErrorText message={errorMessage(error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void refetch()} />
           </>
         ) : (
           <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>

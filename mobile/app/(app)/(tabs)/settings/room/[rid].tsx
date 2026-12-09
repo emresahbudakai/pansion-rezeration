@@ -43,7 +43,7 @@ export default function RoomSettings() {
         {structure.isError ? (
           <>
             <ErrorText message={errorMessage(structure.error, t)} />
-            <Button title={t('common.retry')} variant="secondary" onPress={() => void structure.refetch()} />
+            <Button title={t('common.retry')} variant="secondary" fullWidth onPress={() => void structure.refetch()} />
           </>
         ) : (
           <Text style={[type.body, { color: colors.text }]}>{t('common.loading')}</Text>
@@ -187,11 +187,7 @@ function RoomForm({
       bar={
         <ActionBar>
           {bedsBelow ? (
-            <>
-              <ErrorText message={t('settings.bedsBelowTitle')} />
-              <StayList stays={bedsBelow} />
-              <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
-            </>
+            <Button title={t('settings.saveAnyway')} variant="danger" fullWidth disabled={busy} onPress={() => save.mutate(true)} />
           ) : save.isError ? (
             <ErrorText message={errorMessage(save.error, t)} />
           ) : null}
@@ -242,6 +238,13 @@ function RoomForm({
             ))}
           </View>
         </>
+      ) : null}
+
+      {bedsBelow ? (
+        <View style={styles.block}>
+          <ErrorText message={t('settings.bedsBelowTitle')} />
+          <StayList stays={bedsBelow} />
+        </View>
       ) : null}
 
       <SectionHeader title={t('settings.order')} />
