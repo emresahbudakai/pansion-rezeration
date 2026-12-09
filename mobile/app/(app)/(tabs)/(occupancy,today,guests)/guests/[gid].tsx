@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -28,7 +28,7 @@ import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
 import { ListRow } from '@/ui/ListRow';
 import { PersonHeader } from '@/ui/PersonHeader';
-import { DismissKeyboard } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { TextField } from '@/ui/TextField';
@@ -170,7 +170,8 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
     );
   }
   return (
-    <Shell
+    <Screen
+      scroll
       bar={
         canEdit ? (
           <ActionBar>
@@ -191,22 +192,7 @@ function Detail({ pensionId, countryCode, guest, stays, today }: DetailProps) {
         </Card>
       ) : null}
       {staySections}
-    </Shell>
-  );
-}
-
-/** Scrolling body with an optional bottom bar; shared by the view and the edit form. */
-function Shell({ children, bar }: { children: ReactNode; bar: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <SafeAreaView edges={bar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-          <DismissKeyboard style={styles.content}>{children}</DismissKeyboard>
-        </ScrollView>
-        {bar}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -282,7 +268,8 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
   const error = saveError ?? merge.error;
 
   return (
-    <Shell
+    <Screen
+      scroll
       bar={
         <ActionBar
           message={error ? errorMessage(error, t) : missing.length > 0 ? t('stays.missing', { fields: missing.join(', ') }) : null}>
@@ -306,7 +293,7 @@ function EditForm({ pensionId, countryCode, guest, onDone, children }: EditFormP
       <TextField label={t('stays.note')} value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
     </View>
       {children}
-    </Shell>
+    </Screen>
   );
 }
 
@@ -319,8 +306,6 @@ function phoneOwner(error: unknown): { id: string; name: string } | null {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  grow: { flexGrow: 1 },
   form: { gap: space.md },
   section: { gap: space.sm },
 });

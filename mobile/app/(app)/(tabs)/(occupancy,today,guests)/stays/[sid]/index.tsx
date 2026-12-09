@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -34,6 +34,7 @@ import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { InfoRow } from '@/ui/InfoRow';
 import { ListRow } from '@/ui/ListRow';
+import { Screen } from '@/ui/Screen';
 import { PersonHeader } from '@/ui/PersonHeader';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Sheet } from '@/ui/Sheet';
@@ -351,9 +352,38 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   // A one-line refusal sits right above the bar's buttons; a conflict notice stays in the content.
   const shortError = error && notice.length === 0 ? errorMessage(error, t) : null;
 
+  const undoBar = undo ? (
+    <View style={styles.undo}>
+      <UndoBar id={undo.id} message={undo.message} onUndo={() => restore(undo.stayIds)} onHide={() => setUndo(null)} />
+    </View>
+  ) : null;
+  const actionBar = hasBar ? (
+    <ActionBar message={shortError}>
+      {primary !== undefined ? renderAction(primary, 'primary') : null}
+      {canCancel ? (
+        <Button
+          title={t('stays.action.cancel')}
+          variant="danger"
+          fullWidth
+          disabled={busy}
+          onPress={() => askCancel('CANCELLED', t('stays.action.cancel'))}
+        />
+      ) : null}
+    </ActionBar>
+  ) : null;
+  // The undo bar sits right above the action bar; without one it keeps clear of the bottom inset itself.
+  const bar = actionBar ? (
+    <>
+      {undoBar}
+      {actionBar}
+    </>
+  ) : undoBar ? (
+    <SafeAreaView edges={['bottom']}>{undoBar}</SafeAreaView>
+  ) : undefined;
+
   return (
-    <SafeAreaView edges={hasBar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+    <>
+      <Screen scroll bar={bar}>
         <PersonHeader
           name={stay.guest.name}
           phone={phone}
@@ -440,7 +470,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
             {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
           </Text>
         ) : null}
-      </ScrollView>
+      </Screen>
       <CheckInSheet
         visible={checkInOpen}
         targets={targets}
@@ -456,26 +486,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         onSave={saveDeposit}
         onClose={() => setDepositOpen(false)}
       />
-      {undo ? (
-        <View style={styles.undo}>
-          <UndoBar id={undo.id} message={undo.message} onUndo={() => restore(undo.stayIds)} onHide={() => setUndo(null)} />
-        </View>
-      ) : null}
-      {hasBar ? (
-        <ActionBar message={shortError}>
-          {primary !== undefined ? renderAction(primary, 'primary') : null}
-          {canCancel ? (
-            <Button
-              title={t('stays.action.cancel')}
-              variant="danger"
-              fullWidth
-              disabled={busy}
-              onPress={() => askCancel('CANCELLED', t('stays.action.cancel'))}
-            />
-          ) : null}
-        </ActionBar>
-      ) : null}
-    </SafeAreaView>
+    </>
   );
 }
 
@@ -531,7 +542,6 @@ function DepositForm({ stay, busy, error, onSave, onClose }: Omit<DepositEditorP
 const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
   grow: { flex: 1 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent', paddingVertical: space.sm },

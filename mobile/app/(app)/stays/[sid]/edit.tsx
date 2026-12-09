@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -38,7 +38,7 @@ import { ChoiceChip } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
-import { DismissKeyboard } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { FormCancel } from '@/ui/FormCancel';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
@@ -230,111 +230,108 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     if (noticeText !== '') scroll.current?.scrollToEnd({ animated: true });
   }, [noticeText]);
 
+  const bar = (
+    <ActionBar message={barMessage}>
+      {overrideBody ? (
+        <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
+      ) : null}
+      <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
+    </ActionBar>
+  );
+
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
+    <>
       <FormCancel dirty={dirty} />
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-          <DismissKeyboard style={styles.content}>
-            <SectionHeader title={t('stays.room')} />
-            <View accessibilityRole="radiogroup" style={styles.rooms}>
-              {rooms.map((r) => (
-                <ChoiceChip
-                  key={r.id}
-                  label={t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) })}
-                  selected={r.id === values.roomId}
-                  onPress={() => set('roomId', r.id)}
-                />
-              ))}
-            </View>
-            {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
-
-            <SectionHeader title={t('stays.dates')} />
-            <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
-            <NightsPicker
-              checkIn={values.checkIn}
-              nights={nightsBetween(values.checkIn, values.checkOut)}
-              onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
-              max={STAY_NIGHTS_MAX}
+      <Screen scroll scrollRef={scroll} bar={bar}>
+        <SectionHeader title={t('stays.room')} />
+        <View accessibilityRole="radiogroup" style={styles.rooms}>
+          {rooms.map((r) => (
+            <ChoiceChip
+              key={r.id}
+              label={t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) })}
+              selected={r.id === values.roomId}
+              onPress={() => set('roomId', r.id)}
             />
-            <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
-            {pickingCheckOut ? (
-              <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+          ))}
+        </View>
+        {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
+
+        <SectionHeader title={t('stays.dates')} />
+        <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
+        <NightsPicker
+          checkIn={values.checkIn}
+          nights={nightsBetween(values.checkIn, values.checkOut)}
+          onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
+          max={STAY_NIGHTS_MAX}
+        />
+        <TextLink title={t('stays.pickCheckOut')} onPress={() => setPickingCheckOut((p) => !p)} />
+        {pickingCheckOut ? (
+          <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
+        ) : null}
+
+        <SectionHeader title={t('stays.guests')} />
+        <Stepper
+          value={values.guestCount}
+          min={MIN_GUESTS}
+          max={room ? maxGuests(room.beds) : MAX_GUESTS}
+          onChange={(n) => set('guestCount', n)}
+          label={t('stays.guests')}
+          format={(n) => t('stays.guestsValue', { count: n })}
+        />
+        {room && values.guestCount > room.beds ? (
+          <Text style={[type.body, { color: colors.status.attention.color }]}>
+            {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
+          </Text>
+        ) : null}
+
+        {pension.depositTracking ? (
+          <>
+            <Checkbox
+              label={t('stays.depositReceived')}
+              checked={values.depositReceived}
+              onPress={() => set('depositReceived', !values.depositReceived)}
+            />
+            {values.depositReceived ? (
+              <TextField
+                label={t('stays.depositAmount')}
+                value={values.depositAmount}
+                onChangeText={(v) => set('depositAmount', v)}
+                keyboardType="decimal-pad"
+                maxLength={12}
+                error={depositOk ? undefined : t('stays.depositInvalid')}
+              />
             ) : null}
+          </>
+        ) : null}
 
-            <SectionHeader title={t('stays.guests')} />
-            <Stepper
-              value={values.guestCount}
-              min={MIN_GUESTS}
-              max={room ? maxGuests(room.beds) : MAX_GUESTS}
-              onChange={(n) => set('guestCount', n)}
-              label={t('stays.guests')}
-              format={(n) => t('stays.guestsValue', { count: n })}
-            />
-            {room && values.guestCount > room.beds ? (
-              <Text style={[type.body, { color: colors.status.attention.color }]}>
-                {t('stays.overBeds', { room: roomLabel(room.name), beds: bedsLabel(room.beds), count: values.guestCount })}
-              </Text>
-            ) : null}
-
-            {pension.depositTracking ? (
-              <>
-                <Checkbox
-                  label={t('stays.depositReceived')}
-                  checked={values.depositReceived}
-                  onPress={() => set('depositReceived', !values.depositReceived)}
-                />
-                {values.depositReceived ? (
-                  <TextField
-                    label={t('stays.depositAmount')}
-                    value={values.depositAmount}
-                    onChangeText={(v) => set('depositAmount', v)}
-                    keyboardType="decimal-pad"
-                    maxLength={12}
-                    error={depositOk ? undefined : t('stays.depositInvalid')}
-                  />
-                ) : null}
-              </>
-            ) : null}
-
-            <SectionHeader title={t('stays.guestSection')} />
-            <TextField
-              label={t('stays.guestName')}
-              value={values.name}
-              onChangeText={(v) => set('name', v)}
-              autoCapitalize="words"
-              maxLength={GUEST_NAME_MAX}
-            />
-            <TextField
-              label={t('stays.phone')}
-              value={values.phone}
-              onChangeText={(v) => set('phone', formatPhoneInput(limitPhoneDigits(v), pension.countryCode))}
-              onBlur={phoneCheck.onBlur}
-              error={phoneCheck.error}
-              keyboardType="phone-pad"
-              textContentType="telephoneNumber"
-              autoComplete="tel"
-              maxLength={30}
-            />
-            <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
-            {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-          </DismissKeyboard>
-        </ScrollView>
-        <ActionBar message={barMessage}>
-          {overrideBody ? (
-            <Button title={t('stays.saveAnyway')} variant="danger" disabled={busy} onPress={() => send(overrideBody)} />
-          ) : null}
-          <Button title={t('common.save')} fullWidth disabled={!canSave || busy} loading={busy} onPress={() => send(stayBody)} />
-        </ActionBar>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <SectionHeader title={t('stays.guestSection')} />
+        <TextField
+          label={t('stays.guestName')}
+          value={values.name}
+          onChangeText={(v) => set('name', v)}
+          autoCapitalize="words"
+          maxLength={GUEST_NAME_MAX}
+        />
+        <TextField
+          label={t('stays.phone')}
+          value={values.phone}
+          onChangeText={(v) => set('phone', formatPhoneInput(limitPhoneDigits(v), pension.countryCode))}
+          onBlur={phoneCheck.onBlur}
+          error={phoneCheck.error}
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
+          maxLength={30}
+        />
+        <TextField label={t('stays.note')} value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+        {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
+      </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  grow: { flexGrow: 1 },
   rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
