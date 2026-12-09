@@ -10,6 +10,8 @@ import { ActionBar } from './ActionBar';
 import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Checkbox } from './Checkbox';
+import { ChoiceChip } from './ChoiceChip';
 import { Fab } from './Fab';
 import { IconButton } from './IconButton';
 import { ListRow } from './ListRow';
@@ -18,7 +20,9 @@ import { ScreenHeader } from './ScreenHeader';
 import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
 import { StatusBadge } from './StatusBadge';
+import { Tag } from './Tag';
 import { TextField } from './TextField';
+import { TextLink } from './TextLink';
 
 const [BADGE, BODY, RIGHT] = ['3. gelişi', 'İçerik', 'Sağ'];
 const flat = (el: { props: { style?: unknown } }) => (StyleSheet.flatten(el.props.style as ReactNative.StyleProp<ReactNative.TextStyle>) ?? {}) as ReactNative.TextStyle;
@@ -162,6 +166,63 @@ describe.each([
     expect(screen.getByRole('header', { name: 'Bugün' })).toBeOnTheScreen();
     expect(screen.getByText('9 Aralık')).toBeOnTheScreen();
     expect(screen.getByText('Sağ')).toBeOnTheScreen();
+  });
+
+  test('Tag is a soft primary label, not a button', async () => {
+    await render(<Tag label={BADGE} />);
+    expect(flat(screen.getByTestId('tag')).backgroundColor).toBe(colors.primarySoft);
+    expect(flat(screen.getByText(BADGE)).color).toBe(colors.onPrimarySoft);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('Checkbox is a 48 dp labelled checkbox with a tick when checked', async () => {
+    const onPress = jest.fn();
+    const { rerender } = await render(<Checkbox label="Kapora alındı mı?" checked={false} onPress={onPress} />);
+    const box = screen.getByRole('checkbox', { name: 'Kapora alındı mı?' });
+    expect(box).not.toBeChecked();
+    expect(flat(box).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByTestId('checkbox-box')).borderColor).toBe(colors.primary);
+    expect(screen.queryByTestId('icon-checkmark')).toBeNull();
+    await fireEvent.press(box);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await rerender(<Checkbox label="Kapora alındı mı?" checked onPress={onPress} />);
+    expect(screen.getByRole('checkbox', { name: 'Kapora alındı mı?' })).toBeChecked();
+    expect(flat(screen.getByTestId('checkbox-box')).backgroundColor).toBe(colors.primary);
+    expect(screen.getByTestId('icon-checkmark')).toBeOnTheScreen();
+  });
+
+  test('ChoiceChip is a radio filled with the primary colour when picked', async () => {
+    const onPress = jest.fn();
+    const { rerender } = await render(<ChoiceChip label="Oda 101" selected={false} onPress={onPress} />);
+    const chip = screen.getByRole('radio', { name: 'Oda 101' });
+    expect(chip).not.toBeChecked();
+    expect(flat(chip).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(chip).backgroundColor).toBe(colors.surface);
+    await fireEvent.press(chip);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await rerender(<ChoiceChip label="Oda 101" selected onPress={onPress} />);
+    expect(screen.getByRole('radio', { name: 'Oda 101' })).toBeChecked();
+    expect(flat(screen.getByRole('radio', { name: 'Oda 101' })).backgroundColor).toBe(colors.primary);
+    expect(flat(screen.getByText('Oda 101')).color).toBe(colors.onPrimary);
+  });
+
+  test('TextLink is a 48 dp button with primary underlined text', async () => {
+    const onPress = jest.fn();
+    await render(<TextLink title="Tarih seç" onPress={onPress} />);
+    const link = screen.getByRole('button', { name: 'Tarih seç' });
+    expect(flat(link).minHeight).toBeGreaterThanOrEqual(48);
+    expect(flat(screen.getByText('Tarih seç'))).toMatchObject({ color: colors.primary, textDecorationLine: 'underline' });
+    await fireEvent.press(link);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('Card takes a testID', async () => {
+    await render(
+      <Card testID="room-card-r-1">
+        <Text>{BODY}</Text>
+      </Card>,
+    );
+    expect(screen.getByTestId('room-card-r-1')).toBeOnTheScreen();
   });
 
   test('ActionBar holds its buttons', async () => {

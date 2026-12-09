@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { roomLabel } from '@/stays/roomLabel';
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
+import { Checkbox } from '@/ui/Checkbox';
 
 type Props = {
   visible: boolean;
@@ -45,24 +47,12 @@ function Body({ targets, initiallyChecked, onConfirm, onClose }: Omit<Props, 'vi
 
   return (
     <>
-      <Text style={[styles.title, { color: colors.text }]}>{t('stays.checkInSheet.title')}</Text>
-      {targets.map((r) => {
-        const on = checked.has(r.stayId);
-        return (
-          <Pressable
-            key={r.stayId}
-            accessibilityRole="checkbox"
-            accessibilityLabel={roomLabel(r.roomName)}
-            accessibilityState={{ checked: on }}
-            onPress={() => toggle(r.stayId)}
-            style={styles.row}>
-            <View style={[styles.box, { borderColor: colors.primary, backgroundColor: on ? colors.primary : colors.surface }]} />
-            <Text style={[styles.room, { color: colors.text }]}>{roomLabel(r.roomName)}</Text>
-          </Pressable>
-        );
-      })}
-      <Button title={t('stays.checkInSheet.confirm')} disabled={picked.length === 0} onPress={() => onConfirm(picked)} />
-      <Button title={t('common.cancel')} variant="secondary" onPress={onClose} />
+      <Text style={[type.heading, { color: colors.text }]}>{t('stays.checkInSheet.title')}</Text>
+      {targets.map((r) => (
+        <Checkbox key={r.stayId} label={roomLabel(r.roomName)} checked={checked.has(r.stayId)} onPress={() => toggle(r.stayId)} />
+      ))}
+      <Button title={t('stays.checkInSheet.confirm')} fullWidth disabled={picked.length === 0} onPress={() => onConfirm(picked)} />
+      <Button title={t('common.cancel')} variant="secondary" fullWidth onPress={onClose} />
     </>
   );
 }
@@ -70,9 +60,12 @@ function Body({ targets, initiallyChecked, onConfirm, onClose }: Omit<Props, 'vi
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { flex: 1 },
-  sheet: { borderTopWidth: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: 32, gap: 8 },
-  title: { fontSize: 18, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  box: { width: 24, height: 24, borderWidth: 2, borderRadius: 4 },
-  room: { fontSize: 16 },
+  sheet: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: space.lg,
+    paddingBottom: space.xxl,
+    gap: space.sm,
+  },
 });

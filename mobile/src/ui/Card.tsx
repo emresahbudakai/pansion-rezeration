@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { elevation, radius, space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle> };
+type Props = { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; testID?: string };
 
 /** Surface block: shadow in light, 1 px border in dark (shadows do not show on a dark background). */
 export function useCardStyle(): ViewStyle {
@@ -16,17 +16,17 @@ export function useCardStyle(): ViewStyle {
   };
 }
 
-export function Card({ children, onPress, style }: Props) {
+export function Card({ children, onPress, style, testID = 'card' }: Props) {
   const card = useCardStyle();
   if (onPress) {
     return (
-      <Pressable testID="card" accessibilityRole="button" onPress={onPress} style={[card, styles.padding, style]}>
+      <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[card, styles.padding, style]}>
         {children}
       </Pressable>
     );
   }
   return (
-    <View testID="card" style={[card, styles.padding, style]}>
+    <View testID={testID} style={[card, styles.padding, style]}>
       {children}
     </View>
   );

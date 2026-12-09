@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { networkError } from '@/api/errors';
 import '@/i18n';
+import { light } from '@/theme/colors';
 import { addDays, formatDayLocative, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
 import NewStay from '../../app/(app)/stays/new';
@@ -897,4 +898,37 @@ test('the option default follows the earliest room arrival', async () => {
   // Back on the common dates: back to tomorrow evening.
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
+});
+
+describe('look', () => {
+  const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as StyleProp<ViewStyle>) ?? {};
+
+  test('sections are headers and the visit count is a badge inside the name field', async () => {
+    lookupResult = () => ok({ guest: { id: 'G1', name: 'Fatma Yılmaz', note: null, visitCount: 2 } });
+    await render(wrap(<NewStay />));
+    for (const title of ['Misafir', 'Tarihler', 'Odalar']) expect(await screen.findByRole('header', { name: title })).toBeOnTheScreen();
+    const phone = screen.getByLabelText('Telefon');
+    await fireEvent.changeText(phone, '0532 111 22 33');
+    await fireEvent(phone, 'blur');
+
+    await screen.findByText('2 kez geldi');
+    const nameBox = screen.getAllByTestId('text-field-box').find((box) => within(box).queryByLabelText('Misafir adı'));
+    expect(within(nameBox!).getByTestId('tag')).toHaveTextContent('2 kez geldi');
+  });
+
+  test('Kaydet (primary) and Opsiyonlu kaydet (secondary) sit in the action bar', async () => {
+    mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
+    await render(wrap(<NewStay />));
+    const bar = await screen.findByTestId('action-bar');
+    const save = within(bar).getByRole('button', { name: 'Kaydet' });
+    const option = within(bar).getByRole('button', { name: 'Opsiyonlu kaydet' });
+    expect(flat(save).backgroundColor).toBe(light.primary);
+    expect(flat(option).backgroundColor).toBeUndefined();
+    expect(flat(option).borderColor).toBe(light.primary);
+    // "Oda ekle" is a secondary button with the add icon.
+    const add = screen.getByRole('button', { name: 'Oda ekle' });
+    expect(flat(add).borderColor).toBe(light.primary);
+    expect(within(add).getByTestId('icon-add', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(bar).queryByRole('button', { name: 'Oda ekle' })).toBeNull();
+  });
 });

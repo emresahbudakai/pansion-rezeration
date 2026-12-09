@@ -250,6 +250,7 @@
     "note": "Not",
     "noteHint": "Örn. Konyalı",
     "visits": "{{count}} kez geldi",
+    "dates": "Tarihler",
     "rooms": "Odalar",
     "roomLine": "{{room}} · {{beds}}",
     "roomGuests": "{{room}} kişi sayısı",

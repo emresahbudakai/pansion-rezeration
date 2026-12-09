@@ -14,8 +14,6 @@ const PENDING: string[] = [
   'app/(app)/(tabs)/settings/room/[rid].tsx',
   'app/(app)/(tabs)/settings/rooms.tsx',
   'app/(app)/(tabs)/settings/team.tsx',
-  'app/(app)/stays/[sid]/edit.tsx',
-  'app/(app)/stays/new.tsx',
   'app/_layout.tsx',
   'app/choose-pension.tsx',
   'app/onboarding/index.tsx',
@@ -25,8 +23,6 @@ const PENDING: string[] = [
   'src/settings/StayList.tsx',
   'src/setup/GroupChips.tsx',
   'src/setup/RoomTiles.tsx',
-  'src/stays/CheckInSheet.tsx',
-  'src/stays/RoomCard.tsx',
 ];
 
 const ROOT = path.resolve(__dirname, '..', '..');
