@@ -348,6 +348,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const secondary = rest.filter((a) => a !== primary);
   const canCancel = actions.includes('cancel');
   const hasBar = primary !== undefined || canCancel;
+  // A one-line refusal sits right above the bar's buttons; a conflict notice stays in the content.
+  const shortError = error && notice.length === 0 ? errorMessage(error, t) : null;
 
   return (
     <SafeAreaView edges={hasBar ? ['left', 'right'] : ['bottom', 'left', 'right']} style={[styles.root, { backgroundColor: colors.background }]}>
@@ -436,7 +438,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         ) : null}
 
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
-        {error && notice.length === 0 ? <ErrorText message={errorMessage(error, t)} /> : null}
+        {/* Without a bar (e.g. after a cancel) a short error stays here. */}
+        {!hasBar && shortError ? <ErrorText message={shortError} /> : null}
 
         {secondary.length > 0 ? <View style={styles.actions}>{secondary.map((a) => renderAction(a, 'secondary'))}</View> : null}
 
@@ -467,7 +470,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         </View>
       ) : null}
       {hasBar ? (
-        <ActionBar>
+        <ActionBar message={shortError}>
           {primary !== undefined ? renderAction(primary, 'primary') : null}
           {canCancel ? (
             <Button

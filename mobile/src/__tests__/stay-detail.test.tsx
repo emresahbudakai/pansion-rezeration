@@ -574,6 +574,8 @@ test('stale write shows the changed message and re-reads the stay', async () => 
   await fireEvent.press(await screen.findByRole('button', { name: 'Geldi' }));
 
   expect(await screen.findByText(/Bu kayıt az önce başka biri tarafından değiştirildi/)).toBeOnTheScreen();
+  // Shown right above the bar's buttons, not at the end of the scrolling content.
+  expect(within(screen.getByTestId('action-bar')).getByRole('alert')).toHaveTextContent(/başka biri tarafından değiştirildi/);
   await waitFor(() => expect(stayGets().length).toBeGreaterThanOrEqual(2));
 });
 
