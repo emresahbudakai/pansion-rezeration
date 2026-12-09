@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, BackHandler, Pressable, StyleSheet, Text } from 'react-native';
 
+import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -40,8 +41,8 @@ export function FormCancel({ dirty }: { dirty: boolean }) {
     <Stack.Screen
       options={{
         headerLeft: () => (
-          <Pressable accessibilityRole="button" onPress={cancel} hitSlop={8} style={styles.button}>
-            <Text style={[styles.text, { color: colors.primary }]}>{t('common.cancel')}</Text>
+          <Pressable accessibilityRole="button" onPress={cancel} hitSlop={space.sm} style={styles.button}>
+            <Text style={[type.bodyStrong, { color: colors.danger }]}>{t('common.cancel')}</Text>
           </Pressable>
         ),
       }}
@@ -50,6 +51,5 @@ export function FormCancel({ dirty }: { dirty: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 44, justifyContent: 'center' },
-  text: { fontSize: 17 },
+  button: { minHeight: hit.min, justifyContent: 'center' },
 });

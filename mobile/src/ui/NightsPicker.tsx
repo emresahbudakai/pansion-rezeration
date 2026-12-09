@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { addDays, formatDayLong } from '@/stays/dates';
+import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Stepper } from './Stepper';
@@ -36,7 +37,7 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
                   ? { backgroundColor: colors.primary, borderColor: colors.primary }
                   : { backgroundColor: colors.surface, borderColor: colors.border },
               ]}>
-              <Text style={{ color: selected ? colors.onPrimary : colors.text }}>
+              <Text style={[type.bodyStrong, { color: selected ? colors.onPrimary : colors.text }]}>
                 {n === 1 ? t('inputs.nightsChip', { count: 1 }) : String(n)}
               </Text>
             </Pressable>
@@ -51,7 +52,7 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
         label={t('stays.nights', { count: nights })}
         format={(n) => t('stays.nights', { count: n })}
       />
-      <Text style={[styles.checkout, { color: colors.textMuted }]}>
+      <Text style={[type.caption, { color: colors.textMuted }]}>
         {t('inputs.checkoutLine', { date: formatDayLong(addDays(checkIn, nights)) })}
       </Text>
     </View>
@@ -59,16 +60,15 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  wrapper: { gap: space.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
-    minWidth: 44,
-    minHeight: 44,
-    paddingHorizontal: 14,
+    minWidth: hit.min,
+    minHeight: hit.min,
+    paddingHorizontal: space.md,
     borderWidth: 1,
-    borderRadius: 22,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkout: { fontSize: 14 },
 });

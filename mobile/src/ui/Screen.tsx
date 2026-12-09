@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /** Fills its parent; a tap on empty space closes the keyboard. Taps on buttons/inputs inside still work. */
@@ -33,7 +34,7 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 16, gap: 12 },
+  content: { padding: space.lg, gap: space.md },
   grow: { flexGrow: 1 },
   fill: { flex: 1 },
 });

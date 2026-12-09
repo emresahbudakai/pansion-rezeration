@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /** Persistent banner at the top while there is no connection (the app is online-only). */
@@ -22,13 +23,12 @@ export function OfflineBanner() {
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.banner, { backgroundColor: colors.danger, paddingTop: insets.top + 8 }]}>
-      <Text style={[styles.text, { color: colors.onDanger }]}>{t('offline.banner')}</Text>
+      style={[styles.banner, { backgroundColor: colors.danger, paddingTop: insets.top + space.sm }]}>
+      <Text style={[type.bodyStrong, { color: colors.onDanger }]}>{t('offline.banner')}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: { paddingHorizontal: 16, paddingBottom: 8, alignItems: 'center' },
-  text: { fontSize: 14, fontWeight: '600' },
+  banner: { paddingHorizontal: space.lg, paddingBottom: space.sm, alignItems: 'center' },
 });

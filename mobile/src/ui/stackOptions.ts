@@ -1,3 +1,4 @@
+import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 /**
@@ -8,8 +9,9 @@ export function useStackScreenOptions() {
   const { colors } = useTheme();
   return {
     headerShown: false,
-    headerStyle: { backgroundColor: colors.surface },
+    headerStyle: { backgroundColor: colors.background },
+    headerShadowVisible: false,
     headerTintColor: colors.primary,
-    headerTitleStyle: { color: colors.text },
+    headerTitleStyle: { color: colors.text, fontSize: type.subheading.fontSize, fontWeight: type.subheading.fontWeight },
   };
 }
