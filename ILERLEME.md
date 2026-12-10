@@ -155,6 +155,11 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Claude'un kararları: giriş günü gelmişse "Geldi", opsiyonda "Kesinleştir" yine en üstte, "Ödeme alındı" hemen altında. Geçmiş sığmazsa yana kayar, "Temizle" hep görünür.
 - **Dolu oda (3. madde, kullanıcının onayı):** yeni rezervasyonun oda kutularında dolu oda soluk, "Dolu" yazar ve seçilemez. Seçili oda sonradan dolu çıkarsa (tarih değişti, kendi tarihi değişti ya da kayıt `STAY_CONFLICT` aldı) pencere açılır, "Tamam" odayı kaldırır ve kutuları açar. Opsiyonlu oda "Opsiyonlu" yazar ama seçilebilir, kayıtta "Yine de kaydet" sorulur (Claude'un kararı; `availability` yanıtına `optionRoomIds` eklendi). Aynı pencere Düzenle, Uzat ve iptali Geri al'da da çıkar (`src/stays/roomTaken.tsx`, 2026-12-10). Düzenle'de oda seçimi de 3'lü kutular; kalışın kendi odası hiç "Dolu" yazmaz (odayı kalışın kendisi dolduruyor), o oda kaydederken kontrol edilir.
 
+## Geri bildirim 5 (2026-12-10, 7 madde)
+
+- Yapıldı, `main`de (55f2a88), CI yeşil, backend Railway'de, mobil EAS Update ile gönderildi (1.1.0, grup 835c5a76); telefonda henüz denenmedi: Düzenle'de oda seçimi en sonda; tek odadan başlatılan yeni rezervasyonda o odanın ✕'i yok; "Geldi" geri alınır (detayda "Geldi işaretini kaldır", Bugün'de 6 saniyelik "Geri al"; yeni uç `POST /stays/undo-check-in`); sekme çubuğunun üstündeki ve başlığın altındaki boş şerit kalktı (`Screen` sistem boşluğunu ikinci kez ekliyordu); Bugün'de sadece basılan satırın düğmeleri kilitlenir; "Çıkış yap" Kişisel'den kalktı; davette roller satırı yarı yarıya kaplar.
+- Claude'un kararları: geri alınan "Geldi" her zaman "Bekleniyor" olur (önceden opsiyonlu olsa bile, oda tutulu kalır). Ara ekranından birden çok odayla gelinirse ✕ durur.
+
 ## Sonraki planlara kalanlar
 
 - Plan 9'dan kalanlar (cihazda bakılacak): büyük yazı boyutunda tablo kutuları ve 3'lü düğme sıraları; Android'de klavye açıkken alttaki şerit; çakışma uyarısına kaydırma tam yetişiyor mu; kat şeridi taşması; sekme simgeleri yüklenirken boş ekran anı. Küçükler: Checkbox köşe yarıçapı sayı; 1 gecelik ödenmemiş kutuda ₺ kesilebilir.
@@ -268,7 +273,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Yeni APK (1.1.0) derlendi (2026-12-10): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5 — kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
-2. Kullanıcı geri bildirim 4'ü telefonda dener (özellikle Ara ekranında kaydırma ve dolu oda); yeni geri bildirim varsa yapılır.
-3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
-5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
+1. Kullanıcı geri bildirim 5'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
+3. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
