@@ -151,14 +151,19 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 
 ## Geri bildirim 4 (2026-12-10, 10 madde)
 
-- Yapıldı, `main`de, backend Railway'de (b0edb15), mobil EAS Update ile gönderildi (1.1.0, son grup c7008f3f); telefonda henüz denenmedi: gece sayıları tek satırda, her düğme çerçeveli, detayda "Ödeme durumu" notun altında ve sıra Ödeme alındı → Uzat → Düzenle → İptal et → Son değişiklik, Görünüm Kişisel'e taşındı, deneme bildirimi düğmesi kalktı (backend ucu `/api/me/devices/test` duruyor), takvim kutusunda yer varsa tam ad (`src/stays/barText.ts`), Ara ekranında bütün sayfa kayıyor, odalar 3'lü kutular (`src/ui/Tile.tsx`), Bugün düğmeleri `compact`, arama geçmişi tek satır + "Temizle".
-- Claude'un kararları: giriş günü gelmişse "Geldi", opsiyonda "Kesinleştir" yine en üstte, "Ödeme alındı" hemen altında. Geçmiş sığmazsa yana kayar, "Temizle" hep görünür.
+- Yapıldı, `main`de, backend Railway'de (b0edb15), mobil EAS Update ile gönderildi (1.1.0, son grup c7008f3f); telefonda henüz denenmedi: gece sayıları tek satırda, her düğme çerçeveli, detayda "Ödeme durumu" notun altında ve sıra Ödeme alındı → Uzat → Düzenle → İptal et → Son değişiklik, Görünüm Kişisel'e taşındı, deneme bildirimi düğmesi kalktı (backend ucu `/api/me/devices/test` duruyor), takvim kutusunda yer varsa tam ad (`src/stays/barText.ts`), Ara ekranında bütün sayfa kayıyor, odalar 3'lü kutular (`src/ui/Tile.tsx`), Bugün düğmeleri `compact`, arama geçmişi (geri bildirim 6'da değişti).
+- Claude'un kararları: giriş günü gelmişse "Geldi", opsiyonda "Kesinleştir" yine en üstte, "Ödeme alındı" hemen altında.
 - **Dolu oda (3. madde, kullanıcının onayı):** yeni rezervasyonun oda kutularında dolu oda soluk, "Dolu" yazar ve seçilemez. Seçili oda sonradan dolu çıkarsa (tarih değişti, kendi tarihi değişti ya da kayıt `STAY_CONFLICT` aldı) pencere açılır, "Tamam" odayı kaldırır ve kutuları açar. Opsiyonlu oda "Opsiyonlu" yazar ama seçilebilir, kayıtta "Yine de kaydet" sorulur (Claude'un kararı; `availability` yanıtına `optionRoomIds` eklendi). Aynı pencere Düzenle, Uzat ve iptali Geri al'da da çıkar (`src/stays/roomTaken.tsx`, 2026-12-10). Düzenle'de oda seçimi de 3'lü kutular; kalışın kendi odası hiç "Dolu" yazmaz (odayı kalışın kendisi dolduruyor), o oda kaydederken kontrol edilir.
 
 ## Geri bildirim 5 (2026-12-10, 7 madde)
 
-- Yapıldı, `main`de (55f2a88), CI yeşil, backend Railway'de, mobil EAS Update ile gönderildi (1.1.0, grup 835c5a76); telefonda henüz denenmedi: Düzenle'de oda seçimi en sonda; tek odadan başlatılan yeni rezervasyonda o odanın ✕'i yok; "Geldi" geri alınır (detayda "Geldi işaretini kaldır", Bugün'de 6 saniyelik "Geri al"; yeni uç `POST /stays/undo-check-in`); sekme çubuğunun üstündeki ve başlığın altındaki boş şerit kalktı (`Screen` sistem boşluğunu ikinci kez ekliyordu); Bugün'de sadece basılan satırın düğmeleri kilitlenir; "Çıkış yap" Kişisel'den kalktı; davette roller satırı yarı yarıya kaplar.
+- Yapıldı, `main`de (55f2a88), CI yeşil, backend Railway'de, mobil EAS Update ile gönderildi (1.1.0, grup 835c5a76): Düzenle'de oda seçimi en sonda; tek odadan başlatılan yeni rezervasyonda o odanın ✕'i yok; "Geldi" geri alınır (sadece detayda, düğme adı geri bildirim 6'da değişti; yeni uç `POST /stays/undo-check-in`); sekme çubuğunun üstündeki ve başlığın altındaki boş şerit kalktı (`Screen` sistem boşluğunu ikinci kez ekliyordu); Bugün'de sadece basılan satırın düğmeleri kilitlenir; "Çıkış yap" Kişisel'den kalktı; davette roller satırı yarı yarıya kaplar.
 - Claude'un kararları: geri alınan "Geldi" her zaman "Bekleniyor" olur (önceden opsiyonlu olsa bile, oda tutulu kalır). Ara ekranından birden çok odayla gelinirse ✕ durur.
+
+## Geri bildirim 6 (2026-12-10, 4 madde)
+
+- Yapıldı, `main`de (f95a0e4), CI yeşil, EAS Update ile gönderildi (1.1.0, grup 0d961741); backend değişmedi; telefonda henüz denenmedi: arama geçmişi sadece boş arama kutusuna dokununca altında açılır ("Son aramalar" + "Temizle", `src/ui/RecentSearches.tsx`); başlıklı bütün sayfalarda başlık ile içerik arası 16 → 4 dp; alt sekme çubuğu ile Android tuşları arasına 8 dp; Bugün'de "Geldi" sonrası çıkan "Geri al" uyarısı kalktı.
+- Claude'un kararı: geri alma düğmesinin adı "Henüz gelmedi olarak işaretle". Sadece "Gelmedi" denmedi, çünkü "Gelmedi" düğmesi rezervasyonu iptal edip odayı boşaltıyor.
 
 ## Sonraki planlara kalanlar
 
@@ -273,6 +278,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı geri bildirim 5'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+1. Kullanıcı geri bildirim 6'yı telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 3. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
