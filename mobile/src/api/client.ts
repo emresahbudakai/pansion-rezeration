@@ -27,6 +27,13 @@ export function setSessionExpiredHandler(handler: () => void): void {
   sessionExpiredHandler = handler;
 }
 
+let pensionMissingHandler: () => void = () => {};
+
+/** The auth layer registers what happens on a 404 inside a pension: a missing record, or the user is no longer a member. */
+export function setPensionMissingHandler(handler: () => void): void {
+  pensionMissingHandler = handler;
+}
+
 export const authFetch = createAuthFetch({
   baseFetch: fetchWithTimeout,
   store: tokenStore,
@@ -34,4 +41,11 @@ export const authFetch = createAuthFetch({
   onSessionExpired: () => sessionExpiredHandler(),
 });
 
-export const api = createClient<paths>({ baseUrl, fetch: authFetch });
+export const api = createClient<paths>({
+  baseUrl,
+  fetch: async (req) => {
+    const res = await authFetch(req);
+    if (res.status === 404 && req.url.includes('/api/pensions/')) pensionMissingHandler();
+    return res;
+  },
+});

@@ -215,6 +215,8 @@
     "remove": "Ekipten çıkar",
     "removeTitle": "Ekipten çıkarılsın mı?",
     "removeMessage": "{{name}} artık bu pansiyona erişemeyecek.",
+    "accessRemovedTitle": "Erişiminiz kaldırıldı",
+    "accessRemovedMessage": "Pansiyonun sahibi sizi ekipten çıkardı. Tekrar katılmak için yeni bir davet kodu isteyin.",
     "ownerLocked": "Sahibin rolü değiştirilemez.",
     "memberTitle": "Üye"
   },
