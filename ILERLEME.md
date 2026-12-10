@@ -151,9 +151,9 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 
 ## Geri bildirim 4 (2026-12-10, 10 madde)
 
-- Yapıldı, `main`de, **telefona henüz gönderilmedi** (EAS Update 3. maddeden sonra): gece sayıları tek satırda, her düğme çerçeveli, detayda "Ödeme durumu" notun altında ve sıra Ödeme alındı → Uzat → Düzenle → İptal et → Son değişiklik, Görünüm Kişisel'e taşındı, deneme bildirimi düğmesi kalktı (backend ucu `/api/me/devices/test` duruyor), takvim kutusunda yer varsa tam ad (`src/stays/barText.ts`), Ara ekranında bütün sayfa kayıyor, odalar 3'lü kutular (`src/ui/Tile.tsx`), Bugün düğmeleri `compact`, arama geçmişi tek satır + "Temizle".
+- Yapıldı, `main`de, backend Railway'de (b0edb15), mobil EAS Update ile gönderildi (1.1.0, grup 3a26d138); telefonda henüz denenmedi: gece sayıları tek satırda, her düğme çerçeveli, detayda "Ödeme durumu" notun altında ve sıra Ödeme alındı → Uzat → Düzenle → İptal et → Son değişiklik, Görünüm Kişisel'e taşındı, deneme bildirimi düğmesi kalktı (backend ucu `/api/me/devices/test` duruyor), takvim kutusunda yer varsa tam ad (`src/stays/barText.ts`), Ara ekranında bütün sayfa kayıyor, odalar 3'lü kutular (`src/ui/Tile.tsx`), Bugün düğmeleri `compact`, arama geçmişi tek satır + "Temizle".
 - Claude'un kararları: giriş günü gelmişse "Geldi", opsiyonda "Kesinleştir" yine en üstte, "Ödeme alındı" hemen altında. Geçmiş sığmazsa yana kayar, "Temizle" hep görünür.
-- **Kullanıcının kararını bekleyen (3. madde):** dolu oda. Öneri: oda kutularında dolu odalar soluk ve seçilemez; tarih sonradan değişirse ya da oda o sırada dolarsa pencere çıkar, "Tamam" dolu odayı kaldırır.
+- **Dolu oda (3. madde, kullanıcının onayı):** yeni rezervasyonun oda kutularında dolu oda soluk, "Dolu" yazar ve seçilemez. Seçili oda sonradan dolu çıkarsa (tarih değişti, kendi tarihi değişti ya da kayıt `STAY_CONFLICT` aldı) pencere açılır, "Tamam" odayı kaldırır ve kutuları açar. Opsiyonlu oda "Opsiyonlu" yazar ama seçilebilir, kayıtta "Yine de kaydet" sorulur (Claude'un kararı; `availability` yanıtına `optionRoomIds` eklendi). Düzenle ve Uzat ekranlarında dolu oda uyarısı eskisi gibi metin olarak çıkar.
 
 ## Sonraki planlara kalanlar
 
@@ -269,6 +269,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Yeni APK (1.1.0) derlemesi başladı (2026-12-10): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5 — bitince kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
-2. Geri bildirim 4'ün 3. maddesi (dolu oda) kararlaştırılıp yapılır, sonra EAS Update (1.1.0 için).
+2. Kullanıcı geri bildirim 4'ü telefonda dener (özellikle Ara ekranında kaydırma ve dolu oda); yeni geri bildirim varsa yapılır.
 3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
