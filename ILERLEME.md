@@ -183,9 +183,9 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - "Hesap" bölümü (`src/session/AccountSection.tsx`: Çıkış yap + Hesabımı sil) canlıda (6bcbb78, grup 39e1eaf6, 2026-12-11): Ayarlar > Kişisel'de ve pansiyonu olmayanın gördüğü "Hoş geldiniz" ekranında. "Çıkış yap" ana Ayarlar sayfasından kalktı (kullanıcı istedi). Telefonda henüz denenmedi.
 - Apple ile giriş:
   - Sunucu yazıldı (f88df6a): `POST /api/auth/apple {idToken, name?}` ve `/api/auth/apple/restore` (`AppleIdentityVerifier`, kimlik = iOS paket adı, `application.yml`). Gerçek Apple belgesiyle henüz denenmedi.
-  - Apple adı sadece ilk girişte telefona verir, kimlik belgesinde yoktur: mobil adı gönderir, giriş başarılı olana kadar saklamalı.
+  - Apple adı sadece ilk girişte telefona verir, kimlik belgesinde yoktur: mobil adı gönderir ve giriş başarılı olana kadar telefonda saklar (`src/auth/apple.ts`).
   - Google ve Apple ayrı hesaplardır, e-posta aynı olsa da birleştirilmez (Claude'un kararı; Apple e-postayı gizleyebiliyor).
-  - Mobil: düğme sadece iPhone'da (çizim onay bekliyor), `expo-apple-authentication` + `ios.usesAppleSignIn`; yerel modül olduğu için yeni derleme ister.
+  - Mobil yazıldı (19159da; çizimi kullanıcı onayladı): Apple'ın kendi düğmesi sadece iPhone'da, Expo Go'da görünmez. Yerel modül olduğu için ilk iPhone derlemesiyle gelir; gerçek iPhone'da henüz denenmedi. Düğme yazısı Türkçe çıksın diye `app.json`'da iOS dili `tr`; ilk derlemede bakılacak.
   - Mağazadan önce kalan: hesap silinince Apple'daki bağlantı da iptal edilmeli (Apple şartı). Bunun için Apple Developer hesabından alınacak anahtar gerekir.
 
 ## Sonraki planlara kalanlar
@@ -303,6 +303,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
-3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
+3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
