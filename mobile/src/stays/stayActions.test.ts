@@ -44,7 +44,7 @@ test('overdue offers no-show', () => {
 });
 
 test('checked in and checked out', () => {
-  expect(stayActions({ status: 'CHECKED_IN', checkIn: '2026-12-03' }, ctx)).toEqual(['payment', 'extend', 'edit', 'cancel', 'share']);
+  expect(stayActions({ status: 'CHECKED_IN', checkIn: '2026-12-03' }, ctx)).toEqual(['payment', 'extend', 'edit', 'undoCheckIn', 'cancel', 'share']);
   expect(stayActions({ status: 'CHECKED_OUT', checkIn: '2026-12-01' }, ctx)).toEqual(['payment', 'cancel', 'share']);
 });
 

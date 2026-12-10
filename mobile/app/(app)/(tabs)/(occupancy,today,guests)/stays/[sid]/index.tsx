@@ -148,6 +148,10 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
     setCheckInOpen(false);
     checkInStays(stayIds);
   };
+  const undoCheckIn = () =>
+    write(async () =>
+      unwrap(await api.POST('/api/pensions/{pid}/stays/undo-check-in', { params: { path: { pid: pensionId } }, body: { stayIds: [stay.id] } })),
+    );
   const confirmOption = () =>
     write(async () => unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/confirm', { params: { path } })));
   const setPayment = (received: boolean) =>
@@ -291,6 +295,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
     switch (action) {
       case 'checkIn':
         return <Button key={action} title={t('stays.action.checkIn')} variant={variant} fullWidth disabled={busy} onPress={checkIn} />;
+      case 'undoCheckIn':
+        return <Button key={action} title={t('stays.action.undoCheckIn')} variant={variant} fullWidth disabled={busy} onPress={undoCheckIn} />;
       case 'payment':
         return (
           <Button

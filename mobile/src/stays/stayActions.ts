@@ -11,6 +11,7 @@ export type Action =
   | 'payment'
   | 'extend'
   | 'edit'
+  | 'undoCheckIn'
   | 'confirmOption'
   | 'extendOption'
   | 'releaseOption'
@@ -30,6 +31,7 @@ export function stayActions(
   if (canCheckIn(stay.status, stay.checkIn, ctx.today)) actions.push('checkIn');
   if (live) actions.push('payment');
   if (open) actions.push('extend', 'edit');
+  if (stay.status === 'CHECKED_IN') actions.push('undoCheckIn');
   if (stay.status === 'OPTION') actions.push('confirmOption', 'extendOption', 'releaseOption');
   if (stayKind(stay, ctx.today, ctx.now) === 'overdue') actions.push('noShow');
   if (live) actions.push('cancel');

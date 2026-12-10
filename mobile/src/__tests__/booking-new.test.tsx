@@ -276,6 +276,19 @@ test('add room offers only rooms not picked, remove takes it out', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 1 gece' }));
   // The remove action is the close icon button, not a text button.
   expect(screen.queryByText('Kaldır')).toBeNull();
+  // The room the booking was started from stays; the added one can be taken out.
+  expect(screen.queryByRole('button', { name: 'Oda 101 kaldır' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 1 gece' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 kaldır' }));
+  expect(screen.queryByLabelText('Oda 102 kişi sayısı')).toBeNull();
+  expectGuests('101', 2);
+});
+
+test('a booking started without a room can drop any picked room', async () => {
+  mockParams = {};
+  await render(wrap(<NewStay />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Oda ekle' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 (3 kişilik)' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 kaldır' }));
   expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
 });

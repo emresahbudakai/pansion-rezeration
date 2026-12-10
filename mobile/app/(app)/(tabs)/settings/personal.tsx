@@ -27,7 +27,7 @@ export default function Personal() {
   const { colors } = useTheme();
   const router = useRouter();
   const { manage } = useCan();
-  const { me, activePensionId, activeMembership, refreshMe, signOut } = useSession();
+  const { me, activePensionId, activeMembership, refreshMe } = useSession();
   const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
   const [theme, setTheme] = useState<ThemePreference>('system');
@@ -37,16 +37,6 @@ export default function Personal() {
   const onTheme = (key: string) => {
     setTheme(key as ThemePreference);
     saveThemePreference(key as ThemePreference).catch(() => {});
-  };
-  const [signingOut, setSigningOut] = useState(false);
-  // A second tap while signing out must not run signOut twice.
-  const onSignOut = async () => {
-    setSigningOut(true);
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
   };
 
   const leave = useMutation({
@@ -108,7 +98,6 @@ export default function Personal() {
         <Button title={t('personal.leave')} variant="danger" fullWidth loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
       {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
-      <Button title={t('settings.signOut')} variant="secondary" fullWidth loading={signingOut} onPress={onSignOut} />
       <Text style={[type.caption, { color: colors.textMuted }]}>
         {t('settings.version', {
           version: Constants.expoConfig?.version ?? '',

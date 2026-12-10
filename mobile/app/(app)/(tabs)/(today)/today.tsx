@@ -26,6 +26,7 @@ import { FAB_SIZE, Fab } from '@/ui/Fab';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
 import { FILL, StatusBadge } from '@/ui/StatusBadge';
+import { UndoBar } from '@/ui/UndoBar';
 import { roomLabel } from '@/stays/roomLabel';
 
 type Item = components['schemas']['TodayItem'];
@@ -75,12 +76,39 @@ export default function Today() {
 
   const mutation = useStayMutation((run: () => Promise<unknown>) => run(), { pensionId });
   const path = (stayId: string) => ({ pid: pensionId, sid: stayId });
+  // Only the rows being written are locked, until the refetch brings the changed ones; the others stay as they are.
+  const [busyIds, setBusyIds] = useState<string[]>([]);
+  const [writeError, setWriteError] = useState<Error | null>(null);
+  const write = async (stayIds: string[], run: () => Promise<unknown>, onDone?: () => void) => {
+    setWriteError(null);
+    setBusyIds((ids) => [...ids, ...stayIds]);
+    try {
+      await mutation.mutateAsync(run);
+      onDone?.();
+      // Joins the refetch the write has just started.
+      await today.refetch({ cancelRefetch: false });
+    } catch (e) {
+      setWriteError(e as Error);
+    } finally {
+      setBusyIds((ids) => ids.filter((id) => !stayIds.includes(id)));
+    }
+  };
+  const [undo, setUndo] = useState<{ id: number; stayIds: string[] } | null>(null);
   const checkInStays = (stayIds: string[]) =>
-    mutation.mutate(async () =>
-      unwrap(await api.POST('/api/pensions/{pid}/stays/check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
+    write(
+      stayIds,
+      async () => unwrap(await api.POST('/api/pensions/{pid}/stays/check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
+      // A new id restarts the bar's timer when one is still showing.
+      () => setUndo((u) => ({ id: (u?.id ?? 0) + 1, stayIds })),
     );
+  const undoCheckIn = (stayIds: string[]) => {
+    setUndo(null);
+    void write(stayIds, async () =>
+      unwrap(await api.POST('/api/pensions/{pid}/stays/undo-check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
+    );
+  };
   const paymentReceived = (item: Item) =>
-    mutation.mutate(async () =>
+    write([item.stayId], async () =>
       unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/payment', { params: { path: path(item.stayId) }, body: { received: true } })),
     );
 
@@ -109,8 +137,6 @@ export default function Today() {
   const attention = data ? [...data.attention.overdueArrivals, ...data.attention.expiredOptions] : [];
   // Unpaid first (they are the ones to collect from); the order within each group is kept.
   const departures = data ? [...data.departuresTomorrow].sort((a, b) => Number(a.paymentReceived) - Number(b.paymentReceived)) : [];
-  // After a write the rows stay locked until the refetch brings the changed ones.
-  const busy = mutation.isPending || today.isFetching;
 
   const arrivalsShown = data ? [...data.attention.overdueArrivals, ...data.arrivals] : [];
   const checkIn = (item: Item, shown: Item[]) => {
@@ -119,7 +145,7 @@ export default function Today() {
       data?.date ?? '',
     );
     if (targets.length > 1) setPick(targets);
-    else checkInStays([item.stayId]);
+    else void checkInStays([item.stayId]);
   };
 
   const row = (item: Item, buttons: { title: string; onPress: () => void }[] = [], showPayment = false, note?: string) => {
@@ -160,7 +186,7 @@ export default function Today() {
                 <Button
                   title={button.title}
                   accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
-                  disabled={busy}
+                  disabled={busyIds.includes(item.stayId)}
                   fullWidth
                   compact
                   onPress={button.onPress}
@@ -187,7 +213,7 @@ export default function Today() {
     body = (
       <>
         {today.isRefetchError ? <ErrorText message={errorMessage(today.error, t)} /> : null}
-        {mutation.error ? <ErrorText message={errorMessage(mutation.error, t)} /> : null}
+        {writeError ? <ErrorText message={errorMessage(writeError, t)} /> : null}
         {segment === 'arrivals' ? (
           <>
             {attention.length > 0 ? (
@@ -234,7 +260,7 @@ export default function Today() {
                 const unmarked = canCheckIn(item.status, item.checkIn, data.date);
                 const buttons = [
                   ...(unmarked ? [{ title: t('today.checkIn'), onPress: () => checkIn(item, departures) }] : []),
-                  ...(item.paymentReceived ? [] : [{ title: t('today.paymentReceived'), onPress: () => paymentReceived(item) }]),
+                  ...(item.paymentReceived ? [] : [{ title: t('today.paymentReceived'), onPress: () => void paymentReceived(item) }]),
                 ];
                 return row(item, buttons, true, unmarked ? t('today.notCheckedIn') : undefined);
               })
@@ -270,13 +296,18 @@ export default function Today() {
         {body}
       </ScrollView>
       {canEdit ? <Fab accessibilityLabel={t('stays.newTitle')} onPress={() => router.push('/stays/new')} /> : null}
+      {undo ? (
+        <View style={styles.undo}>
+          <UndoBar id={undo.id} message={t('today.checkInDone')} onUndo={() => undoCheckIn(undo.stayIds)} onHide={() => setUndo(null)} />
+        </View>
+      ) : null}
       <CheckInSheet
         visible={pick !== null}
         targets={pick ?? []}
         initiallyChecked={(pick ?? []).map((r) => r.stayId)}
         onConfirm={(stayIds) => {
           setPick(null);
-          checkInStays(stayIds);
+          void checkInStays(stayIds);
         }}
         onClose={() => setPick(null)}
       />
@@ -302,6 +333,8 @@ const styles = StyleSheet.create({
   box: { flex: 1, alignItems: 'center' },
   content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
+  // Above the Fab.
+  undo: { position: 'absolute', left: space.lg, right: space.lg, bottom: FAB_SIZE + space.lg * 2 },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },

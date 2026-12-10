@@ -157,7 +157,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
       if (!mounted.current) return;
       void queryClient.invalidateQueries({ queryKey: ['availability', pensionId] });
       set('roomId', stay.roomId);
-      scroll.current?.scrollTo({ y: 0, animated: true });
+      scroll.current?.scrollToEnd({ animated: true });
     });
   };
   // A newly picked room that is taken after the dates changed. Not once the stay is saved: then it is our own stay.
@@ -276,22 +276,6 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
     <>
       <FormCancel onCancel={cancel} />
       <Screen scroll scrollRef={scroll}>
-        <SectionHeader title={t('stays.room')} />
-        <View accessibilityRole="radiogroup">
-          <TileGrid>
-            {rooms.map((r) => (
-              <RoomPickTile
-                key={r.id}
-                room={r}
-                availability={r.id === stay.roomId ? undefined : availability.data}
-                selected={r.id === values.roomId}
-                onPress={() => set('roomId', r.id)}
-              />
-            ))}
-          </TileGrid>
-        </View>
-        {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
-
         <SectionHeader title={t('stays.dates')} />
         <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
         <NightsPicker
@@ -360,6 +344,22 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
           maxLength={30}
         />
         <TextField label={t('stays.note')} multiline value={values.note} onChangeText={(v) => set('note', v)} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
+
+        <SectionHeader title={t('stays.room')} />
+        <View accessibilityRole="radiogroup">
+          <TileGrid>
+            {rooms.map((r) => (
+              <RoomPickTile
+                key={r.id}
+                room={r}
+                availability={r.id === stay.roomId ? undefined : availability.data}
+                selected={r.id === values.roomId}
+                onPress={() => set('roomId', r.id)}
+              />
+            ))}
+          </TileGrid>
+        </View>
+        {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
         {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
         {actions}
       </Screen>
