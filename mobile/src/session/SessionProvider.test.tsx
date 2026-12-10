@@ -39,6 +39,7 @@ jest.mock('@react-native-community/netinfo', () =>
   jest.requireActual('@react-native-community/netinfo/jest/netinfo-mock'),
 );
 
+jest.mock('@/auth/apple', () => ({ appleCredential: jest.fn(), forgetAppleName: jest.fn(async () => {}) }));
 jest.mock('@/auth/google', () => ({ googleIdToken: jest.fn(), googleSignOut: jest.fn(async () => {}) }));
 
 const mockUnregister = jest.fn(async () => {});
@@ -323,11 +324,64 @@ describe('account deletion', () => {
     await act(async () => latest.session!.signInWithGoogle());
     expect(latest.session).toMatchObject({
       status: 'signedOut',
-      pendingDeletion: { purgeAfter: '2027-01-09T12:00:00Z', pensionNames: ['Köy'], idToken: 'id-token' },
+      pendingDeletion: { purgeAfter: '2027-01-09T12:00:00Z', pensionNames: ['Köy'], provider: 'google', idToken: 'id-token' },
     });
 
     await act(async () => latest.session!.restoreAccount());
     expect(api.POST).toHaveBeenLastCalledWith('/api/auth/google/restore', { body: { idToken: 'id-token' } });
+    expect(latest.session).toMatchObject({ status: 'signedIn', pendingDeletion: null });
+  });
+});
+
+describe('Apple ile giriş', () => {
+  const { api } = jest.requireMock('@/api/client');
+  const { tokenStore } = jest.requireMock('@/auth/tokenStore');
+  const { appleCredential, forgetAppleName } = jest.requireMock('@/auth/apple');
+  beforeEach(async () => {
+    api.POST.mockReset().mockResolvedValue({ data: {}, response: { ok: true } });
+    forgetAppleName.mockClear();
+    tokenStore.load.mockResolvedValueOnce(null);
+    await render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(latest.session?.status).toBe('signedOut'));
+  });
+
+  test('sends the token and the name, then forgets the kept name', async () => {
+    appleCredential.mockResolvedValueOnce({ idToken: 'a-token', name: 'Ayşe Kaya' });
+    await act(async () => latest.session!.signInWithApple());
+    expect(api.POST.mock.calls[0]).toEqual(['/api/auth/apple', { body: { idToken: 'a-token', name: 'Ayşe Kaya' } }]);
+    expect(forgetAppleName).toHaveBeenCalledTimes(1);
+    expect(latest.session?.status).toBe('signedIn');
+  });
+
+  test('when the server cannot be reached, the name is kept for the next try', async () => {
+    appleCredential.mockResolvedValueOnce({ idToken: 'a-token', name: 'Ayşe Kaya' });
+    api.POST.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await expect(latest.session!.signInWithApple()).rejects.toThrow('offline');
+    });
+    expect(forgetAppleName).not.toHaveBeenCalled();
+    expect(latest.session?.status).toBe('signedOut');
+  });
+
+  test('cancelling changes nothing', async () => {
+    appleCredential.mockResolvedValueOnce(null);
+    await act(async () => latest.session!.signInWithApple());
+    expect(api.POST).not.toHaveBeenCalled();
+  });
+
+  test('a held account is restored through Apple, not Google', async () => {
+    appleCredential.mockResolvedValueOnce({ idToken: 'a-token', name: null });
+    api.POST.mockResolvedValueOnce({
+      error: { code: 'ACCOUNT_PENDING_DELETION', purgeAfter: '2027-01-09T12:00:00Z', names: ['Köy'] },
+      response: { ok: false, status: 409 },
+    });
+    await act(async () => latest.session!.signInWithApple());
+    await act(async () => latest.session!.restoreAccount());
+    expect(api.POST).toHaveBeenLastCalledWith('/api/auth/apple/restore', { body: { idToken: 'a-token' } });
     expect(latest.session).toMatchObject({ status: 'signedIn', pendingDeletion: null });
   });
 });
