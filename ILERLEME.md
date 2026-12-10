@@ -165,6 +165,10 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Yapıldı, `main`de (f95a0e4), CI yeşil, EAS Update ile gönderildi (1.1.0, grup 0d961741); backend değişmedi; telefonda henüz denenmedi: arama geçmişi sadece boş arama kutusuna dokununca altında açılır ("Son aramalar" + "Temizle", `src/ui/RecentSearches.tsx`); başlıklı bütün sayfalarda başlık ile içerik arası 16 → 4 dp; alt sekme çubuğu ile Android tuşları arasına 8 dp; Bugün'de "Geldi" sonrası çıkan "Geri al" uyarısı kalktı.
 - Claude'un kararı: geri alma düğmesinin adı "Henüz gelmedi olarak işaretle". Sadece "Gelmedi" denmedi, çünkü "Gelmedi" düğmesi rezervasyonu iptal edip odayı boşaltıyor.
 
+## Geri bildirim 7 (2026-12-10, 5 madde)
+
+- Yapıldı, `main`de (effc79c), EAS Update ile gönderildi (1.1.0, grup 1679ec60); backend değişmedi; telefonda henüz denenmedi: takvim çubuğunda yer varsa "Ad Soyad : 5 gece" (yoksa ad, o da sığmazsa baş harfler); takvimden ve açıklamasından kırmızı ₺ kalktı (Bugün ve detayda duruyor; "yarın çıkacak, ödeme alınmadı" bildirimi backend'de zaten var, akşam saatinde gider); Tablo/Ara, Bugün'ün yanında ikon düğmesi (`src/ui/IconToggle.tsx`); Bugün'de "çıkacak" sayısı mavi (`colors.departure`); geliş, gece −/+, çıkış ve hazır gece sayıları tek kutuda (`src/ui/StayDates.tsx`, `NightsPicker` silindi; yeni rezervasyon, Düzenle, Ara ve oda kartı kullanır).
+
 ## Sonraki planlara kalanlar
 
 - Plan 9'dan kalanlar (cihazda bakılacak): büyük yazı boyutunda tablo kutuları ve 3'lü düğme sıraları; Android'de klavye açıkken alttaki şerit; çakışma uyarısına kaydırma tam yetişiyor mu; kat şeridi taşması; sekme simgeleri yüklenirken boş ekran anı. Küçükler: Checkbox köşe yarıçapı sayı; 1 gecelik ödenmemiş kutuda ₺ kesilebilir.
@@ -237,7 +241,7 @@ Uygulama yöntemi: Subagent-driven (`superpowers:subagent-driven-development`).
 - Tekrar gelen misafir: misafir pansiyon içinde telefon numarasıyla benzersiz bir kayıt. Formda önce telefon girilir; numara kayıtlıysa ad ve not otomatik dolar, geçmiş konaklamaları görünür. Telefonlar tek biçime çevrilerek saklanır (0532…, +90532… aynı numara sayılır).
 - Doluluk ekranı iki görünümlü: tablo (odalar × günler, aşağı kaydırılır) ve arama (tarih + kişi sayısı → uygun odalar listesi). Sağ üstteki düğmeyle geçilir, son kullanılan görünüm hatırlanır.
 - Rezervasyon durumları: Bekleniyor (gri), Geldi (yeşil + ✓, "Geldi" düğmesiyle), Çıktı (soluk, kesikli), geliş günü geçmiş ama işaretlenmemiş (turuncu + ⚠; dokununca "Geldi" ya da "Gelmedi / iptal"). Durum yalnızca renge bırakılmaz, her zaman işaret de olur (renk körlüğü).
-- "Ödeme alındı" işareti durumdan ayrı, tutar yok, her zaman açık. Ödenmemişlerde ₺ işareti. Kapora ayarı aynı kalıyor (açıksa "alındı mı, ne kadar").
+- "Ödeme alındı" işareti durumdan ayrı, tutar yok, her zaman açık. Ödenmemişlerde ₺ işareti (takvim hariç, geri bildirim 7). Kapora ayarı aynı kalıyor (açıksa "alındı mı, ne kadar").
 - Akşam bildiriminden sonra, yarın çıkacaklar arasında ödemesi alınmamış oda varsa tek bir ek bildirim ("Ücret alınmadı: 102, 105"). Yoksa bildirim gitmez.
 - Bildirime dokununca popup değil, Bugün sekmesinin ilgili bölümü açılır. Sabah → "Bugün gelecekler" ("Geldi" düğmeleriyle). Akşam ve ücret → "Yarın çıkacaklar" (ödenmemişler üstte, "Ödeme alındı" düğmesiyle).
 - Bildirimler herkese kişisel açma/kapama ayarıyla gider. Varsayılan: sahip ve düzenleyenlerde açık, görüntüleyenlerde kapalı. Bildirim saatleri pansiyon geneli, sahip belirler.
@@ -278,6 +282,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı geri bildirim 6'yı telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 3. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
