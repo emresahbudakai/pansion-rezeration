@@ -62,6 +62,12 @@ public class StayController {
         return service.checkInMany(pid, request.stayIds());
     }
 
+    @Operation(operationId = "undoCheckInStays")
+    @PostMapping("/undo-check-in")
+    List<StayDto> undoCheckIn(@PathVariable UUID pid, @Valid @RequestBody CheckInManyRequest request) {
+        return service.undoCheckIn(pid, request.stayIds());
+    }
+
     @Operation(operationId = "setStayPayment")
     @PostMapping("/{sid}/payment")
     StayDto payment(@PathVariable UUID pid, @PathVariable UUID sid, @Valid @RequestBody PaymentRequest request) {

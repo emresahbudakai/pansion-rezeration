@@ -13,7 +13,6 @@ const mockPatch = jest.fn();
 const mockDelete = jest.fn();
 const mockClear = jest.fn();
 const mockRefreshMe = jest.fn();
-const mockSignOut = jest.fn();
 let mockManage = false;
 
 jest.mock('@/session/SessionProvider', () => ({
@@ -22,7 +21,6 @@ jest.mock('@/session/SessionProvider', () => ({
     activePensionId: 'p-1',
     activeMembership: { pensionId: 'p-1', pensionName: 'Köy Pansiyon', role: 'EDITOR', notificationsEnabled: false },
     refreshMe: (...a: unknown[]) => mockRefreshMe(...a),
-    signOut: (...a: unknown[]) => mockSignOut(...a),
   }),
   useCan: () => ({ edit: true, manage: mockManage }),
 }));
@@ -109,17 +107,9 @@ test('owner does not see leave button', async () => {
   expect(screen.queryByRole('button', { name: 'Pansiyondan ayrıl' })).toBeNull();
 });
 
-test('sign out is busy while running, so a second tap does not sign out twice', async () => {
-  let finish!: () => void;
-  mockSignOut.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+test('sign out is not here: it is on the main settings page', async () => {
   await render(wrap(<Personal />));
-  // Not awaited: the press only settles once sign-out finishes.
-  const first = fireEvent.press(screen.getByRole('button', { name: 'Çıkış yap' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Çıkış yap' })).toBeDisabled());
-  await fireEvent.press(screen.getByRole('button', { name: 'Çıkış yap' }));
-  expect(mockSignOut).toHaveBeenCalledTimes(1);
-  finish();
-  await first;
+  expect(screen.queryByRole('button', { name: 'Çıkış yap' })).toBeNull();
 });
 
 test('switch pension button appears with several memberships', async () => {

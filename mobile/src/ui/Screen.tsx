@@ -1,7 +1,9 @@
-import type { ComponentRef, ReactNode, Ref } from 'react';
+import { HeaderShownContext } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { useContext, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Keyboard, Pressable, StyleSheet, View, type ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { space } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -28,8 +30,14 @@ type Props = {
 /** The one scaffold for every screen: optional scroll that keeps the focused field above the keyboard. Buttons live at the end of the content. */
 export function Screen({ children, scroll = false, overlay, scrollRef, onContentSizeChange }: Props) {
   const { colors } = useTheme();
+  // The header and the tab bar already keep clear of the system bars: padding for those again leaves an empty strip.
+  const underHeader = useContext(HeaderShownContext);
+  const aboveTabBar = useContext(BottomTabBarHeightContext) !== undefined;
+  const edges: Edge[] = ['left', 'right'];
+  if (!underHeader) edges.push('top');
+  if (!aboveTabBar) edges.push('bottom');
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView testID="screen" edges={edges} style={[styles.root, { backgroundColor: colors.background }]}>
       {scroll ? (
         <KeyboardAwareScrollView
           ref={scrollRef as Ref<never>}

@@ -323,6 +323,7 @@
     "staySavedGuestFailed": "Rezervasyon kaydedildi, misafir bilgileri kaydedilemedi: {{error}}",
     "action": {
       "checkIn": "Geldi",
+      "undoCheckIn": "Geldi işaretini kaldır",
       "paymentReceived": "Ödeme alındı",
       "paymentNotReceived": "Ödeme alınmadı olarak işaretle",
       "confirmOption": "Kesinleştir",
@@ -368,6 +369,7 @@
     "legendUnpaid": "Ödenmedi"
   },
   "today": {
+    "checkInDone": "Geldi olarak işaretlendi.",
     "arrivals": "Bugün gelecekler",
     "departures": "Yarın çıkacaklar",
     "segmentArrivals": "Gelecekler",

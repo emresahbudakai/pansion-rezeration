@@ -336,6 +336,56 @@
         }
       }
     },
+    "/api/pensions/{pid}/stays/undo-check-in" : {
+      "post" : {
+        "tags" : [ "Stays" ],
+        "operationId" : "undoCheckInStays",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckInManyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StayDto"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/stays/restore" : {
       "post" : {
         "tags" : [ "Stays" ],
@@ -2192,7 +2242,7 @@
         },
         "required" : [ "cancelledStayIds" ]
       },
-      "RestoreRequest" : {
+      "CheckInManyRequest" : {
         "type" : "object",
         "properties" : {
           "stayIds" : {
@@ -2207,7 +2257,7 @@
         },
         "required" : [ "stayIds" ]
       },
-      "CheckInManyRequest" : {
+      "RestoreRequest" : {
         "type" : "object",
         "properties" : {
           "stayIds" : {

@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
+import { HeaderShownContext } from 'expo-router/react-navigation';
 import { createRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -48,4 +50,22 @@ test('overlay is pinned to the bottom without replacing the content tree', async
   expect(screen.getByText(OVERLAY)).toBeOnTheScreen();
   expect(StyleSheet.flatten(screen.getByTestId('screen-overlay').props.style)).toMatchObject({ position: 'absolute', bottom: 0 });
   expect(screen.getByTestId('screen-scroll')).toBe(before);
+});
+
+test.each([
+  [false, undefined, { top: 'additive', bottom: 'additive' }],
+  [true, undefined, { top: 'off', bottom: 'additive' }],
+  [false, 64, { top: 'additive', bottom: 'off' }],
+  [true, 64, { top: 'off', bottom: 'off' }],
+])('system bar padding only where no header (%s) / tab bar (%s) keeps clear of it', async (header, tabBar, edges) => {
+  await render(
+    <HeaderShownContext.Provider value={header}>
+      <BottomTabBarHeightContext.Provider value={tabBar}>
+        <Screen>
+          <Text>{CONTENT}</Text>
+        </Screen>
+      </BottomTabBarHeightContext.Provider>
+    </HeaderShownContext.Provider>,
+  );
+  expect(screen.getByTestId('screen').props.edges).toMatchObject({ ...edges, left: 'additive', right: 'additive' });
 });

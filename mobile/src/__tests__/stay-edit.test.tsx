@@ -472,3 +472,9 @@ test('edit form: section headers and the same primary Kaydet in the action bar',
   const save = within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Kaydet' });
   expect(StyleSheet.flatten(save.props.style).backgroundColor).toBe(light.primary);
 });
+
+test('the room choice comes last, right before the buttons', async () => {
+  await renderEdit();
+  const headers = screen.getAllByRole('header').map((h) => h.props.children);
+  expect(headers[headers.length - 1]).toBe('Oda');
+});

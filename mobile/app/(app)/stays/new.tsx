@@ -159,6 +159,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [checkIn, setCheckIn] = useState(initial.checkIn);
   const [checkOut, setCheckOut] = useState(initial.checkOut);
   const [lines, setLines] = useState<RoomLine[]>(initial.lines);
+  // Started from one room (a calendar cell or one searched room): that room is the point of the booking, so no ✕ on it.
+  const startRoomId = initial.lines.length === 1 ? initial.lines[0].roomId : null;
   const [adding, setAdding] = useState(false);
   const [openRoom, setOpenRoom] = useState<string | undefined>(initial.lines[0]?.roomId);
   const [guestPresent, setGuestPresent] = useState<boolean | null>(null);
@@ -527,7 +529,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               checkIn={checkIn}
               checkOut={checkOut}
               onGuests={(n) => setGuests(line.roomId, n)}
-              onRemove={() => removeLine(line.roomId)}
+              onRemove={line.roomId === startRoomId ? undefined : () => removeLine(line.roomId)}
               onOwnDates={(own) => setOwnDates(line.roomId, own)}
               // A room that already has its own dates keeps the choice (e.g. it became first when the first was removed).
               canOwnDates={index > 0 || line.ownDates !== null}

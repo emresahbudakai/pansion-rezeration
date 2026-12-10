@@ -163,7 +163,7 @@ function InviteForm({ busy, error, onCreate, onClose }: InviteFormProps) {
       <SectionHeader title={t('team.inviteRole')} />
       <ChoiceChipGroup>
         {(['EDITOR', 'VIEWER'] as const).map((r) => (
-          <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} onPress={() => setRole(r)} />
+          <ChoiceChip key={r} label={t(`roles.${r}`)} selected={r === role} fill onPress={() => setRole(r)} />
         ))}
       </ChoiceChipGroup>
       {error ? <ErrorText message={error} /> : null}

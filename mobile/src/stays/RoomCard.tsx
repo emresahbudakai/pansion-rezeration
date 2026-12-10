@@ -29,7 +29,8 @@ type Props = {
   checkIn: string;
   checkOut: string;
   onGuests: (n: number) => void;
-  onRemove: () => void;
+  /** Absent: the room cannot be taken out (the booking was started from it). */
+  onRemove?: () => void;
   onOwnDates: (own: RoomLine['ownDates']) => void;
   /** Offer "its dates differ": only an added room of a multi-room booking can differ from the booking dates. */
   canOwnDates: boolean;
@@ -52,7 +53,9 @@ export function RoomCard({ room, line, open, onOpen, checkIn, checkOut, onGuests
             <Text style={[type.subheading, styles.title, { color: colors.text }]}>
               {t('stays.roomLine', { room: label, beds: bedsLabel(room.beds) })}
             </Text>
-            <IconButton icon="close" accessibilityLabel={t('stays.removeRoomLabel', { room: label })} onPress={onRemove} />
+            {onRemove ? (
+              <IconButton icon="close" accessibilityLabel={t('stays.removeRoomLabel', { room: label })} onPress={onRemove} />
+            ) : null}
           </View>
           <Stepper
             value={line.guestCount}

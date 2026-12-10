@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pensions/{pid}/stays/undo-check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoCheckInStays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pensions/{pid}/stays/restore": {
         parameters: {
             query?: never;
@@ -728,10 +744,10 @@ export interface components {
         CancelResponse: {
             cancelledStayIds: string[];
         };
-        RestoreRequest: {
+        CheckInManyRequest: {
             stayIds: string[];
         };
-        CheckInManyRequest: {
+        RestoreRequest: {
             stayIds: string[];
         };
         CreateRoomRequest: {
@@ -1429,6 +1445,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CancelResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoCheckInStays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInManyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StayDto"][];
                 };
             };
             /** @description Error */

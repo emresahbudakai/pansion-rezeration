@@ -95,6 +95,10 @@ test('creating asks who it is for first; the name is required, then it posts and
   const submit = within(sheet).getByRole('button', { name: 'Davet oluştur' });
   expect(within(sheet).getByLabelText('Kimin için?')).toBeOnTheScreen();
   expect(submit).toBeDisabled();
+  // The two roles share the row equally.
+  for (const name of ['Düzenleyici', 'Görüntüleyici']) {
+    expect(StyleSheet.flatten(within(sheet).getByRole('radio', { name }).props.style)).toMatchObject({ flex: 1, alignItems: 'center' });
+  }
 
   await fireEvent.changeText(within(sheet).getByLabelText('Kimin için?'), '   ');
   expect(submit).toBeDisabled();

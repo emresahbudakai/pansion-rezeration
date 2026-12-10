@@ -460,7 +460,7 @@ test('a checked-in stay puts Ödeme alındı first in the bar', async () => {
   stay.status = 'CHECKED_IN';
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'Uzat', 'Düzenle', 'İptal et']);
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'Uzat', 'Düzenle', 'Geldi işaretini kaldır', 'İptal et']);
 });
 
 test('an option stay puts Kesinleştir first, then Ödeme alındı', async () => {
@@ -486,7 +486,7 @@ test('a paid checked-in stay has no primary: the payment reversal comes first, o
   stay.paymentReceived = true;
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alınmadı olarak işaretle', 'Uzat', 'Düzenle', 'İptal et']);
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alınmadı olarak işaretle', 'Uzat', 'Düzenle', 'Geldi işaretini kaldır', 'İptal et']);
   expect(flat(within(bar).getByRole('button', { name: 'Ödeme alınmadı olarak işaretle' })).backgroundColor).toBeUndefined();
 });
 
@@ -631,4 +631,19 @@ test('new checkout picker is disabled while a write is pending', async () => {
   await fireEvent.press(screen.getByRole('button', { name: '+1 gece' }));
   await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.getByRole('button', { name: picker })).toBeDisabled());
+});
+
+test('a mistaken Geldi is undone: posts this stay and Geldi comes back', async () => {
+  const UNDO = '/api/pensions/{pid}/stays/undo-check-in';
+  stay.status = 'CHECKED_IN';
+  postResults[UNDO] = () => {
+    stay.status = 'CONFIRMED';
+    return ok([]);
+  };
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Geldi işaretini kaldır' }));
+  await waitFor(() => expect(posts(UNDO)).toHaveLength(1));
+  expect(posts(UNDO)[0][1]).toEqual({ params: { path: { pid: 'p-1' } }, body: { stayIds: ['S1'] } });
+  expect(await screen.findByRole('button', { name: 'Geldi' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Geldi işaretini kaldır' })).toBeNull();
 });

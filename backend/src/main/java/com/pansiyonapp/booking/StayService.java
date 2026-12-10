@@ -96,15 +96,7 @@ public class StayService {
     @Transactional
     public List<StayDto> checkInMany(UUID pensionId, List<UUID> stayIds) {
         Membership m = access.require(pensionId, Role.EDITOR);
-        List<UUID> ids = stayIds.stream().distinct().toList();
-        List<Stay> found = stays.lockAllById(ids);
-        if (found.size() != ids.size()) {
-            throw new ApiException(404, "NOT_FOUND");
-        }
-        for (Stay s : found) {
-            access.requireOwned(pensionId, s.getPensionId());
-        }
-        return found.stream().map(s -> applyCheckIn(pensionId, m, s)).toList();
+        return lockOwned(pensionId, stayIds).stream().map(s -> applyCheckIn(pensionId, m, s)).toList();
     }
 
     private StayDto applyCheckIn(UUID pensionId, Membership m, Stay s) {
@@ -120,6 +112,37 @@ public class StayService {
         s.setStatus(StayStatus.CHECKED_IN);
         s.setOptionExpiresAt(null);
         return save(pensionId, m, s, "CHECK_IN", changes);
+    }
+
+    /**
+     * Undoes a mistaken check-in: CHECKED_IN becomes CONFIRMED (also for a stay that was an option, so the room stays
+     * held). All or nothing, like {@link #checkInMany}; any other status gives 409 INVALID_TRANSITION.
+     */
+    @Transactional
+    public List<StayDto> undoCheckIn(UUID pensionId, List<UUID> stayIds) {
+        Membership m = access.require(pensionId, Role.EDITOR);
+        return lockOwned(pensionId, stayIds).stream().map(s -> {
+            if (s.getStatus() != StayStatus.CHECKED_IN) {
+                throw new ApiException(409, "INVALID_TRANSITION");
+            }
+            Map<String, Object> changes = new LinkedHashMap<>();
+            changes.put("status", change(StayStatus.CHECKED_IN.name(), StayStatus.CONFIRMED.name()));
+            s.setStatus(StayStatus.CONFIRMED);
+            return save(pensionId, m, s, "UNDO_CHECK_IN", changes);
+        }).toList();
+    }
+
+    /** The stays without duplicates, row-locked in id order; 404 when one is missing or belongs to another pension. */
+    private List<Stay> lockOwned(UUID pensionId, List<UUID> stayIds) {
+        List<UUID> ids = stayIds.stream().distinct().toList();
+        List<Stay> found = stays.lockAllById(ids);
+        if (found.size() != ids.size()) {
+            throw new ApiException(404, "NOT_FOUND");
+        }
+        for (Stay s : found) {
+            access.requireOwned(pensionId, s.getPensionId());
+        }
+        return found;
     }
 
     @Transactional
