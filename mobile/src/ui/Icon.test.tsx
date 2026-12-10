@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { Icon, type IconName } from '@/ui/Icon';
 
-const NAMES: IconName[] = ['occupancy', 'today', 'guests', 'settings', 'add', 'call', 'whatsapp', 'share', 'back', 'chevronRight', 'chevronLeft', 'close', 'search', 'edit', 'checkmark'];
+const NAMES: IconName[] = ['occupancy', 'today', 'guests', 'settings', 'add', 'call', 'whatsapp', 'share', 'back', 'chevronRight', 'chevronLeft', 'close', 'search', 'edit', 'checkmark', 'arrived', 'cash'];
 
 describe('Icon', () => {
   it.each(NAMES)('renders %s', async (name) => {

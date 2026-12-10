@@ -21,9 +21,9 @@ import { useTheme } from '@/theme/useTheme';
 import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { CardActions, type CardAction } from '@/ui/CardActions';
 import { ErrorText } from '@/ui/ErrorText';
 import { FAB_SIZE, Fab } from '@/ui/Fab';
-import { Pill } from '@/ui/Pill';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
 import { FILL, StatusBadge } from '@/ui/StatusBadge';
@@ -137,22 +137,24 @@ export default function Today() {
     else void checkInStays([item.stayId]);
   };
 
-  // Each action sits next to what it is about: Geldi beside the guest, Ödeme alındı beside the payment state.
   const row = (item: Item, { onCheckIn, showPayment = false, note }: { onCheckIn?: () => void; showPayment?: boolean; note?: string } = {}) => {
     const people = t('stays.guestsValue', { count: item.guestCount });
     const nights = t('stays.nights', { count: item.nights });
     const kind = stayKind(item, data?.date ?? '', new Date());
     const badge = kind !== 'confirmed' && !(showPayment && kind === 'checkedIn');
-    const hasTags = badge || note;
-    const action = (title: string, onPress: () => void) =>
-      canEdit ? (
-        <Pill
-          title={title}
-          accessibilityLabel={t('today.buttonLabel', { action: title, room: roomLabel(item.roomName), guest: item.guestName })}
-          disabled={busyIds.includes(item.stayId)}
-          onPress={onPress}
-        />
-      ) : null;
+    const hasTags = badge || showPayment || note;
+    const action = (title: string, icon: CardAction['icon'], onPress: () => void): CardAction => ({
+      title,
+      accessibilityLabel: t('today.buttonLabel', { action: title, room: roomLabel(item.roomName), guest: item.guestName }),
+      icon,
+      onPress,
+    });
+    const actions = canEdit
+      ? [
+          ...(onCheckIn ? [action(t('today.checkIn'), 'arrived', onCheckIn)] : []),
+          ...(showPayment && !item.paymentReceived ? [action(t('today.paymentReceived'), 'cash', () => void paymentReceived(item))] : []),
+        ]
+      : [];
     return (
       <Card key={item.stayId} testID="today-card" onPress={() => router.push(`/stays/${item.stayId}`)} style={styles.card}>
         <View style={styles.head}>
@@ -163,24 +165,21 @@ export default function Today() {
             </Text>
             <Text style={[type.caption, { color: colors.textMuted }]}>{t('today.rowSubtitle', { people, nights })}</Text>
           </View>
-          {onCheckIn ? action(t('today.checkIn'), onCheckIn) : null}
         </View>
         {hasTags ? (
           <View style={styles.tags}>
             {/* A departing guest has obviously arrived: the "Geldi ✓" badge is replaced by the payment state. */}
             {badge ? <StatusBadge kind={kind} /> : null}
+            {showPayment ? (
+              <Text
+                style={[type.bodyStrong, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
+                {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
+              </Text>
+            ) : null}
             {note ? <Text style={[type.caption, { color: colors.status.attention.color }]}>{note}</Text> : null}
           </View>
         ) : null}
-        {showPayment ? (
-          <View style={styles.payment}>
-            <Text
-              style={[type.bodyStrong, styles.texts, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
-              {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
-            </Text>
-            {item.paymentReceived ? null : action(t('today.paymentReceived'), () => void paymentReceived(item))}
-          </View>
-        ) : null}
+        {actions.length > 0 ? <CardActions actions={actions} disabled={busyIds.includes(item.stayId)} /> : null}
       </Card>
     );
   };
@@ -315,9 +314,8 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  card: { gap: space.sm },
+  card: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   texts: { flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  payment: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

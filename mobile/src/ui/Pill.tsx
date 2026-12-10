@@ -3,21 +3,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { title: string; onPress: () => void; disabled?: boolean; /** Defaults to the title. */ accessibilityLabel?: string };
+type Props = { title: string; onPress: () => void };
 
-/** A light action (the header's Bugün, a list card's Geldi): soft primary pill, 48 dp tall to touch. */
-export function Pill({ title, onPress, disabled = false, accessibilityLabel }: Props) {
+/** A light header action (e.g. Bugün): outlined like the secondary Button but lower; the touch area is 44 dp. */
+export function Pill({ title, onPress }: Props) {
   const { colors } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.touch, disabled && styles.inactive]}>
-      <View testID="pill" style={[styles.pill, { backgroundColor: colors.primarySoft }]}>
-        <Text style={[type.bodyStrong, { color: colors.onPrimarySoft }]}>{title}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.touch}>
+      <View testID="pill" style={[styles.pill, { borderColor: colors.primary }]}>
+        <Text style={[type.bodyStrong, { color: colors.primary }]}>{title}</Text>
       </View>
     </Pressable>
   );
@@ -25,6 +19,5 @@ export function Pill({ title, onPress, disabled = false, accessibilityLabel }: P
 
 const styles = StyleSheet.create({
   touch: { minWidth: hit.min, minHeight: hit.min, alignItems: 'center', justifyContent: 'center' },
-  inactive: { opacity: 0.45 },
-  pill: { borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+  pill: { borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
 });
