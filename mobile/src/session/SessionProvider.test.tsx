@@ -279,3 +279,55 @@ describe('removed from the team', () => {
     expect(latest.session).toMatchObject({ status: 'signedIn', activePensionId: 'p2', accessRemoved: false });
   });
 });
+
+describe('account deletion', () => {
+  const { api } = jest.requireMock('@/api/client');
+  const { tokenStore } = jest.requireMock('@/auth/tokenStore');
+  const { googleIdToken } = jest.requireMock('@/auth/google');
+  const start = async (status: string) => {
+    await render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(latest.session?.status).toBe(status));
+  };
+  beforeEach(() => {
+    api.POST.mockReset().mockResolvedValue({ data: {}, response: { ok: true } });
+  });
+
+  test('deletes on the server, then signs out', async () => {
+    await start('signedIn');
+    await act(async () => latest.session!.deleteAccount(['p1']));
+    expect(api.POST.mock.calls[0]).toEqual(['/api/me/deletion', { body: { ownedPensionIds: ['p1'] } }]);
+    expect(latest.session?.status).toBe('signedOut');
+  });
+
+  test('when the server refuses, the session stays', async () => {
+    await start('signedIn');
+    api.POST.mockResolvedValue({ error: { code: 'OWNED_PENSIONS_CHANGED' }, response: { ok: false, status: 409 } });
+    await act(async () => {
+      await expect(latest.session!.deleteAccount([])).rejects.toMatchObject({ code: 'OWNED_PENSIONS_CHANGED' });
+    });
+    expect(latest.session?.status).toBe('signedIn');
+  });
+
+  test('signing in to a held account offers it back; restoring signs in', async () => {
+    tokenStore.load.mockResolvedValueOnce(null);
+    await start('signedOut');
+    googleIdToken.mockResolvedValueOnce('id-token');
+    api.POST.mockResolvedValueOnce({
+      error: { code: 'ACCOUNT_PENDING_DELETION', purgeAfter: '2027-01-09T12:00:00Z', names: ['Köy'] },
+      response: { ok: false, status: 409 },
+    });
+    await act(async () => latest.session!.signInWithGoogle());
+    expect(latest.session).toMatchObject({
+      status: 'signedOut',
+      pendingDeletion: { purgeAfter: '2027-01-09T12:00:00Z', pensionNames: ['Köy'], idToken: 'id-token' },
+    });
+
+    await act(async () => latest.session!.restoreAccount());
+    expect(api.POST).toHaveBeenLastCalledWith('/api/auth/google/restore', { body: { idToken: 'id-token' } });
+    expect(latest.session).toMatchObject({ status: 'signedIn', pendingDeletion: null });
+  });
+});

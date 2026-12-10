@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites/accept": {
         parameters: {
             query?: never;
@@ -398,6 +414,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["loginGoogle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/google/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restoreGoogle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -876,6 +908,9 @@ export interface components {
             failed: number;
             error?: string | null;
         };
+        DeleteAccountRequest: {
+            ownedPensionIds: string[];
+        };
         AcceptRequest: {
             code: string;
         };
@@ -1194,8 +1229,13 @@ export interface components {
                 /** Format: date-time */
                 optionExpiresAt: string;
             }[];
-            /** @description ROOM_NAME_TAKEN: the names already in use. */
+            /** @description ROOM_NAME_TAKEN: the names already in use. ACCOUNT_PENDING_DELETION: the pensions that go too. */
             names?: string[];
+            /**
+             * Format: date-time
+             * @description ACCOUNT_PENDING_DELETION: when the account is destroyed.
+             */
+            purgeAfter?: string;
             /** @description BEDS_BELOW_GUEST_COUNT, ROOM_HAS_FUTURE_STAYS: the future stays in the way. */
             stays?: {
                 /** Format: uuid */
@@ -1964,6 +2004,37 @@ export interface operations {
             };
         };
     };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     acceptInvite: {
         parameters: {
             query?: never;
@@ -2058,6 +2129,39 @@ export interface operations {
         };
     };
     loginGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenPair"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    restoreGoogle: {
         parameters: {
             query?: never;
             header?: never;

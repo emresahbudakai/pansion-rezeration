@@ -22,23 +22,23 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
             """)
     List<MembershipView> findViewsByUserId(UUID userId);
 
-    /** The user's membership in the pension, only if the pension is not soft-deleted; one query. */
+    /** The user's membership in the pension, only if neither of them is soft-deleted; one query. */
     @Query("""
-            select m from Membership m, Pension p
+            select m from Membership m, Pension p, AppUser u
             where p.id = m.pensionId and m.pensionId = :pensionId and m.userId = :userId
-              and p.deletedAt is null
+              and p.deletedAt is null and u.id = m.userId and u.deletedAt is null
             """)
     Optional<Membership> findActive(UUID pensionId, UUID userId);
 
     record MemberView(UUID userId, String name, Role role, boolean notificationsEnabled) {
     }
 
-    /** All members of the pension with their user names, oldest membership first; one query. */
+    /** All members of the pension (without those deleting their account) with their user names, oldest membership first; one query. */
     @Query("""
             select new com.pansiyonapp.team.MembershipRepository$MemberView(
                 u.id, u.name, m.role, m.notificationsEnabled)
             from Membership m, AppUser u
-            where u.id = m.userId and m.pensionId = :pensionId
+            where u.id = m.userId and m.pensionId = :pensionId and u.deletedAt is null
             order by m.createdAt, m.id
             """)
     List<MemberView> findMembers(UUID pensionId);

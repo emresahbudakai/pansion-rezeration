@@ -3,12 +3,14 @@ package com.pansiyonapp.auth;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.pansiyonapp.common.ApiException;
+import com.pansiyonapp.user.AccountDeletion;
 import com.pansiyonapp.user.AppUser;
 import com.pansiyonapp.user.AppUserRepository;
 
@@ -19,23 +21,38 @@ public class AuthService {
     private final AuthIdentityRepository identities;
     private final AppUserRepository users;
     private final TokenService tokens;
+    private final AccountDeletion deletion;
     private final Clock clock;
 
     public AuthService(List<ExternalIdentityVerifier> verifiers, AuthIdentityRepository identities,
-            AppUserRepository users, TokenService tokens, Clock clock) {
+            AppUserRepository users, TokenService tokens, AccountDeletion deletion, Clock clock) {
         this.verifiers = verifiers;
         this.identities = identities;
         this.users = users;
         this.tokens = tokens;
+        this.deletion = deletion;
         this.clock = clock;
     }
 
     @Transactional
     public TokenPair login(Provider provider, String idToken) {
+        return loginVerified(verify(provider, idToken));
+    }
+
+    /** Brings an account held for deletion back, then signs in. */
+    @Transactional
+    public TokenPair restore(Provider provider, String idToken) {
+        VerifiedIdentity id = verify(provider, idToken);
+        identities.findByProviderAndProviderSubject(id.provider(), id.subject())
+                .ifPresent(i -> deletion.restore(i.getUserId()));
+        return loginVerified(id);
+    }
+
+    private VerifiedIdentity verify(Provider provider, String idToken) {
         ExternalIdentityVerifier verifier = verifiers.stream()
                 .filter(v -> v.provider() == provider).findFirst()
                 .orElseThrow(() -> new ApiException(400, "PROVIDER_NOT_SUPPORTED"));
-        return loginVerified(verifier.verify(idToken));
+        return verifier.verify(idToken);
     }
 
     /** Dev-profile test login; only DevLoginController calls this. */
@@ -50,7 +67,9 @@ public class AuthService {
                 .orElseGet(() -> createUser(id));
         AppUser user = users.findById(userId).orElseThrow();
         if (user.getDeletedAt() != null) {
-            throw new ApiException(409, "ACCOUNT_PENDING_DELETION");
+            AccountDeletion.Pending pending = deletion.pending(userId);
+            throw new ApiException(409, "ACCOUNT_PENDING_DELETION",
+                    Map.of("purgeAfter", pending.purgeAfter(), "names", pending.names()));
         }
         return tokens.issue(userId);
     }

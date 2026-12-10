@@ -30,6 +30,7 @@ import com.pansiyonapp.team.Membership;
 import com.pansiyonapp.team.MembershipRepository;
 import com.pansiyonapp.team.PensionAccess;
 import com.pansiyonapp.team.Role;
+import com.pansiyonapp.user.AppUserRepository;
 
 @Service
 public class PensionService {
@@ -45,16 +46,19 @@ public class PensionService {
     private final PensionAccess access;
     private final AuditLogger audit;
     private final NotificationLog notificationLog;
+    private final AppUserRepository users;
     private final Clock clock;
 
     public PensionService(PensionRepository pensions, MembershipRepository memberships,
-            RoomGroupRepository groups, PensionAccess access, AuditLogger audit, NotificationLog notificationLog, Clock clock) {
+            RoomGroupRepository groups, PensionAccess access, AuditLogger audit, NotificationLog notificationLog,
+            AppUserRepository users, Clock clock) {
         this.pensions = pensions;
         this.memberships = memberships;
         this.groups = groups;
         this.access = access;
         this.audit = audit;
         this.notificationLog = notificationLog;
+        this.users = users;
         this.clock = clock;
     }
 
@@ -64,6 +68,7 @@ public class PensionService {
      */
     @Transactional
     public PensionDto create(UUID userId, CreatePensionRequest r) {
+        users.requireActive(userId);
         String name = validName(r.name());
         String country = validCountry(r.countryCode());
         String timezone = validTimezone(r.timezone());

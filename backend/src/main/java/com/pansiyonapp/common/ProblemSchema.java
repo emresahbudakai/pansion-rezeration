@@ -54,7 +54,10 @@ final class ProblemSchema {
                 "optionExpiresAt", string().format("date-time")),
                 List.of("roomId", "roomName", "stayId", "guestName", "optionExpiresAt")))
                 .description("OPTION_HELD: the option stays holding the requested range."));
-        props.put("names", array(string()).description("ROOM_NAME_TAKEN: the names already in use."));
+        props.put("names", array(string())
+                .description("ROOM_NAME_TAKEN: the names already in use. ACCOUNT_PENDING_DELETION: the pensions that go too."));
+        props.put("purgeAfter", string().format("date-time")
+                .description("ACCOUNT_PENDING_DELETION: when the account is destroyed."));
         props.put("stays", array(object(Map.of(
                 "stayId", string().format("uuid"),
                 "checkIn", string().format("date"),
