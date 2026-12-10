@@ -45,7 +45,6 @@ import { Checkbox } from '@/ui/Checkbox';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
-import { useConfirm } from '@/ui/Dialog';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { FormCancel, useFormCancel } from '@/ui/FormCancel';
@@ -53,10 +52,11 @@ import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
-import { Tile, TileGrid } from '@/ui/Tile';
+import { TileGrid } from '@/ui/Tile';
 import { TimeField } from '@/ui/TimeField';
-import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { roomLabel } from '@/stays/roomLabel';
 import { RoomCard } from '@/stays/RoomCard';
+import { RoomPickTile, isTaken, roomsFreeQuery, useRoomTaken } from '@/stays/roomTaken';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
@@ -72,11 +72,6 @@ const defaultGuests = (room: Room) => Math.min(DEFAULT_GUESTS, room.beds);
 
 /** A real calendar day: '2026-13-45' has the shape but rolls over, so it does not survive the round trip. */
 const isDay = (d: string | undefined): d is string => !!d && DAY_RE.test(d) && addDays(d, 0) === d;
-
-/** Taken by a real booking on those dates. A room held only by an option can be picked: saving asks about it. */
-const isTaken = (a: components['schemas']['AvailabilityResponse'] | undefined, roomId: string) =>
-  // `optionRoomIds` is missing on a backend older than this app.
-  a !== undefined && !a.rooms.some((r) => r.roomId === roomId) && !(a.optionRoomIds ?? []).includes(roomId);
 
 function initialValues(params: Params, rooms: Room[], today: string) {
   const checkIn = isDay(params.checkIn) ? params.checkIn : today;
@@ -178,7 +173,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(phone, pension.countryCode);
   const [sent, setSent] = useState<CreateBookingRequest | null>(null);
-  const confirm = useConfirm();
+  const roomTaken = useRoomTaken();
   const queryClient = useQueryClient();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Set when "Opsiyonlu kaydet" opens the end day/time: the next layout scrolls them into view.
@@ -228,18 +223,9 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   }, [phone, lookUpQuietly]);
 
   // --- which rooms are taken: on the common dates (also for the room picker), and per room with its own dates ---
-  const availabilityOf = (range: { checkIn: string; checkOut: string }) => ({
-    queryKey: ['availability', pensionId, range.checkIn, range.checkOut, 1],
-    queryFn: async () =>
-      unwrap(
-        await api.GET('/api/pensions/{pid}/availability', {
-          params: { path: { pid: pensionId }, query: { ...range, guests: 1 } },
-        }),
-      ),
-  });
-  const availability = useQuery({ ...availabilityOf({ checkIn, checkOut }), enabled: lines.length > 0 || adding });
+  const availability = useQuery({ ...roomsFreeQuery(pensionId, { checkIn, checkOut }), enabled: lines.length > 0 || adding });
   const ownLines = lines.filter((l) => l.ownDates !== null);
-  const ownAvailability = useQueries({ queries: ownLines.map((l) => availabilityOf(roomRange(l, checkIn, checkOut))) });
+  const ownAvailability = useQueries({ queries: ownLines.map((l) => roomsFreeQuery(pensionId, roomRange(l, checkIn, checkOut))) });
 
   const save = useStayMutation(
     async (body: CreateBookingRequest) =>
@@ -414,7 +400,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     const ids = takenKey.split(',');
     // After a refused save the boxes must not offer the same room again.
     void queryClient.invalidateQueries({ queryKey: ['availability', pensionId] });
-    void confirm({ title: t('stays.roomTaken', { rooms: takenNames }), message: t('stays.roomTakenHint'), confirmLabel: t('common.ok') }).then(() => {
+    void roomTaken(takenNames, t('stays.roomTakenHint')).then(() => {
       if (!mounted.current) return;
       setLines((ls) => ls.filter((l) => !ids.includes(l.roomId)));
       setAdding(true);
@@ -552,22 +538,9 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         {adding ? (
           addable.length > 0 ? (
             <TileGrid>
-              {addable.map((room) => {
-                const taken = isTaken(availability.data, room.id);
-                const held = availability.data?.optionRoomIds?.includes(room.id) ?? false;
-                const state = taken ? t('stays.roomStateTaken') : held ? t('stays.roomStateOption') : null;
-                const label = t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) });
-                return (
-                  <Tile
-                    key={room.id}
-                    title={roomLabel(room.name)}
-                    subtitle={state ?? bedsLabel(room.beds)}
-                    accessibilityLabel={state ? `${label}, ${state}` : label}
-                    disabled={taken}
-                    onPress={() => addLine(room)}
-                  />
-                );
-              })}
+              {addable.map((room) => (
+                <RoomPickTile key={room.id} room={room} availability={availability.data} onPress={() => addLine(room)} />
+              ))}
             </TileGrid>
           ) : (
             <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.noRoomsLeft')}</Text>

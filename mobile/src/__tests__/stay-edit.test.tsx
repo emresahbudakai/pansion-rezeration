@@ -84,6 +84,8 @@ const baseStay = (): Stay => ({
 
 let stay: Stay;
 let depositTracking: boolean;
+let freeIds: string[];
+let optionRoomIds: string[];
 let patchResults: Record<string, (() => unknown)[]>;
 let client: QueryClient;
 
@@ -114,12 +116,18 @@ beforeEach(() => {
   mockPicked = {};
   stay = baseStay();
   depositTracking = false;
+  // The stay fills its own room.
+  freeIds = ['r-2'];
+  optionRoomIds = [];
   patchResults = {};
   mockGet.mockImplementation(async (path: string) => {
     if (path === '/api/pensions/{pid}') {
       return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ, depositTracking, countryCode: 'TR', morningTime: '08:00', eveningTime: '20:00', myRole: 'OWNER' });
     }
     if (path === '/api/pensions/{pid}/structure') return ok(structure);
+    if (path === '/api/pensions/{pid}/availability') {
+      return ok({ nights: 2, rooms: structure.groups[0].rooms.filter((x) => freeIds.includes(x.id)).map((x) => ({ ...x, roomId: x.id })), optionRoomIds });
+    }
     if (path === STAY_PATH) return ok(JSON.parse(JSON.stringify(stay)));
     throw new Error(`unexpected GET ${path}`);
   });
@@ -216,12 +224,12 @@ test('stay first, then guest', async () => {
   expect(patches(GUEST_PATH)[0][1].body).toEqual({ note: 'Konyalı' });
 });
 
-test('conflict keeps edits and shows free rooms', async () => {
+test('a refused save opens the taken-room window and keeps the edits', async () => {
   patchResults[STAY_PATH] = [
     () =>
       conflict({
         code: 'STAY_CONFLICT',
-        conflicts: [{ stayId: 'X', roomId: 'r-1', roomName: '101', checkIn: '2026-12-09', checkOut: '2026-12-12', guestName: 'Fatma Yılmaz' }],
+        conflicts: [{ stayId: 'X', roomId: 'r-1', roomName: '101', checkIn: '2026-12-09', checkOut: '2026-12-12', guestName: 'Fatma Yılmaz', status: 'CONFIRMED' }],
         freeRooms: [{ roomId: 'r-2', name: '102' }],
       }),
   ];
@@ -231,13 +239,80 @@ test('conflict keeps edits and shows free rooms', async () => {
   await fireEvent.changeText(screen.getByLabelText('Misafir adı'), 'Ali Veli Kaya');
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
-  expect(await screen.findByText(/Fatma Y\. için dolu/)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: Oda 102.')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 101 bu tarihlerde dolu')).toBeOnTheScreen();
+  const dialog = screen.getByTestId('dialog');
+  expect(within(dialog).getByText('Lütfen başka bir oda ya da tarih seçin.')).toBeOnTheScreen();
+  expect(within(dialog).getAllByRole('button')).toHaveLength(1);
+  expect(screen.queryByText(/Boş odalar|için dolu/)).toBeNull();
+  await fireEvent.press(within(dialog).getByRole('button', { name: 'Tamam' }));
+  await waitFor(() => expect(screen.queryByTestId('dialog')).toBeNull());
+
   expect(screen.getByText('Çıkış=2026-12-10')).toBeOnTheScreen();
   expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Ali Veli Kaya');
   // The guest is not written when the stay was refused.
   expect(patches(GUEST_PATH)).toHaveLength(0);
   expect(mockBack).not.toHaveBeenCalled();
+
+  // Another room can be picked and saved.
+  await fireEvent.press(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(patches(STAY_PATH)[1][1].body).toEqual({ roomId: 'r-2', checkOut: '2026-12-10', overrideOptions: false });
+  expect(screen.queryByTestId('dialog')).toBeNull();
+});
+
+test('a taken room is dimmed and locked, the own room never is', async () => {
+  freeIds = [];
+  await renderEdit();
+  const taken = await screen.findByRole('radio', { name: 'Oda 102 (2 kişilik), Dolu' });
+  expect(taken).toBeDisabled();
+  const own = screen.getByRole('radio', { name: 'Oda 101 (3 kişilik)' });
+  expect(own).toBeEnabled();
+  expect(own).toBeChecked();
+});
+
+test('a room held by an option is marked and can be picked', async () => {
+  freeIds = [];
+  optionRoomIds = ['r-1', 'r-2'];
+  await renderEdit();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Oda 102 (2 kişilik), Opsiyonlu' }));
+  expect(screen.getByRole('radio', { name: 'Oda 102 (2 kişilik), Opsiyonlu' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Oda 101 (3 kişilik)' })).not.toBeChecked();
+});
+
+test('dates on which the newly picked room is taken open the window and go back to the own room', async () => {
+  mockPicked = { 'Çıkış': '2026-12-10' };
+  await renderEdit();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Oda 102 (2 kişilik)' }));
+  freeIds = [];
+  await pickCheckOut();
+  expect(await screen.findByText('Oda 102 bu tarihlerde dolu')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Oda 101 (3 kişilik)' })).toBeChecked());
+  expect(screen.queryByTestId('dialog')).toBeNull();
+  expect(screen.getByText('Çıkış=2026-12-10')).toBeOnTheScreen();
+  expect(mockPatch).not.toHaveBeenCalled();
+});
+
+test('a refused Uzat opens the window; Tamam leaves the date choice open and no error line', async () => {
+  patchResults[STAY_PATH] = [
+    () =>
+      conflict({
+        code: 'STAY_CONFLICT',
+        conflicts: [{ stayId: 'X', roomId: 'r-1', roomName: '101', checkIn: '2026-12-08', checkOut: '2026-12-12', guestName: 'Fatma Yılmaz', status: 'CONFIRMED' }],
+        freeRooms: [],
+      }),
+  ];
+  await render(wrap(<StayDetail />));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Uzat' }));
+  await fireEvent.press(screen.getByRole('button', { name: '+1 gece' }));
+
+  expect(await screen.findByText('Oda 101 bu tarihlerde dolu')).toBeOnTheScreen();
+  expect(screen.getByText(/başka bir çıkış tarihi seçin/)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
+  await waitFor(() => expect(screen.queryByTestId('dialog')).toBeNull());
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.getByRole('button', { name: '+1 gece' })).toBeEnabled();
 });
 
 test('staleEditShowsChangedMessage', async () => {

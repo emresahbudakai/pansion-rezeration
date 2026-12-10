@@ -5,7 +5,7 @@ import { Linking, Share, StyleSheet } from 'react-native';
 
 import '@/i18n';
 import { DialogProvider } from '@/ui/Dialog';
-import { addDays, formatDayLocative, formatRange, todayIn } from '@/stays/dates';
+import { addDays, formatRange, todayIn } from '@/stays/dates';
 import { dark, light } from '@/theme/colors';
 
 import StayDetail from '../../app/(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index';
@@ -384,7 +384,6 @@ test('undoAfterRoomTakenShowsConflict', async () => {
     conflict({
       code: 'STAY_CONFLICT',
       conflicts: [
-        // The new stay started before ours: the clash is shown on our arrival day.
         { roomId: 'r-1', roomName: '101', stayId: 'S9', guestName: 'Fatma Yılmaz', checkIn: addDays(today, -1), checkOut, status: 'CONFIRMED' },
       ],
       freeRooms: [{ roomId: 'r-3', name: '103', beds: 2, groupId: 'g-1' }],
@@ -395,8 +394,10 @@ test('undoAfterRoomTakenShowsConflict', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Geri al' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/restore')).toHaveLength(1));
-  expect(await screen.findByText(`Oda 101, ${formatDayLocative(today)} Fatma Y. için dolu.`)).toBeOnTheScreen();
-  expect(screen.getByText('Boş odalar: Oda 103.')).toBeOnTheScreen();
+  expect(await screen.findByText('Oda 101 bu tarihlerde dolu')).toBeOnTheScreen();
+  expect(screen.getByText('İptal geri alınamadı, rezervasyon iptal edilmiş olarak kaldı.')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
+  await waitFor(() => expect(screen.queryByTestId('dialog')).toBeNull());
   // Still cancelled: the badge says so and only sharing is offered.
   expect(screen.getByLabelText('İptal')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'İptal et' })).toBeNull();
