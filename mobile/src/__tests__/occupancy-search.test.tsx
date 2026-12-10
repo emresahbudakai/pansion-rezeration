@@ -218,11 +218,11 @@ test('no room is big enough: says the pension has no such room', async () => {
 test('nights chips set check-out to check-in plus the nights', async () => {
   await render(wrap(<OccupancySearch />));
   await screen.findByText('Oda 102');
-  await fireEvent.press(screen.getByRole('button', { name: '3' }));
+  await fireEvent.press(screen.getByRole('button', { name: '3 gece' }));
   expect(screen.getByText(`Çıkış=${addDays(today(), 3)}`)).toBeOnTheScreen();
   mockPicked = { Geliş: addDays(today(), 2) };
   await fireEvent.press(screen.getByRole('button', { name: 'Geliş' }));
-  await fireEvent.press(screen.getByRole('button', { name: '7' }));
+  await fireEvent.press(screen.getByRole('button', { name: '7 gece' }));
   expect(screen.getByText(`Çıkış=${addDays(today(), 9)}`)).toBeOnTheScreen();
 });
 

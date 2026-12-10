@@ -162,6 +162,7 @@ export default function Today() {
                   accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
                   disabled={busy}
                   fullWidth
+                  compact
                   onPress={button.onPress}
                 />
               </View>
@@ -307,5 +308,6 @@ const styles = StyleSheet.create({
   texts: { flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   buttons: { flexDirection: 'row', gap: space.sm },
-  buttonCell: { flex: 1 },
+  // The padding belongs to the compact button's touch area.
+  buttonCell: { flex: 1, paddingVertical: space.xs },
 });

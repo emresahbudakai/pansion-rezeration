@@ -1,7 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { Appearance } from 'react-native';
-
 import '@/i18n';
 
 import Settings from '../../app/(app)/(tabs)/settings/index';
@@ -33,11 +31,7 @@ test('sign out on the settings tab is busy while running, so a second tap does n
   await first;
 });
 
-test('Görünüm: choosing Koyu applies and saves the theme', async () => {
-  const setScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+test('the theme choice is not on the main settings page', async () => {
   await render(<Settings />);
-  await fireEvent.press(screen.getByRole('tab', { name: 'Koyu' }));
-  expect(setScheme).toHaveBeenCalledWith('dark');
-  expect(screen.getByRole('tab', { name: 'Koyu' })).toBeSelected();
-  setScheme.mockRestore();
+  expect(screen.queryByText('Görünüm')).toBeNull();
 });

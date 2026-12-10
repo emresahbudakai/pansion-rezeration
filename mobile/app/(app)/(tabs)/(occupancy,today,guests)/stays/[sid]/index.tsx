@@ -352,18 +352,18 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           />
         );
       default:
-        // 'share' sits in the top row, 'cancel' at the end of the bar.
+        // 'share' sits in the top row, 'cancel' at the end of the buttons.
         return null;
     }
   };
-  // One filled button at the bottom, only for a step forward: Geldi, then Kesinleştir, then an unpaid stay's
-  // "Ödeme alındı". Everything else (the payment reversal too) is outlined, in order, above it.
+  // One filled button first, only for a step forward: Geldi, then Kesinleştir, then an unpaid stay's
+  // "Ödeme alındı". Everything else (the payment reversal too) is outlined, in order, under it; "İptal et" is last.
   const rest = actions.filter((a) => a !== 'share' && a !== 'cancel');
   const forward = (a: Action) => (a === 'payment' ? !stay.paymentReceived : a === 'checkIn' || a === 'confirmOption');
   const primary = (['checkIn', 'confirmOption', 'payment'] as const).find((a) => rest.includes(a) && forward(a));
   const secondary = rest.filter((a) => a !== primary);
   const canCancel = actions.includes('cancel');
-  const hasBar = primary !== undefined || canCancel;
+  const hasBar = rest.length > 0 || canCancel;
   // A one-line refusal sits right above the bar's buttons; a conflict notice stays in the content.
   const shortError = error && notice.length === 0 ? errorMessage(error, t) : null;
 
@@ -375,6 +375,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const actionBar = hasBar ? (
     <ActionBar message={shortError}>
       {primary !== undefined ? renderAction(primary, 'primary') : null}
+      {secondary.map((a) => renderAction(a, 'secondary'))}
       {canCancel ? (
         <Button
           title={t('stays.action.cancel')}
@@ -421,10 +422,15 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           {stay.guest.note ? (
             <InfoRow label={t('stays.note')}>{stay.guest.note}</InfoRow>
           ) : null}
+          <InfoRow label={t('stays.paymentStatus')}>
+            <Text style={stay.paymentReceived ? null : { color: colors.danger }}>
+              {stay.paymentReceived ? t('stays.received') : t('stays.notReceived')}
+            </Text>
+          </InfoRow>
         </Card>
 
-        <Card>
-          {pension.depositTracking && stay.status !== 'CANCELLED' ? (
+        {pension.depositTracking && stay.status !== 'CANCELLED' ? (
+          <Card>
             <View style={styles.depositRow}>
               <Text style={[type.body, styles.grow, { color: colors.text }]}>{t('stays.deposit', { state: deposit })}</Text>
               {canEdit ? (
@@ -436,13 +442,8 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
                 />
               ) : null}
             </View>
-          ) : null}
-          <View style={[styles.line, pension.depositTracking && stay.status !== 'CANCELLED' && { borderTopColor: colors.border }]}>
-            <Text style={[stay.paymentReceived ? type.body : type.bodyStrong, { color: stay.paymentReceived ? colors.text : colors.danger }]}>
-              {t('stays.payment', { state: stay.paymentReceived ? t('stays.received') : t('stays.notReceived') })}
-            </Text>
-          </View>
-        </Card>
+          </Card>
+        ) : null}
 
         {stay.siblings.length > 0 ? (
           <View style={styles.siblings}>
@@ -468,15 +469,13 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         {/* Without a bar (e.g. after a cancel) a short error stays here. */}
         {!hasBar && shortError ? <ErrorText message={shortError} /> : null}
 
-        {secondary.length > 0 ? <View style={styles.actions}>{secondary.map((a) => renderAction(a, 'secondary'))}</View> : null}
+        {actionBar}
 
         {stay.lastChange ? (
           <Text style={[type.caption, { color: colors.textMuted }]}>
             {t('stays.lastChange', { name: stay.lastChange.userName, when: at(stay.lastChange.at) })}
           </Text>
         ) : null}
-
-        {actionBar}
       </Screen>
       <CheckInSheet
         visible={checkInOpen}
@@ -553,9 +552,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent', paddingVertical: space.sm },
   siblings: { gap: space.sm },
-  actions: { gap: space.sm },
   panel: { gap: space.sm },
   undo: { paddingHorizontal: space.lg, paddingBottom: space.sm },
-  depositRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.sm },
+  depositRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: hit.min },
 });

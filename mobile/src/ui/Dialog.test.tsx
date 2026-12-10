@@ -61,10 +61,10 @@ test('cancel button resolves false', async () => {
   expect(result).toBe(false);
 });
 
-test('the plain "Vazgeç" is the quiet text button; any other cancel label stays outlined', async () => {
+test('the plain "Vazgeç" is the grey outlined button; any other cancel label has the primary outline', async () => {
   const { rerender } = await render(<DialogProvider><Probe /></DialogProvider>);
   await open();
-  expect(flat(screen.getByRole('button', { name: 'Vazgeç' })).borderColor).toBeUndefined();
+  expect(flat(screen.getByRole('button', { name: 'Vazgeç' })).borderColor).toBe(light.textMuted);
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
   await rerender(<DialogProvider><Probe keepEditing /></DialogProvider>);
   await open();

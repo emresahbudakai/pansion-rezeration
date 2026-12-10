@@ -14,14 +14,13 @@ import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Avatar } from '@/ui/Avatar';
-import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 import { ListRow } from '@/ui/ListRow';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { Tag, TagGroup } from '@/ui/Tag';
+import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
 
 // Decision 8: at least 2 characters, searched once typing pauses for 300 ms.
@@ -99,17 +98,18 @@ export default function Guests() {
           </View>
         }
       />
+      {tooShort ? <Text style={[type.caption, { color: colors.textMuted }]}>{t('guests.searchHint')}</Text> : null}
       {text.trim() === '' && history.length > 0 ? (
-        <View style={styles.rows}>
-          <TagGroup>
+        // One line: the phrases scroll sideways when they do not fit, "Temizle" always stays in view after them.
+        <View style={styles.history}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.phrases} contentContainerStyle={styles.phraseRow}>
             {history.map((phrase) => (
               <Tag key={phrase} label={phrase} onPress={() => setText(phrase)} />
             ))}
-          </TagGroup>
-          <Button title={t('guests.clearHistory')} variant="secondary" onPress={forget} />
+          </ScrollView>
+          <Tag danger label={t('guests.clearHistoryShort')} accessibilityLabel={t('guests.clearHistory')} onPress={forget} />
         </View>
       ) : null}
-      {tooShort ? <Text style={[type.body, { color: colors.textMuted }]}>{t('guests.searchHint')}</Text> : null}
       {!tooShort && ready && !search.data && search.isFetching ? (
         <Text style={[type.body, { color: colors.textMuted }]}>{t('common.loading')}</Text>
       ) : null}
@@ -143,5 +143,8 @@ export default function Guests() {
 const styles = StyleSheet.create({
   list: { flex: 1 },
   rows: { gap: space.sm },
+  history: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  phrases: { flexGrow: 0, flexShrink: 1 },
+  phraseRow: { gap: space.sm },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });

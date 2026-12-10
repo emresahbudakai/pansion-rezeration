@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import '@/i18n';
 
@@ -167,10 +167,10 @@ test('an empty box shows the history; tapping one fills the box and searches', a
 test('Geçmişi temizle empties the history', async () => {
   mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
   await render(wrap(<Guests />));
-  await fireEvent.press(await screen.findByText('Geçmişi temizle'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Geçmişi temizle' }));
   await act(async () => {});
   expect(screen.queryByText('Zeynep')).toBeNull();
-  expect(screen.queryByText('Geçmişi temizle')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Geçmişi temizle' })).toBeNull();
   expect(stored()).toEqual([]);
 });
 
@@ -197,10 +197,12 @@ test('the screen has a title header', async () => {
   expect(screen.getByRole('header', { name: 'Misafirler' })).toBeOnTheScreen();
 });
 
-test('the history is a wrapping row of small chips, not full-width rows', async () => {
+test('the history is one line of small chips, with a chip of the same size to clear it at the end', async () => {
   mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
   await render(wrap(<Guests />));
-  const chip = await screen.findByRole('button', { name: 'Zeynep' });
-  expect(StyleSheet.flatten(chip.parent?.props.style).flexWrap).toBe('wrap');
-  expect(screen.getAllByTestId('tag')).toHaveLength(2);
+  await screen.findByRole('button', { name: 'Zeynep' });
+  const tags = screen.getAllByTestId('tag');
+  expect(tags).toHaveLength(3);
+  expect(within(tags[2]).getByText('Temizle')).toBeOnTheScreen();
+  expect(StyleSheet.flatten(tags[2].props.style).paddingVertical).toBe(StyleSheet.flatten(tags[0].props.style).paddingVertical);
 });

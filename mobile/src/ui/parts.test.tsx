@@ -26,7 +26,7 @@ import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
 import { Sheet } from './Sheet';
 import { StatusBadge } from './StatusBadge';
-import { Tag, TagGroup } from './Tag';
+import { Tag } from './Tag';
 import { TextField } from './TextField';
 
 const [BADGE, BODY, RIGHT] = ['3. gelişi', 'İçerik', 'Sağ'];
@@ -67,13 +67,22 @@ describe.each([
     expect(screen.getByTestId('icon-add')).toBeOnTheScreen();
   });
 
-  test('Button quiet is muted text with no fill or border, 44 dp tall', async () => {
+  test('Button quiet is outlined in grey like every other button has a frame, 44 dp tall', async () => {
     await render(<Button title="Vazgeç" variant="quiet" fullWidth onPress={jest.fn()} />);
     const button = screen.getByRole('button', { name: 'Vazgeç' });
     expect(flat(button).backgroundColor).toBeUndefined();
-    expect(flat(button).borderWidth).toBeUndefined();
+    expect(flat(button).borderWidth).toBe(1.5);
+    expect(flat(button).borderColor).toBe(colors.textMuted);
     expect(flat(button).minHeight).toBeGreaterThanOrEqual(hit.min);
     expect(flat(screen.getByText('Vazgeç')).color).toBe(colors.textMuted);
+  });
+
+  test('a compact Button is lower but keeps a 44 dp touch area', async () => {
+    await render(<Button title="Geldi" compact onPress={jest.fn()} />);
+    const button = screen.getByRole('button', { name: 'Geldi' });
+    const { minHeight } = flat(button) as { minHeight: number };
+    expect(minHeight).toBeLessThan(hit.min);
+    expect(minHeight + button.props.hitSlop.top + button.props.hitSlop.bottom).toBeGreaterThanOrEqual(hit.min);
   });
 
   test('Fab is a labelled button with the add icon', async () => {
@@ -409,9 +418,7 @@ test('InfoRow shows the label and the value', async () => {
 test('a Tag with onPress is a tappable small chip', async () => {
   const onPress = jest.fn();
   await render(
-    <TagGroup>
-      <Tag label="Zeynep" onPress={onPress} />
-    </TagGroup>,
+    <Tag label="Zeynep" onPress={onPress} />,
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Zeynep' }));
   expect(onPress).toHaveBeenCalledTimes(1);

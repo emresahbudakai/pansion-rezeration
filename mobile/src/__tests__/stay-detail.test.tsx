@@ -274,7 +274,8 @@ test('payment toggles received', async () => {
     return ok({});
   };
   await render(wrap(<StayDetail />));
-  expect(await screen.findByText('Ödeme: Alınmadı')).toBeOnTheScreen();
+  expect(await screen.findByText('Ödeme durumu')).toBeOnTheScreen();
+  expect(screen.getByText('Alınmadı')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Ödeme alındı' }));
 
   await waitFor(() => expect(posts('/api/pensions/{pid}/stays/{sid}/payment')).toHaveLength(1));
@@ -282,7 +283,7 @@ test('payment toggles received', async () => {
     params: { path: { pid: 'p-1', sid: 'S1' } },
     body: { received: true },
   });
-  expect(await screen.findByText('Ödeme: Alındı')).toBeOnTheScreen();
+  expect(await screen.findByText('Alındı')).toBeOnTheScreen();
 
   // And back.
   postResults['/api/pensions/{pid}/stays/{sid}/payment'] = () => {
@@ -458,26 +459,34 @@ test('a checked-in stay puts Ödeme alındı first in the bar', async () => {
   stay.status = 'CHECKED_IN';
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'İptal et']);
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alındı', 'Uzat', 'Düzenle', 'İptal et']);
 });
 
-test('an option stay puts Kesinleştir in the bar, not Ödeme alındı', async () => {
+test('an option stay puts Kesinleştir first, then Ödeme alındı', async () => {
   stay.status = 'OPTION';
   stay.optionExpiresAt = '2030-01-01T15:00:00Z';
   stay.checkIn = addDays(today, 3);
   stay.checkOut = addDays(today, 4);
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Kesinleştir', 'İptal et']);
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+    'Kesinleştir',
+    'Ödeme alındı',
+    'Uzat',
+    'Düzenle',
+    'Süreyi uzat',
+    'Boşalt',
+    'İptal et',
+  ]);
 });
 
-test('a paid checked-in stay has no primary: the payment reversal stays outlined above the bar', async () => {
+test('a paid checked-in stay has no primary: the payment reversal comes first, outlined', async () => {
   stay.status = 'CHECKED_IN';
   stay.paymentReceived = true;
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
-  expect(screen.getByRole('button', { name: 'Ödeme alınmadı olarak işaretle' })).toBeOnTheScreen();
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alınmadı olarak işaretle', 'Uzat', 'Düzenle', 'İptal et']);
+  expect(flat(within(bar).getByRole('button', { name: 'Ödeme alınmadı olarak işaretle' })).backgroundColor).toBeUndefined();
 });
 
 test('a paid confirmed stay on a later day has no primary either', async () => {
@@ -486,7 +495,7 @@ test('a paid confirmed stay on a later day has no primary either', async () => {
   stay.checkOut = addDays(today, 4);
   await render(wrap(<StayDetail />));
   const bar = await screen.findByTestId('action-bar');
-  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['İptal et']);
+  expect(within(bar).getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Ödeme alınmadı olarak işaretle', 'Uzat', 'Düzenle', 'İptal et']);
 });
 
 test('a cancelled stay has no action bar, only sharing', async () => {
@@ -509,7 +518,7 @@ describe.each([
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
   });
 
-  test('header, top row and one primary action at the bottom', async () => {
+  test('header, top row and one primary action, first of the buttons', async () => {
     await render(wrap(<StayDetail />));
     expect(await screen.findByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByText('+905321112233')).toBeOnTheScreen();
@@ -517,12 +526,12 @@ describe.each([
     const tiles = within(screen.getByTestId('action-tiles')).getAllByRole('button');
     expect(tiles.map((b) => b.props.accessibilityLabel)).toEqual(['Ara', 'WhatsApp', 'Paylaş']);
 
-    // The first action (Geldi) is the only filled button; İptal et is red text at the end.
+    // The first action (Geldi) is the only filled button; İptal et is outlined red at the end.
     const bar = screen.getByTestId('action-bar');
     const inBar = within(bar).getAllByRole('button');
-    expect(inBar.map((b) => b.props.accessibilityLabel)).toEqual(['Geldi', 'İptal et']);
+    expect(inBar.map((b) => b.props.accessibilityLabel)).toEqual(['Geldi', 'Ödeme alındı', 'Uzat', 'Düzenle', 'İptal et']);
     expect(flat(inBar[0]).backgroundColor).toBe(colors.primary);
-    expect(flat(inBar[1]).backgroundColor).toBeUndefined();
+    expect(flat(inBar[4]).backgroundColor).toBeUndefined();
     expect(flat(within(bar).getByText('İptal et')).color).toBe(colors.danger);
     for (const name of ['Ödeme alındı', 'Uzat', 'Düzenle']) {
       const button = screen.getByRole('button', { name });

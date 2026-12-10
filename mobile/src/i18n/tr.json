@@ -294,7 +294,7 @@
     "guestHint": "Misafirin bilgilerini ve kalışlarını görmek için dokunun",
     "call": "Ara",
     "whatsApp": "WhatsApp",
-    "payment": "Ödeme: {{state}}",
+    "paymentStatus": "Ödeme durumu",
     "received": "Alındı",
     "notReceived": "Alınmadı",
     "deposit": "Kapora: {{state}}",
@@ -349,10 +349,7 @@
     "switchPension": "Çalışılan pansiyonu değiştir",
     "leave": "Pansiyondan ayrıl",
     "leaveTitle": "Pansiyondan ayrılınsın mı?",
-    "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak.",
-    "testPush": "Deneme bildirimi gönder",
-    "testPushSent": "Gönderildi. Birkaç saniye içinde gelmeli.",
-    "testPushFailed": "Gönderilemedi: {{error}}"
+    "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak."
   },
   "occupancy": {
     "viewTable": "Tablo",
@@ -392,6 +389,7 @@
     "searchHint": "Ad ya da telefonla aramak için en az 2 karakter yazın.",
     "clearSearch": "Aramayı temizle",
     "clearHistory": "Geçmişi temizle",
+    "clearHistoryShort": "Temizle",
     "noResults": "Bu aramaya uyan misafir yok.",
     "resultLine": "{{phone}} · {{visits}}",
     "upcoming": "Gelecek",

@@ -557,7 +557,7 @@ test('the 5 nights chip sets checkout five days after arrival', async () => {
   mockParams = { roomId: 'r-1', checkIn };
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
-  await fireEvent.press(screen.getByRole('button', { name: '5' }));
+  await fireEvent.press(screen.getByRole('button', { name: '5 gece' }));
   expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(checkIn, 5))}`)).toBeOnTheScreen();
 
   await fillContact();
@@ -858,7 +858,7 @@ test('a room with its own dates sends its own range, the other the common one', 
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
   const own = screen.getByLabelText('Oda 102 tarihleri');
-  await fireEvent.press(within(own).getByRole('button', { name: '2' }));
+  await fireEvent.press(within(own).getByRole('button', { name: '2 gece' }));
   // Another room's line shows its own nights.
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 101 · 2 kişi · 3 gece' }));
   expect(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 2 gece' })).toBeOnTheScreen();
@@ -930,7 +930,7 @@ test('a conflict on one room shows on that room card only', async () => {
   await findGuests('101', 2);
   await fireEvent.press(screen.getByRole('button', { name: 'Oda 102 · 2 kişi · 3 gece' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bu odanın tarihleri farklı' }));
-  await fireEvent.press(within(screen.getByLabelText('Oda 102 tarihleri')).getByRole('button', { name: '2' }));
+  await fireEvent.press(within(screen.getByLabelText('Oda 102 tarihleri')).getByRole('button', { name: '2 gece' }));
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
