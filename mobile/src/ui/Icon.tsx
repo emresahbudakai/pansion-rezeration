@@ -24,6 +24,8 @@ const GLYPHS = {
   history: 'time-outline',
   edit: 'create-outline',
   checkmark: 'checkmark',
+  arrived: 'checkmark-circle-outline',
+  cash: 'cash-outline',
 } as const satisfies Record<string, IonName>;
 
 export type IconName = keyof typeof GLYPHS;

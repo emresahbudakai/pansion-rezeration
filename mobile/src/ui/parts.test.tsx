@@ -101,13 +101,13 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
   });
 
-  test('Pill is a soft primary button, 44 dp tall to touch', async () => {
+  test('Pill is an outlined primary button, 44 dp tall to touch', async () => {
     const onPress = jest.fn();
     await render(<Pill title="Bugün" onPress={onPress} />);
     const pill = screen.getByRole('button', { name: 'Bugün' });
     expect(flat(pill).minHeight).toBeGreaterThanOrEqual(hit.min);
-    expect(flat(screen.getByTestId('pill')).backgroundColor).toBe(colors.primarySoft);
-    expect(flat(screen.getByText('Bugün')).color).toBe(colors.onPrimarySoft);
+    expect(flat(screen.getByTestId('pill'))).toMatchObject({ borderColor: colors.primary, borderWidth: 1.5 });
+    expect(flat(screen.getByText('Bugün')).color).toBe(colors.primary);
     await fireEvent.press(pill);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

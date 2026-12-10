@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 
 import '@/i18n';
 import { light } from '@/theme/colors';
-import { space } from '@/theme/tokens';
+import { hit, space } from '@/theme/tokens';
 import { DialogProvider } from '@/ui/Dialog';
 import { FAB_SIZE } from '@/ui/Fab';
 
@@ -119,16 +119,16 @@ test('attention section only when there is something', async () => {
   expect(second.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
   expect(second.getByText('Oda 105 · Süresi Dolan')).toBeOnTheScreen();
   // The overdue row has a check-in button, the expired option only opens the detail.
-  expect(second.getByLabelText('Geldi, Oda 104, Gecikmiş Kişi')).toBeOnTheScreen();
-  expect(second.queryByLabelText('Geldi, Oda 105, Süresi Dolan')).toBeNull();
+  expect(second.getByLabelText('Geldi olarak işaretle, Oda 104, Gecikmiş Kişi')).toBeOnTheScreen();
+  expect(second.queryByLabelText('Geldi olarak işaretle, Oda 105, Süresi Dolan')).toBeNull();
 });
 
 test('arrivals row check-in calls endpoint and refreshes', async () => {
   data.arrivals = [item('S1', '101', 'Ali Veli'), item('S2', '102', 'Ayşe Fatma', { status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' })];
   await render(wrap(<Today />));
-  const button = await screen.findByLabelText('Geldi, Oda 101, Ali Veli');
+  const button = await screen.findByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli');
   // An option row that has begun has a button too.
-  expect(screen.getByLabelText('Geldi, Oda 102, Ayşe Fatma')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Geldi olarak işaretle, Oda 102, Ayşe Fatma')).toBeOnTheScreen();
   expect(screen.getByLabelText('Opsiyonlu')).toBeOnTheScreen();
   expect(screen.getAllByText('2 kişi · 3 gece')).toHaveLength(2);
 
@@ -150,20 +150,20 @@ test('only the tapped row is locked while its write runs', async () => {
   let finish!: (v: unknown) => void;
   mockPost.mockReturnValue(new Promise((resolve) => (finish = resolve)));
   await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
-  await waitFor(() => expect(screen.getByLabelText('Geldi, Oda 101, Ali Veli')).toBeDisabled());
-  expect(screen.getByLabelText('Geldi, Oda 102, Ayşe Fatma')).toBeEnabled();
+  await fireEvent.press(await screen.findByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli'));
+  await waitFor(() => expect(screen.getByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli')).toBeDisabled());
+  expect(screen.getByLabelText('Geldi olarak işaretle, Oda 102, Ayşe Fatma')).toBeEnabled();
   await act(async () => finish(ok([])));
-  await waitFor(() => expect(screen.getByLabelText('Geldi, Oda 101, Ali Veli')).toBeEnabled());
+  await waitFor(() => expect(screen.getByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli')).toBeEnabled());
 });
 
 test('a refused check-in shows the error, unlocks the row', async () => {
   data.arrivals = [item('S1', '101', 'Ali Veli')];
   mockPost.mockResolvedValue({ error: { code: 'INVALID_TRANSITION' }, response: { ok: false, status: 409 } });
   await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
+  await fireEvent.press(await screen.findByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli'));
   expect(await screen.findByRole('alert')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Geldi, Oda 101, Ali Veli')).toBeEnabled();
+  expect(screen.getByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli')).toBeEnabled();
 });
 
 test('unpaid departures first with payment button', async () => {
@@ -180,9 +180,9 @@ test('unpaid departures first with payment button', async () => {
   // Payment state is symbol + text, never colour alone.
   expect(screen.getAllByText('₺ Ödenmedi')).toHaveLength(1);
   expect(screen.getAllByText('✓ Ödendi')).toHaveLength(1);
-  expect(screen.queryByLabelText('Ödeme alındı, Oda 201, Ödenmiş Kişi')).toBeNull();
+  expect(screen.queryByLabelText('Ödemeyi aldım, Oda 201, Ödenmiş Kişi')).toBeNull();
 
-  await fireEvent.press(screen.getByLabelText('Ödeme alındı, Oda 202, Ödemeyen Kişi'));
+  await fireEvent.press(screen.getByLabelText('Ödemeyi aldım, Oda 202, Ödemeyen Kişi'));
   await waitFor(() =>
     expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/stays/{sid}/payment', {
       params: { path: { pid: 'p-1', sid: 'S4' } },
@@ -199,13 +199,13 @@ test('departures: checked-in guest shows payment state instead of Geldi', async 
   await render(wrap(<Today />));
   await openDepartures();
   await screen.findByText('Oda 201 · Ödemeyen Kişi');
-  expect(screen.queryByLabelText('Geldi')).toBeNull();
-  expect(screen.queryByText('Geldi')).toBeNull();
+  expect(screen.queryByLabelText('Geldi olarak işaretle')).toBeNull();
+  expect(screen.queryByText('Geldi olarak işaretle')).toBeNull();
   expect(screen.getAllByText('₺ Ödenmedi')).toHaveLength(1);
   expect(screen.getAllByText('✓ Ödendi')).toHaveLength(1);
-  expect(screen.getByLabelText('Ödeme alındı, Oda 201, Ödemeyen Kişi')).toBeOnTheScreen();
-  expect(screen.queryByLabelText('Ödeme alındı, Oda 202, Ödeyen Kişi')).toBeNull();
-  expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
+  expect(screen.getByLabelText('Ödemeyi aldım, Oda 201, Ödemeyen Kişi')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Ödemeyi aldım, Oda 202, Ödeyen Kişi')).toBeNull();
+  expect(screen.queryByLabelText(/^Geldi olarak işaretle,/)).toBeNull();
 });
 
 test('departures: not checked in keeps the warning and Geldi next to the payment state', async () => {
@@ -214,7 +214,7 @@ test('departures: not checked in keeps the warning and Geldi next to the payment
   await openDepartures();
   await screen.findByText('Oda 201 · Gelmemiş Kişi');
   expect(screen.getByText('⚠ Geldi olarak işaretlenmemiş')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Geldi, Oda 201, Gelmemiş Kişi')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Geldi olarak işaretle, Oda 201, Gelmemiş Kişi')).toBeOnTheScreen();
   expect(screen.getByText('✓ Ödendi')).toBeOnTheScreen();
 });
 
@@ -272,11 +272,11 @@ test('departures: unmarked CONFIRMED or OPTION shows the warning and Geldi, paym
   await openDepartures();
   await screen.findByText('Oda 201 · Gelmemiş Kişi');
   expect(screen.getAllByText('⚠ Geldi olarak işaretlenmemiş')).toHaveLength(2);
-  expect(screen.getByLabelText('Geldi, Oda 203, Opsiyonlu Kişi')).toBeOnTheScreen();
-  expect(screen.queryByLabelText('Geldi, Oda 204, Gelmiş Kişi')).toBeNull();
-  expect(screen.getByLabelText('Ödeme alındı, Oda 201, Gelmemiş Kişi')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Geldi olarak işaretle, Oda 203, Opsiyonlu Kişi')).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Geldi olarak işaretle, Oda 204, Gelmiş Kişi')).toBeNull();
+  expect(screen.getByLabelText('Ödemeyi aldım, Oda 201, Gelmemiş Kişi')).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByLabelText('Geldi, Oda 201, Gelmemiş Kişi'));
+  await fireEvent.press(screen.getByLabelText('Geldi olarak işaretle, Oda 201, Gelmemiş Kişi'));
   await waitFor(() =>
     expect(mockPost).toHaveBeenCalledWith(CHECK_IN, { params: { path: { pid: 'p-1' } }, body: { stayIds: ['S3'] } }),
   );
@@ -288,7 +288,7 @@ test('mixed CONFIRMED and OPTION rooms of one booking open the sheet with both',
     item('S2', '102', 'Ali Veli', { bookingId: 'B-1', status: 'OPTION', optionExpiresAt: '2099-12-06T10:00:00Z' }),
   ];
   await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
+  await fireEvent.press(await screen.findByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli'));
   expect(await screen.findByText('Hangi odalar geldi?')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Tamam' }));
   await waitFor(() =>
@@ -303,7 +303,7 @@ test('two rooms of one booking arriving today: Geldi opens the sheet and posts t
     item('S7', '103', 'Başka Kişi', { bookingId: 'B-2' }),
   ];
   await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
+  await fireEvent.press(await screen.findByLabelText('Geldi olarak işaretle, Oda 101, Ali Veli'));
   expect(mockPost).not.toHaveBeenCalled();
   expect(await screen.findByText('Hangi odalar geldi?')).toBeOnTheScreen();
   // Both rooms start ticked; untick the other one.
@@ -323,10 +323,10 @@ test('viewerSeesNoTodayButtons', async () => {
   await screen.findByText('Oda 101 · Ali Veli');
   expect(screen.getByText('Oda 104 · Gecikmiş Kişi')).toBeOnTheScreen();
   await openDepartures();
-  expect(screen.queryByText('Geldi')).toBeNull();
-  expect(screen.queryByText('Ödeme alındı')).toBeNull();
-  expect(screen.queryByLabelText(/^Geldi,/)).toBeNull();
-  expect(screen.queryByLabelText(/^Ödeme alındı,/)).toBeNull();
+  expect(screen.queryByText('Geldi olarak işaretle')).toBeNull();
+  expect(screen.queryByText('Ödemeyi aldım')).toBeNull();
+  expect(screen.queryByLabelText(/^Geldi olarak işaretle,/)).toBeNull();
+  expect(screen.queryByLabelText(/^Ödemeyi aldım,/)).toBeNull();
   // Still shows the unpaid marker and the rows.
   expect(screen.getByText('₺ Ödenmedi')).toBeOnTheScreen();
   // The warning is information, so a viewer sees it too (just no button).
@@ -481,16 +481,16 @@ test('the gelecek and çıkacak tiles are buttons that set the segment; boş oda
   expect(screen.queryByRole('button', { name: /boş oda/ })).toBeNull();
 });
 
-test('Geldi is a small pill beside the guest, Ödeme alındı one beside the payment state; the list leaves room for the Fab', async () => {
+test('the actions are full-width rows at the bottom of the card, Geldi first; the list leaves room for the Fab', async () => {
   data.departuresTomorrow = [item('S3', '201', 'Gelmemiş Kişi', { paymentReceived: false })];
   await render(wrap(<Today />));
   await openDepartures();
-  const geldi = await screen.findByLabelText('Geldi, Oda 201, Gelmemiş Kişi');
-  const odeme = screen.getByLabelText('Ödeme alındı, Oda 201, Gelmemiş Kişi');
-  expect(within(geldi.parent!).getByText('Oda 201 · Gelmemiş Kişi')).toBeOnTheScreen();
-  expect(within(odeme.parent!).getByText('₺ Ödenmedi')).toBeOnTheScreen();
-  for (const button of [geldi, odeme]) {
-    expect(StyleSheet.flatten(within(button).getByTestId('pill').props.style).backgroundColor).toBe(light.primarySoft);
-  }
+  await screen.findByText('Oda 201 · Gelmemiş Kişi');
+  const rows = screen.getAllByLabelText(/, Oda 201, Gelmemiş Kişi$/);
+  expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
+    'Geldi olarak işaretle, Oda 201, Gelmemiş Kişi',
+    'Ödemeyi aldım, Oda 201, Gelmemiş Kişi',
+  ]);
+  for (const row of rows) expect(StyleSheet.flatten(row.props.style)).toMatchObject({ borderTopWidth: 1, minHeight: hit.min });
   expect(StyleSheet.flatten(screen.getByTestId('today-scroll').props.contentContainerStyle).paddingBottom).toBe(FAB_SIZE + space.lg * 2);
 });
