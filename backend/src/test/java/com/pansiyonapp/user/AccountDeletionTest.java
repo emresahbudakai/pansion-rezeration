@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.jayway.jsonpath.JsonPath;
 import com.pansiyonapp.ApiTestBase;
-import com.pansiyonapp.auth.ExternalIdentityVerifier;
+import com.pansiyonapp.auth.GoogleIdentityVerifier;
 import com.pansiyonapp.auth.Provider;
 import com.pansiyonapp.auth.VerifiedIdentity;
 
@@ -29,7 +29,7 @@ class AccountDeletionTest extends ApiTestBase {
     private static final List<String> PENSION_TABLES = List.of("membership", "invite_code", "room_group", "room",
             "guest", "booking", "stay", "audit_log", "notification_log");
 
-    @MockitoBean ExternalIdentityVerifier verifier;
+    @MockitoBean GoogleIdentityVerifier verifier;
     @Autowired AccountDeletion accounts;
 
     /** A user that signed in with Google; the id token is the user's own random string. */

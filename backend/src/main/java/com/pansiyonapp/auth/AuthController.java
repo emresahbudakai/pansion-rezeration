@@ -1,5 +1,6 @@
 package com.pansiyonapp.auth;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,6 +12,7 @@ import com.pansiyonapp.common.CurrentUser;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -20,6 +22,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AuthController {
 
     record GoogleLoginRequest(@NotBlank String idToken) {
+    }
+
+    /** {@code name}: Apple gives it to the phone only at the first sign-in; used when the account is created. */
+    record AppleLoginRequest(@NotBlank String idToken, @Nullable @Size(max = 100) String name) {
+    }
+
+    record AppleRestoreRequest(@NotBlank String idToken) {
     }
 
     record RefreshRequest(@NotBlank String refreshToken) {
@@ -36,7 +45,7 @@ public class AuthController {
     @Operation(operationId = "loginGoogle")
     @PostMapping("/google")
     TokenPair google(@Valid @RequestBody GoogleLoginRequest req) {
-        return auth.login(Provider.GOOGLE, req.idToken());
+        return auth.login(Provider.GOOGLE, req.idToken(), null);
     }
 
     /** Cancels a pending account deletion (see 409 ACCOUNT_PENDING_DELETION of the login) and signs in. */
@@ -44,6 +53,19 @@ public class AuthController {
     @PostMapping("/google/restore")
     TokenPair restoreGoogle(@Valid @RequestBody GoogleLoginRequest req) {
         return auth.restore(Provider.GOOGLE, req.idToken());
+    }
+
+    @Operation(operationId = "loginApple")
+    @PostMapping("/apple")
+    TokenPair apple(@Valid @RequestBody AppleLoginRequest req) {
+        return auth.login(Provider.APPLE, req.idToken(), req.name());
+    }
+
+    /** Same as {@code /google/restore}, for an account opened with Apple. */
+    @Operation(operationId = "restoreApple")
+    @PostMapping("/apple/restore")
+    TokenPair restoreApple(@Valid @RequestBody AppleRestoreRequest req) {
+        return auth.restore(Provider.APPLE, req.idToken());
     }
 
     @Operation(operationId = "refreshToken")

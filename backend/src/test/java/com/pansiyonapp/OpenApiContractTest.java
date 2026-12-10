@@ -50,6 +50,7 @@ class OpenApiContractTest extends ApiTestBase {
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/google'].post.security").isEmpty())
+                .andExpect(jsonPath("$.paths['/api/auth/apple'].post.security").isEmpty())
                 .andExpect(jsonPath("$.paths['/api/config'].get.security").isEmpty())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 

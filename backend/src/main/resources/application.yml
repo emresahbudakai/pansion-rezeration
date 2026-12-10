@@ -44,6 +44,9 @@ app:
   google:
     # comma-separated: Android, iOS and web client IDs
     client-ids: ${GOOGLE_CLIENT_IDS:}
+  apple:
+    # the iOS bundle identifier (mobile/app.json): the audience of Apple's ID tokens
+    client-id: com.pansiyonapp.app
   min-supported-version: 1.0.0
   expo:
     base-url: https://exp.host/--/api/v2/push

@@ -34,9 +34,12 @@ public class AuthService {
         this.clock = clock;
     }
 
+    /** @param name used for a new account when the token carries none (Apple); may be null */
     @Transactional
-    public TokenPair login(Provider provider, String idToken) {
-        return loginVerified(verify(provider, idToken));
+    public TokenPair login(Provider provider, String idToken, String name) {
+        VerifiedIdentity id = verify(provider, idToken);
+        return loginVerified(id.name() != null ? id
+                : new VerifiedIdentity(id.provider(), id.subject(), id.email(), name));
     }
 
     /** Brings an account held for deletion back, then signs in. */
@@ -76,7 +79,7 @@ public class AuthService {
 
     private UUID createUser(VerifiedIdentity id) {
         Instant now = clock.instant();
-        // app_user.name is NOT NULL; Google may omit name.
+        // app_user.name is NOT NULL; the name may be missing.
         String name = id.name() != null && !id.name().isBlank() ? id.name()
                 : id.email() != null ? id.email() : "";
         UUID userId = users.save(new AppUser(name, id.email(), now)).getId();

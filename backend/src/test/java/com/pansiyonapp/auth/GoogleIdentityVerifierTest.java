@@ -108,7 +108,7 @@ class GoogleIdentityVerifierTest {
     void unreachableJwksWithRealDecoderIs503() throws Exception {
         // Same build path as production, pointed at a port that refuses connections (fails fast).
         GoogleIdentityVerifier down = new GoogleIdentityVerifier(
-                GoogleIdentityVerifier.jwksDecoder("http://127.0.0.1:1/certs"), List.of(CLIENT_ID));
+                IdTokens.jwksDecoder("http://127.0.0.1:1/certs"), List.of(CLIENT_ID));
         String token = token("https://accounts.google.com", CLIENT_ID, Instant.now().plusSeconds(600));
         assertThatThrownBy(() -> down.verify(token)).isInstanceOfSatisfying(ApiException.class, e -> {
             assertThat(e.getStatus()).isEqualTo(503);
