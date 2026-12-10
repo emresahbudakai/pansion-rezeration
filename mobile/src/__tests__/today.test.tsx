@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import '@/i18n';
+import { light } from '@/theme/colors';
 import { space } from '@/theme/tokens';
 import { DialogProvider } from '@/ui/Dialog';
 import { FAB_SIZE } from '@/ui/Fab';
@@ -424,6 +425,10 @@ test('summary shows arrivals, departures and free rooms', async () => {
   expect(screen.getByText('3')).toBeOnTheScreen();
   expect(screen.getByText('1')).toBeOnTheScreen();
   expect(screen.getByText('14')).toBeOnTheScreen();
+  // Each number has its own colour: arrivals, departures, free rooms.
+  expect(screen.getByText('3')).toHaveStyle({ color: light.primary });
+  expect(screen.getByText('1')).toHaveStyle({ color: light.departure });
+  expect(screen.getByText('14')).toHaveStyle({ color: light.text });
   expect(mockGet).toHaveBeenCalledWith('/api/pensions/{pid}/availability', {
     params: { path: { pid: 'p-1' }, query: { checkIn: '2026-12-05', checkOut: '2026-12-06', guests: 1 } },
   });

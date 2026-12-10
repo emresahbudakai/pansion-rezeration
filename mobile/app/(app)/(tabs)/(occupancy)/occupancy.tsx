@@ -21,10 +21,10 @@ import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { Fab } from '@/ui/Fab';
 import { IconButton } from '@/ui/IconButton';
+import { IconToggle } from '@/ui/IconToggle';
 import { Pill } from '@/ui/Pill';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { Segmented } from '@/ui/Segmented';
 
 // The window loaded at once (backend max 31); five days fit on screen, the rest scroll sideways.
 const DAYS = 30;
@@ -74,16 +74,20 @@ export default function Occupancy() {
     <Screen scroll={view === 'search'}>
       <ScreenHeader
         title={t('tabs.occupancy')}
-        right={view === 'table' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}
-      />
-      <Segmented
-        accessibilityLabel={t('occupancy.views')}
-        options={[
-          { key: 'table', label: t('occupancy.viewTable') },
-          { key: 'search', label: t('occupancy.viewSearch') },
-        ]}
-        value={view}
-        onChange={(key) => choose(key as OccupancyView)}
+        right={
+          <View style={styles.headerRight}>
+            {view === 'table' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}
+            <IconToggle<OccupancyView>
+              accessibilityLabel={t('occupancy.views')}
+              options={[
+                { key: 'table', icon: 'occupancy', label: t('occupancy.viewTable') },
+                { key: 'search', icon: 'search', label: t('occupancy.viewSearch') },
+              ]}
+              value={view}
+              onChange={choose}
+            />
+          </View>
+        }
       />
       {view === 'table' ? (
         <WeekTable shifted={shifted} setShifted={setShifted} grid={grid} />
@@ -192,6 +196,7 @@ function WeekTable({
 }
 
 const styles = StyleSheet.create({
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   fill: { flex: 1, gap: space.sm },
   periodBar: { flexDirection: 'row', alignItems: 'center' },
   periodTitle: { flex: 1, textAlign: 'center' },

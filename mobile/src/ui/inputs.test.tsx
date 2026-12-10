@@ -6,7 +6,7 @@ import '@/i18n';
 import { hit } from '@/theme/tokens';
 
 import { DismissKeyboard } from './Screen';
-import { NightsPicker } from './NightsPicker';
+import { StayDates } from './StayDates';
 import { Stepper } from './Stepper';
 import { pickerDateToTime, timeToPickerDate, TimeField } from './TimeField';
 
@@ -55,30 +55,49 @@ describe('Stepper', () => {
   });
 });
 
-describe('NightsPicker', () => {
-  test('a chip selects that many nights and the checkout line follows', async () => {
-    const onChange = jest.fn();
-    await render(<NightsPicker checkIn="2026-12-07" nights={5} onChange={onChange} max={30} />);
-    expect(screen.getByText(/12 Aralık/)).toBeOnTheScreen();
+describe('StayDates', () => {
+  const originalOs = Platform.OS;
+  afterEach(() => {
+    Platform.OS = originalOs;
+    jest.restoreAllMocks();
+  });
+  const props = { checkIn: '2026-12-07', checkOut: '2026-12-12', onCheckIn: jest.fn(), onNights: jest.fn(), max: 30 };
+
+  test('shows both days, the nights between them, and the matching chip picked', async () => {
+    await render(<StayDates {...props} />);
+    expect(screen.getByText('7 Ara')).toBeOnTheScreen();
+    expect(screen.getByText('Pazartesi')).toBeOnTheScreen();
+    expect(screen.getByText('12 Ara')).toBeOnTheScreen();
+    expect(screen.getByText('Cumartesi')).toBeOnTheScreen();
+    expect(screen.getByText('5 gece')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '5 gece', selected: true })).toBeOnTheScreen();
+  });
+
+  test('a chip and − / + change the nights', async () => {
+    const onNights = jest.fn();
+    await render(<StayDates {...props} onNights={onNights} />);
     await fireEvent.press(screen.getByRole('button', { name: '3 gece' }));
-    expect(onChange).toHaveBeenCalledWith(3);
+    await fireEvent.press(screen.getByRole('button', { name: 'Artır' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Azalt' }));
+    expect(onNights.mock.calls).toEqual([[3], [6], [4]]);
   });
-});
 
-describe('NightsPicker chips', () => {
-  test('the chips show bare numbers and share one row', async () => {
-    await render(<NightsPicker checkIn="2026-12-07" nights={2} onChange={jest.fn()} max={30} />);
+  test('picking a departure day gives the nights up to it', async () => {
+    Platform.OS = 'android';
+    const onNights = jest.fn();
+    const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => undefined as never);
+    await render(<StayDates {...props} onNights={onNights} />);
+    await fireEvent.press(screen.getByRole('button', { name: /^Çıkış/ }));
+    open.mock.calls[0][0].onValueChange?.({} as never, new Date(2026, 11, 16, 12));
+    expect(onNights).toHaveBeenCalledWith(9);
+  });
+
+  test('the chips share one row of bare numbers; 10 only when max allows it', async () => {
+    const { rerender } = await render(<StayDates {...props} />);
     const chip = screen.getByRole('button', { name: '10 gece' });
-    expect(within(screen.getByRole('button', { name: '1 gece' })).getByText('1')).toBeOnTheScreen();
+    expect(within(chip).getByText('10')).toBeOnTheScreen();
     expect(StyleSheet.flatten(chip.props.style).flex).toBe(1);
-    expect(StyleSheet.flatten(chip.parent?.props.style).flexWrap).toBeUndefined();
-  });
-
-  test('shows the 10 chip only when max allows it', async () => {
-    const { rerender } = await render(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={30} />);
-    expect(screen.getByRole('button', { name: '10 gece' })).toBeOnTheScreen();
-    await rerender(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={9} />);
+    await rerender(<StayDates {...props} max={9} />);
     expect(screen.queryByRole('button', { name: '10 gece' })).toBeNull();
   });
 });
