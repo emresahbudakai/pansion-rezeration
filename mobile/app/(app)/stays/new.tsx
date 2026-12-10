@@ -49,6 +49,7 @@ import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { FormCancel, useFormCancel } from '@/ui/FormCancel';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { Segmented } from '@/ui/Segmented';
 import { StayDates } from '@/ui/StayDates';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
@@ -166,7 +167,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [guestPresent, setGuestPresent] = useState<boolean | null>(null);
   const [depositReceived, setDepositReceived] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
-  const [optionOpen, setOptionOpen] = useState(false);
+  const [asOption, setAsOption] = useState(false);
   const [optionTouched, setOptionTouched] = useState(false);
   const [expiryArrival, setExpiryArrival] = useState(initial.checkIn);
   const [initialExpiry] = useState(() => defaultOptionExpiry(tz, initial.checkIn));
@@ -177,7 +178,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const roomTaken = useRoomTaken();
   const queryClient = useQueryClient();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Set when "Opsiyonlu kaydet" opens the end day/time: the next layout scrolls them into view.
+  // Set when "Opsiyonlu" opens the end day/time: the next layout scrolls them into view.
   const revealOption = useRef(false);
 
   // --- guest lookup by phone (decision 7) ---
@@ -297,6 +298,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const roomsById = new Map(rooms.map((r) => [r.id, r]));
   const roomName = (id: string) => roomLabel(roomsById.get(id)?.name ?? '');
   const pastArrival = anyPastArrival({ today, checkIn, checkOut, rooms: lines });
+  // A stay that has already begun cannot be an option.
+  const isOption = asOption && !pastArrival;
   const askPresent = anyNeedsGuestPresent({ today, checkIn, checkOut, rooms: lines });
   // The option should end before the first guest arrives, whichever room that is.
   const arrival = firstArrival({ today, checkIn, checkOut, rooms: lines });
@@ -327,6 +330,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     guestPresent !== null ||
     depositReceived ||
     depositAmount !== '' ||
+    asOption ||
     optionTouched;
   const cancel = useFormCancel(dirty);
 
@@ -376,7 +380,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   // notice (and its "Yine de kaydet", which would resend the old body) is no longer shown.
   const unchanged =
     sent !== null &&
-    JSON.stringify(buildBookingRequest(form(sent.option))) === JSON.stringify({ ...sent, overrideOptions: false });
+    JSON.stringify(buildBookingRequest(form(isOption))) === JSON.stringify({ ...sent, overrideOptions: false });
   const error = unchanged ? save.error : null;
   const apiError = error instanceof ApiError ? error : null;
   let notice: string[] = [];
@@ -448,29 +452,12 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         />
       ) : null}
       <Button
-        title={t('common.save')}
+        title={t(isOption ? 'stays.saveOption' : 'common.save')}
         fullWidth
         disabled={!canSave || save.isPending || waiting}
-        loading={waiting || (save.isPending && sent?.option === false)}
-        onPress={() => void send(buildBookingRequest(form(false)), true)}
+        loading={waiting || save.isPending}
+        onPress={() => void send(buildBookingRequest(form(isOption)), true)}
       />
-      {!pastArrival ? (
-        <Button
-          title={t('stays.saveOption')}
-          variant="secondary"
-          fullWidth
-          disabled={!canSave || save.isPending || waiting}
-          loading={waiting || (save.isPending && sent?.option === true)}
-          onPress={() => {
-            if (optionOpen) {
-              void send(buildBookingRequest(form(true)), true);
-              return;
-            }
-            revealOption.current = true;
-            setOptionOpen(true);
-          }}
-        />
-      ) : null}
       <Button variant="quiet" title={t('common.cancel')} onPress={cancel} fullWidth />
     </ActionBar>
   );
@@ -573,10 +560,34 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           </>
         ) : null}
 
-        {!pastArrival && optionOpen ? (
+        {!pastArrival ? (
           <>
-            <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={changeOptionDay} />
-            <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={changeOptionTime} />
+            <SectionHeader title={t('stays.bookingType')} />
+            <Segmented
+              accessibilityLabel={t('stays.bookingType')}
+              options={[
+                { key: 'firm', label: t('stays.typeFirm') },
+                { key: 'option', label: t('stays.kind.option') },
+              ]}
+              value={asOption ? 'option' : 'firm'}
+              onChange={(key) => {
+                revealOption.current = key === 'option' && !asOption;
+                setAsOption(key === 'option');
+              }}
+            />
+          </>
+        ) : null}
+        {isOption ? (
+          <>
+            <View style={styles.optionEnd}>
+              <View style={styles.optionField}>
+                <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={changeOptionDay} />
+              </View>
+              <View style={styles.optionField}>
+                <TimeField label={t('stays.optionUntilTime')} value={optionTime} onChange={changeOptionTime} />
+              </View>
+            </View>
+            <Text style={[type.caption, { color: colors.textMuted }]}>{t('stays.optionHint')}</Text>
             {optionEndsAfterArrival(zonedDateTimeToIso(optionDay, optionTime, tz), arrival, tz) ? (
               <Text style={[type.body, { color: colors.status.attention.color }]}>{t('stays.optionAfterArrival')}</Text>
             ) : null}
@@ -593,4 +604,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
   question: { gap: space.sm },
+  optionEnd: { flexDirection: 'row', gap: space.sm },
+  optionField: { flex: 1 },
 });
