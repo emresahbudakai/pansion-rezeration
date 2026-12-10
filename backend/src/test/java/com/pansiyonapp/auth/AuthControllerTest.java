@@ -101,7 +101,7 @@ class AuthControllerTest extends IntegrationTest {
     void deletedAccountGives409() throws Exception {
         loginGoogle("good").andExpect(status().isOk());
         jdbc.update("""
-                update app_user set deleted_at = now() where id = (select user_id from auth_identity
+                update app_user set deleted_at = now(), purge_after = now() where id = (select user_id from auth_identity
                 where provider_subject = ?)""", sub);
         loginGoogle("good").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING_DELETION"));

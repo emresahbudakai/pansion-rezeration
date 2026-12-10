@@ -39,6 +39,13 @@ public class AuthController {
         return auth.login(Provider.GOOGLE, req.idToken());
     }
 
+    /** Cancels a pending account deletion (see 409 ACCOUNT_PENDING_DELETION of the login) and signs in. */
+    @Operation(operationId = "restoreGoogle")
+    @PostMapping("/google/restore")
+    TokenPair restoreGoogle(@Valid @RequestBody GoogleLoginRequest req) {
+        return auth.restore(Provider.GOOGLE, req.idToken());
+    }
+
     @Operation(operationId = "refreshToken")
     @PostMapping("/refresh")
     TokenPair refresh(@Valid @RequestBody RefreshRequest req) {

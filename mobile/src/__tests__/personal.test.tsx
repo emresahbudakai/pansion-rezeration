@@ -14,10 +14,13 @@ const mockDelete = jest.fn();
 const mockClear = jest.fn();
 const mockRefreshMe = jest.fn();
 let mockManage = false;
+let mockRole = 'EDITOR';
+const mockDeleteAccount = jest.fn();
 
 jest.mock('@/session/SessionProvider', () => ({
   useSession: () => ({
-    me: { id: 'u-2', name: 'Ayşe', memberships: [{ pensionId: 'p-1' }, { pensionId: 'p-2' }] },
+    me: { id: 'u-2', name: 'Ayşe', memberships: [{ pensionId: 'p-1', role: mockRole }, { pensionId: 'p-2', role: 'VIEWER' }] },
+    deleteAccount: (...a: unknown[]) => mockDeleteAccount(...a),
     activePensionId: 'p-1',
     activeMembership: { pensionId: 'p-1', pensionName: 'Köy Pansiyon', role: 'EDITOR', notificationsEnabled: false },
     refreshMe: (...a: unknown[]) => mockRefreshMe(...a),
@@ -149,4 +152,45 @@ test('leave is a danger button (red text) like every destructive action', async 
   await render(wrap(<Personal />));
   const leave = screen.getByRole('button', { name: 'Pansiyondan ayrıl' });
   expect(StyleSheet.flatten(within(leave).getByText('Pansiyondan ayrıl').props.style).color).toBe(light.danger);
+});
+
+describe('Hesabımı sil', () => {
+  beforeEach(() => {
+    mockRole = 'EDITOR';
+    mockDeleteAccount.mockReset().mockResolvedValue(undefined);
+    mockRefreshMe.mockResolvedValue(undefined);
+  });
+  const press = async () => {
+    await render(wrap(<Personal />));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hesabımı sil' }));
+  };
+  const inDialog = (name: string) => within(screen.getByTestId('dialog')).getByRole('button', { name });
+
+  test('an employee is asked first, then the account is deleted', async () => {
+    await press();
+    expect(screen.getByText(/Girdiğiniz rezervasyonlar pansiyonda kalır/)).toBeOnTheScreen();
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    await fireEvent.press(inDialog('Hesabımı sil'));
+    await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledWith([]));
+  });
+
+  test('Vazgeç keeps the account', async () => {
+    await press();
+    await fireEvent.press(inDialog('Vazgeç'));
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+  });
+
+  test('a failure is shown', async () => {
+    mockDeleteAccount.mockRejectedValue(new Error('x'));
+    await press();
+    await fireEvent.press(inDialog('Hesabımı sil'));
+    expect(await screen.findByText('Bir şeyler ters gitti. Lütfen tekrar deneyin.')).toBeOnTheScreen();
+  });
+
+  test('an owner, also of a pension that is not the active one, goes to the page that says what is lost', async () => {
+    mockRole = 'OWNER';
+    await press();
+    expect(mockPush).toHaveBeenCalledWith('/settings/delete-account');
+    expect(screen.queryByTestId('dialog')).toBeNull();
+  });
 });

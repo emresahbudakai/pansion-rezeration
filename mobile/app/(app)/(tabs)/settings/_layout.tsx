@@ -21,6 +21,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="member/[uid]" options={pushed(t('team.memberTitle'))} />
       <Stack.Screen name="invite/[iid]" options={pushed(t('team.inviteTitle'))} />
       <Stack.Screen name="personal" options={pushed(t('settings.personal'))} />
+      <Stack.Screen name="delete-account" options={pushed(t('deleteAccount.title'))} />
     </Stack>
   );
 }

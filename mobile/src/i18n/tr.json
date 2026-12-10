@@ -75,6 +75,7 @@
     "REFRESH_INVALID": "Oturumunuz sona erdi. Lütfen yeniden giriş yapın.",
     "REFRESH_REUSED": "Güvenliğiniz için oturumunuz kapatıldı. Lütfen yeniden giriş yapın.",
     "TOO_MANY_ATTEMPTS": "Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.",
+    "OWNED_PENSIONS_CHANGED": "Pansiyon bilgileriniz değişti. Kontrol edip tekrar deneyin.",
     "ACCOUNT_PENDING_DELETION": "Bu hesap silinmek üzere. Giriş yapılamaz.",
     "INVITE_NOT_FOUND": "Bu davet kodu artık geçerli değil.",
     "PUSH_UNAVAILABLE": "Bildirim servisine şu an ulaşılamıyor. Biraz sonra tekrar deneyin.",
@@ -216,7 +217,7 @@
     "removeTitle": "Ekipten çıkarılsın mı?",
     "removeMessage": "{{name}} artık bu pansiyona erişemeyecek.",
     "accessRemovedTitle": "Erişiminiz kaldırıldı",
-    "accessRemovedMessage": "Pansiyonun sahibi sizi ekipten çıkardı. Tekrar katılmak için yeni bir davet kodu isteyin.",
+    "accessRemovedMessage": "Pansiyonun sahibi sizi ekipten çıkarmış ya da pansiyonu silmiş. Tekrar katılmak için sahibinden yeni bir davet kodu isteyin.",
     "ownerLocked": "Sahibin rolü değiştirilemez.",
     "memberTitle": "Üye"
   },
@@ -361,7 +362,28 @@
     "switchPension": "Çalışılan pansiyonu değiştir",
     "leave": "Pansiyondan ayrıl",
     "leaveTitle": "Pansiyondan ayrılınsın mı?",
-    "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak."
+    "leaveMessage": "{{pension}} pansiyonuna erişiminiz kalkacak.",
+    "account": "Hesap"
+  },
+  "deleteAccount": {
+    "title": "Hesabımı sil",
+    "confirmTitle": "Hesabınız silinsin mi?",
+    "confirmMessage": "Adınız, e-postanız ve girişiniz hemen silinir, çalıştığınız pansiyona erişiminiz kalkar. Girdiğiniz rezervasyonlar pansiyonda kalır. Bu işlem geri alınamaz.",
+    "ownerIntro": "Hesabınızla birlikte sahibi olduğunuz pansiyon da silinir: {{pensions}}.",
+    "lost": {
+      "rooms": "Odalar ve katlar",
+      "stays": "Bütün rezervasyonlar ve ödeme bilgileri",
+      "guests": "Misafirlerin adları ve telefonları",
+      "team": "Ekibin erişimi"
+    },
+    "hold": "30 gün içinde tekrar giriş yaparsanız vazgeçebilirsiniz. Sonra hiçbir şey geri getirilemez.",
+    "typeName": "Onaylamak için pansiyonun adını yazın",
+    "typeThisName": "Onaylamak için yazın: {{name}}",
+    "submitOwner": "Hesabımı ve pansiyonu sil",
+    "pendingTitle": "Hesabınız siliniyor",
+    "pendingMessage": "{{pensions}} {{date}} günü kalıcı olarak silinecek.",
+    "pendingRestore": "Vazgeçerseniz odalar, rezervasyonlar, misafirler ve ekip olduğu gibi geri gelir.",
+    "restore": "Silmekten vazgeç"
   },
   "occupancy": {
     "viewTable": "Tablo",

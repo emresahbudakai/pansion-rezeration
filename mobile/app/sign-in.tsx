@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { GoogleUnavailableError } from '@/auth/google';
+import { PendingDeletionNotice } from '@/session/PendingDeletionNotice';
 import { useSession } from '@/session/SessionProvider';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -16,7 +17,7 @@ import { TextField } from '@/ui/TextField';
 export default function SignIn() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { signInWithGoogle, signInDev } = useSession();
+  const { signInWithGoogle, signInDev, pendingDeletion } = useSession();
   const [busy, setBusy] = useState<'google' | 'dev' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
@@ -32,6 +33,8 @@ export default function SignIn() {
       setBusy(null);
     }
   }
+
+  if (pendingDeletion) return <PendingDeletionNotice pending={pendingDeletion} />;
 
   return (
     <Screen scroll>

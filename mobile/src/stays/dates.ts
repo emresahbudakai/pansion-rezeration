@@ -75,6 +75,11 @@ export function formatDay(day: string): string {
   return dayFormat.format(utcNoon(day));
 }
 
+/** An instant as the phone's calendar day: '9 Ocak 2027 Cumartesi' */
+export function formatFullDate(iso: string): string {
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }).format(new Date(iso));
+}
+
 const weekdayShort = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'short' });
 const weekdayLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', weekday: 'long' });
 const monthLong = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC', month: 'long' });

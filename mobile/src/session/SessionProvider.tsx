@@ -17,6 +17,9 @@ import { isVersionSupported } from './version';
 
 type MeDto = components['schemas']['MeDto'];
 
+/** An owner's account waiting to be destroyed; nobody is signed in, the id token is kept to undo it. */
+export type PendingDeletion = { purgeAfter: string; pensionNames: string[]; idToken: string };
+
 type Session = {
   status: 'loading' | 'signedOut' | 'signedIn';
   me: MeDto | null;
@@ -37,6 +40,12 @@ type Session = {
   /** The user was removed from the pension they were using; the notice is due until dismissed. */
   accessRemoved: boolean;
   dismissAccessRemoved(): void;
+  /** Deletes the account (and the pensions the user owns, which the caller has confirmed), then signs out. */
+  deleteAccount(ownedPensionIds: string[]): Promise<void>;
+  /** Set when a sign-in found an account held for deletion. */
+  pendingDeletion: PendingDeletion | null;
+  restoreAccount(): Promise<void>;
+  dismissPendingDeletion(): Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -64,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [startError, setStartError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const [accessRemoved, setAccessRemoved] = useState(false);
+  const [pendingDeletion, setPendingDeletion] = useState<PendingDeletion | null>(null);
   const generation = useRef(0);
 
   // Returns false when the session was signed out meanwhile: the result is dropped.
@@ -177,9 +187,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     const idToken = await googleIdToken();
     if (idToken === null) return; // cancelled: not an error
-    const tokens = unwrap(await api.POST('/api/auth/google', { body: { idToken } }));
+    let tokens: Tokens;
+    try {
+      tokens = unwrap(await api.POST('/api/auth/google', { body: { idToken } }));
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.code !== 'ACCOUNT_PENDING_DELETION' || !e.problem?.purgeAfter) throw e;
+      setPendingDeletion({ purgeAfter: e.problem.purgeAfter, pensionNames: e.problem.names ?? [], idToken });
+      return;
+    }
     await completeSignIn(tokens);
   }, [completeSignIn]);
+
+  const restoreAccount = useCallback(async () => {
+    if (!pendingDeletion) return;
+    const tokens = unwrap(await api.POST('/api/auth/google/restore', { body: { idToken: pendingDeletion.idToken } }));
+    await completeSignIn(tokens);
+    setPendingDeletion(null);
+  }, [pendingDeletion, completeSignIn]);
+
+  const dismissPendingDeletion = useCallback(async () => {
+    setPendingDeletion(null);
+    await googleSignOut(); // so the next sign-in asks which Google account
+  }, []);
 
   const signInDev = useCallback(
     async (email: string, name?: string) => {
@@ -219,6 +248,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await googleSignOut();
   }, [markSignedOut]);
 
+  const deleteAccount = useCallback(
+    async (ownedPensionIds: string[]) => {
+      unwrap(await api.POST('/api/me/deletion', { body: { ownedPensionIds } }));
+      await signOut();
+    },
+    [signOut],
+  );
+
   const value = useMemo<Session>(() => {
     const activeMembership = me?.memberships.find((m) => m.pensionId === activePensionId) ?? null;
     return {
@@ -237,8 +274,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refreshMe: loadMe,
       accessRemoved,
       dismissAccessRemoved: () => setAccessRemoved(false),
+      deleteAccount,
+      pendingDeletion,
+      restoreAccount,
+      dismissPendingDeletion,
     };
-  }, [status, me, activePensionId, accessRemoved, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+  }, [status, me, activePensionId, accessRemoved, deleteAccount, pendingDeletion, restoreAccount, dismissPendingDeletion, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -1013,6 +1013,37 @@
         }
       }
     },
+    "/api/me/deletion" : {
+      "post" : {
+        "tags" : [ "Me" ],
+        "operationId" : "deleteAccount",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invites/accept" : {
       "post" : {
         "tags" : [ "Team" ],
@@ -1148,6 +1179,44 @@
           }
         },
         "security" : [ ]
+      }
+    },
+    "/api/auth/google/restore" : {
+      "post" : {
+        "tags" : [ "Auth" ],
+        "operationId" : "restoreGoogle",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoogleLoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenPair"
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/pensions/{pid}" : {
@@ -2624,6 +2693,20 @@
         },
         "required" : [ "failed", "sent" ]
       },
+      "DeleteAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ownedPensionIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "ownedPensionIds" ]
+      },
       "AcceptRequest" : {
         "type" : "object",
         "properties" : {
@@ -3467,10 +3550,15 @@
           },
           "names" : {
             "type" : "array",
-            "description" : "ROOM_NAME_TAKEN: the names already in use.",
+            "description" : "ROOM_NAME_TAKEN: the names already in use. ACCOUNT_PENDING_DELETION: the pensions that go too.",
             "items" : {
               "type" : "string"
             }
+          },
+          "purgeAfter" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "ACCOUNT_PENDING_DELETION: when the account is destroyed."
           },
           "stays" : {
             "type" : "array",

@@ -98,6 +98,7 @@ public class TeamService {
     @Transactional(noRollbackFor = ApiException.class)
     public JoinedDto accept(String rawCode) {
         UUID userId = CurrentUser.id();
+        users.requireActive(userId);
         Instant now = clock.instant();
         long failed = attempts.countByUserIdAndSuccessFalseAndAttemptedAtAfter(userId, now.minus(ATTEMPT_WINDOW));
         if (failed >= MAX_FAILED_ATTEMPTS) {

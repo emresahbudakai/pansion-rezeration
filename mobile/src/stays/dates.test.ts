@@ -1,4 +1,5 @@
 import {
+  formatFullDate,
   addDays,
   dayIn,
   daysFrom,
@@ -107,4 +108,8 @@ test('formatMonths names the month(s) of a window', () => {
 test('formatRange same month and across months', () => {
   expect(formatRange('2026-12-05', '2026-12-08')).toBe('5–8 Aralık');
   expect(formatRange('2026-11-30', '2026-12-02')).toBe('30 Kasım – 2 Aralık');
+});
+
+test('formatFullDate spells the whole date out', () => {
+  expect(formatFullDate('2027-01-09T12:00:00Z')).toBe('9 Ocak 2027 Cumartesi');
 });
