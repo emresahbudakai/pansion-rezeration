@@ -171,6 +171,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Ek (c0edd83, grup af54f85b; çizimi kullanıcı onayladı): Bugün kartlarında işlemler kartın altında çizgiyle ayrılmış tam genişlikte satır: "Geldi olarak işaretle", "Ödemeyi aldım" (`src/ui/CardActions.tsx`); Takvim'deki Bugün düğmesi çerçeveli. Kural: görünüm değişikliğinde önce çizim resim olarak gösterilir, onaydan sonra kod yazılır.
 - Ek (1e32e1d, grup d343c04a): takvim açıklaması çubukların küçük kopyası (ikisi de `src/stays/barLook.tsx` kullanır); "Çıktı" sadece geçmiş günlere bakarken, "Opsiyon süresi doldu" sadece ekranda öyle kayıt varken listelenir.
 - Ek (3bb94b0, grup 227e3d42; çizimi kullanıcı onayladı): yeni rezervasyonda "Rezervasyon türü: Kesin | Opsiyonlu" seçimi, Opsiyonlu'da bitiş günü ve saati yan yana, altta tek kaydet düğmesi ("Kaydet" / "Opsiyonlu kaydet"). Sebep: eskiden opsiyon süresi açıkken "Kaydet"e basınca opsiyon sessizce düşüyordu.
+- Ek (43a6643, grup b5e360da): ekipten çıkarılan kişinin uygulaması pansiyondan kendiliğinden çıkar. Pansiyon isteği 404 dönünce `/me` yeniden sorulur; üyelik yoksa önbellek ve arama geçmişi silinir, "Erişiminiz kaldırıldı" penceresi çıkar, başka pansiyonu varsa seçim, yoksa ilk kurulum ekranı açılır. Çıkarma özelliği zaten vardı (Ayarlar > Ekip > kişi > Ekipten çıkar). Opsiyon bildirimi ekranı uyandırmıyor: uygulama değil telefon ayarı (Samsung'da "Kısa" açılır pencere stili), kod değişmedi.
 
 ## Sonraki planlara kalanlar
 
@@ -197,7 +198,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Opsiyon süresi alanları new.tsx ile detay ekranında tekrar ediyor.
   - formatRange yılı yazmıyor.
   - Misafir ekranında süresi dolmuş opsiyon gösterilmiyor (`GuestStay`'de bitiş zamanı yok).
-- Plan 4'ten küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
+- Plan 4'ten küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca (çıkaran kişide) bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
 - Cihazda elle denenecekler (development build gerekince): bildirime dokununca soğuk açılışta doğru ekran, Android geri tuşu, başlıkların altında çift boşluk olup olmadığı, internet yok bandı, Google girişi. Plan 5'ten: Android'de klavye formdaki alanları kapatıyor mu, Hermes'te tarih ve para biçimi (Intl tr-TR), iOS tarih seçicide ay değiştirme, Bugün'de bildirimle bölüme kaydırma.
 - Backend küçükleri (Aşama 2'ye): hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0).
 - Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
