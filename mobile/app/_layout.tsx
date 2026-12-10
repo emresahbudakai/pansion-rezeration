@@ -12,6 +12,7 @@ import '@/i18n';
 import { errorMessage } from '@/api/errors';
 import { queryClient } from '@/api/queryClient';
 import { configureNotificationHandler } from '@/notifications/push';
+import { AccessRemovedNotice } from '@/session/AccessRemovedNotice';
 import { resolveStartRoute, type StartRoute } from '@/session/resolveStartRoute';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
 import { applyThemePreference, loadThemePreference } from '@/theme/themePreference';
@@ -130,6 +131,7 @@ export default function RootLayout() {
             <View style={styles.fill}>
               <Gate />
             </View>
+            <AccessRemovedNotice />
           </DialogProvider>
         </SessionProvider>
       </QueryClientProvider>

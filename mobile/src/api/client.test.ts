@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, setPensionMissingHandler } from './client';
 import { ApiError, unwrap } from './errors';
 
 jest.mock('../auth/tokenStore', () => ({
@@ -50,4 +50,31 @@ test('fast request is not affected by the timeout', async () => {
   expect(data).toEqual({ id: 'u-1' });
   // The timer is cleared once the response arrives, so nothing is left to abort it later.
   expect(jest.getTimerCount()).toBe(0);
+});
+
+describe('a 404 inside a pension', () => {
+  const answer = (status: number) => {
+    global.fetch = jest.fn(
+      async () => new Response(JSON.stringify({ code: 'NOT_FOUND' }), { status, headers: { 'Content-Type': 'application/json' } }),
+    ) as unknown as typeof fetch;
+  };
+  const getPension = () => api.GET('/api/pensions/{pid}', { baseUrl: BASE, params: { path: { pid: 'p-1' } } });
+
+  test('asks the session to check the membership', async () => {
+    const handler = jest.fn();
+    setPensionMissingHandler(handler);
+    answer(404);
+    await getPension();
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  test('other answers and other paths do not', async () => {
+    const handler = jest.fn();
+    setPensionMissingHandler(handler);
+    answer(403);
+    await getPension();
+    answer(404);
+    await api.GET('/api/me', { baseUrl: BASE });
+    expect(handler).not.toHaveBeenCalled();
+  });
 });

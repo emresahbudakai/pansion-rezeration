@@ -11,7 +11,7 @@ const m = (id: string): Membership => ({
   notificationsEnabled: true,
 });
 
-const base: StartState = { versionOk: true, signedIn: true, memberships: [m('a')], activePensionId: null };
+const base: StartState = { versionOk: true, signedIn: true, memberships: [m('a')], activePensionId: 'a' };
 
 test('old version wins over everything', () => {
   expect(resolveStartRoute({ ...base, versionOk: false, signedIn: false })).toBe('/update-required');
@@ -33,20 +33,20 @@ test('no memberships → onboarding', () => {
   expect(resolveStartRoute({ ...base, memberships: [] })).toBe('/onboarding');
 });
 
-test('single membership is chosen automatically', () => {
+test('the active pension is a membership → occupancy', () => {
   expect(resolveStartRoute(base)).toBe('/occupancy');
 });
 
 test('several memberships, none remembered → choose-pension', () => {
-  expect(resolveStartRoute({ ...base, memberships: [m('a'), m('b')] })).toBe('/choose-pension');
+  expect(resolveStartRoute({ ...base, memberships: [m('a'), m('b')], activePensionId: null })).toBe('/choose-pension');
 });
 
 test('remembered pension no longer a membership → choose-pension', () => {
   expect(resolveStartRoute({ ...base, memberships: [m('a'), m('b')], activePensionId: 'gone' })).toBe('/choose-pension');
 });
 
-test('remembered pension gone and one left → occupancy with that one', () => {
-  expect(resolveStartRoute({ ...base, memberships: [m('a')], activePensionId: 'gone' })).toBe('/occupancy');
+test('removed from the active pension with one left → choose-pension, so the old screens are closed', () => {
+  expect(resolveStartRoute({ ...base, memberships: [m('a')], activePensionId: null })).toBe('/choose-pension');
 });
 
 test('remembered pension among several → occupancy', () => {

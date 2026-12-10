@@ -1,13 +1,13 @@
 import Constants from 'expo-constants';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { api, setSessionExpiredHandler } from '@/api/client';
+import { api, setPensionMissingHandler, setSessionExpiredHandler } from '@/api/client';
 import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/queryClient';
 import type { components } from '@/api/schema';
 import { googleIdToken, googleSignOut } from '@/auth/google';
 import { tokenStore, type Tokens } from '@/auth/tokenStore';
-import { clearAllHistory } from '@/guests/searchHistory';
+import { clearAllHistory, clearHistory } from '@/guests/searchHistory';
 
 import { registerPush, unregisterPush } from '@/notifications/push';
 
@@ -34,6 +34,9 @@ type Session = {
   selectPension(id: string): Promise<void>;
   signOut(): Promise<void>;
   refreshMe(): Promise<void>;
+  /** The user was removed from the pension they were using; the notice is due until dismissed. */
+  accessRemoved: boolean;
+  dismissAccessRemoved(): void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -60,23 +63,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [versionOk, setVersionOk] = useState<boolean | 'unknown'>('unknown');
   const [startError, setStartError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  const [accessRemoved, setAccessRemoved] = useState(false);
   const generation = useRef(0);
 
   // Returns false when the session was signed out meanwhile: the result is dropped.
-  const fetchMe = useCallback(async (): Promise<boolean> => {
+  // atSignIn: a remembered pension may belong to an earlier account, so losing it is not a removal.
+  const fetchMe = useCallback(async (atSignIn = false): Promise<boolean> => {
     const gen = generation.current;
     const dto = unwrap(await api.GET('/api/me'));
     const memberships = dto.memberships;
     const remembered = await activePension.get();
     if (gen !== generation.current) return false;
     let active = memberships.some((m) => m.pensionId === remembered) ? remembered : null;
-    if (!active && memberships.length === 1) {
+    const removed = !atSignIn && remembered !== null && !active;
+    if (removed) {
+      // No other pension is picked: leaving the app screens closes everything that showed the old one.
+      await activePension.clear();
+      await clearHistory(remembered).catch(() => {}); // guest names: must not stay on the device
+    } else if (!active && memberships.length === 1) {
       active = memberships[0].pensionId;
       await activePension.set(active);
     } else if (!active && remembered) {
       await activePension.clear();
     }
     if (gen !== generation.current) return false;
+    if (removed) {
+      queryClient.clear();
+      setAccessRemoved(true);
+    }
     setMe(dto);
     setActivePensionId(active);
     return true;
@@ -91,12 +105,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     setMe(null);
     setActivePensionId(null);
+    setAccessRemoved(false);
     setStatus('signedOut');
   }, []);
 
   useEffect(() => {
     setSessionExpiredHandler(markSignedOut);
   }, [markSignedOut]);
+
+  useEffect(() => {
+    let checking = false;
+    setPensionMissingHandler(() => {
+      if (checking) return;
+      checking = true;
+      // A failed check is dropped: the next 404 asks again.
+      fetchMe()
+        .catch(() => {})
+        .finally(() => {
+          checking = false;
+        });
+    });
+  }, [fetchMe]);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,10 +168,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const completeSignIn = useCallback(
     async (tokens: Tokens) => {
       await tokenStore.save(tokens);
-      await loadMe();
+      if (await fetchMe(true)) setStatus('signedIn');
       void registerPush(); // fire-and-forget: never blocks or fails sign-in
     },
-    [loadMe],
+    [fetchMe],
   );
 
   const signInWithGoogle = useCallback(async () => {
@@ -206,8 +235,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       selectPension,
       signOut,
       refreshMe: loadMe,
+      accessRemoved,
+      dismissAccessRemoved: () => setAccessRemoved(false),
     };
-  }, [status, me, activePensionId, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+  }, [status, me, activePensionId, accessRemoved, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

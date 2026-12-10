@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { act, render, waitFor } from '@testing-library/react-native';
 
+import { queryClient } from '@/api/queryClient';
+
 import { SessionProvider, useSession } from './SessionProvider';
 
 const mockMe = {
@@ -9,8 +11,12 @@ const mockMe = {
   memberships: [{ pensionId: 'p1', pensionName: 'Pansiyon', role: 'OWNER', notificationsEnabled: true }],
 };
 
+let mockPensionMissing: () => void = () => {};
 jest.mock('@/api/client', () => ({
   setSessionExpiredHandler: jest.fn(),
+  setPensionMissingHandler: (handler: () => void) => {
+    mockPensionMissing = handler;
+  },
   api: {
     GET: jest.fn(async (path: string) =>
       path === '/api/me'
@@ -43,7 +49,11 @@ jest.mock('@/notifications/push', () => ({
 }));
 
 const mockClearHistory = jest.fn(async () => {});
-jest.mock('@/guests/searchHistory', () => ({ clearAllHistory: () => mockClearHistory() }));
+const mockClearOne = jest.fn(async (_id: string) => {});
+jest.mock('@/guests/searchHistory', () => ({
+  clearAllHistory: () => mockClearHistory(),
+  clearHistory: (id: string) => mockClearOne(id),
+}));
 
 const mockSet = jest.fn();
 jest.mock('./activePension', () => ({
@@ -161,4 +171,111 @@ test('a server error at start is kept as the start error, not shown as a network
     </SessionProvider>,
   );
   await waitFor(() => expect(latest.session?.startError).toMatchObject({ kind: 'http', code: 'INTERNAL_ERROR' }));
+});
+
+describe('removed from the team', () => {
+  const { api } = jest.requireMock('@/api/client');
+  const { activePension } = jest.requireMock('./activePension');
+  const original = api.GET.getMockImplementation();
+  const other = { pensionId: 'p2', pensionName: 'Diğer', role: 'EDITOR', notificationsEnabled: true };
+  const serveMe = (memberships: unknown[]) =>
+    api.GET.mockImplementation(async (path: string) =>
+      path === '/api/me'
+        ? { data: { ...mockMe, memberships }, response: { ok: true } }
+        : { data: { minSupportedVersion: '1.0.0' }, response: { ok: true } },
+    );
+
+  beforeEach(() => {
+    mockSet.mockReset();
+    mockClearOne.mockClear();
+    activePension.clear.mockClear();
+    activePension.get.mockResolvedValue('p1');
+    serveMe(mockMe.memberships);
+    queryClient.clear();
+  });
+  afterEach(() => {
+    api.GET.mockImplementation(original);
+    activePension.get.mockResolvedValue(null);
+  });
+
+  const start = async () => {
+    await render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(latest.session?.status).toBe('signedIn'));
+  };
+
+  test('while the app is open: the data goes, no pension stays active and the notice is due', async () => {
+    await start();
+    queryClient.setQueryData(['guests', 'p1'], ['Ali']);
+    serveMe([other]);
+    await act(async () => mockPensionMissing());
+
+    expect(latest.session).toMatchObject({ status: 'signedIn', activePensionId: null, accessRemoved: true });
+    expect(latest.session?.me?.memberships).toEqual([other]);
+    expect(queryClient.getQueryData(['guests', 'p1'])).toBeUndefined();
+    expect(mockClearOne).toHaveBeenCalledWith('p1');
+    expect(activePension.clear).toHaveBeenCalled();
+
+    await act(async () => latest.session!.dismissAccessRemoved());
+    expect(latest.session?.accessRemoved).toBe(false);
+  });
+
+  test('a 404 for a single missing record changes nothing', async () => {
+    await start();
+    queryClient.setQueryData(['guests', 'p1'], ['Ali']);
+    await act(async () => mockPensionMissing());
+    expect(latest.session).toMatchObject({ activePensionId: 'p1', accessRemoved: false });
+    expect(queryClient.getQueryData(['guests', 'p1'])).toEqual(['Ali']);
+  });
+
+  test('several 404s at once ask the server once', async () => {
+    await start();
+    api.GET.mockClear();
+    await act(async () => {
+      mockPensionMissing();
+      mockPensionMissing();
+    });
+    expect(api.GET).toHaveBeenCalledTimes(1);
+  });
+
+  test('a failed check keeps the session as it is', async () => {
+    await start();
+    api.GET.mockRejectedValue(new Error('offline'));
+    await act(async () => mockPensionMissing());
+    expect(latest.session).toMatchObject({ status: 'signedIn', activePensionId: 'p1', accessRemoved: false });
+  });
+
+  test('removed while the app was closed: the notice is due at the next start', async () => {
+    serveMe([]);
+    await start();
+    expect(latest.session).toMatchObject({ activePensionId: null, accessRemoved: true });
+  });
+
+  test('leaving on your own gives no notice', async () => {
+    await start();
+    activePension.get.mockResolvedValue(null); // personal settings clears it before refreshMe
+    serveMe([]);
+    await act(async () => latest.session!.refreshMe());
+    expect(latest.session).toMatchObject({ activePensionId: null, accessRemoved: false });
+  });
+
+  test("signing in does not announce a pension an earlier account left behind", async () => {
+    const { tokenStore } = jest.requireMock('@/auth/tokenStore');
+    tokenStore.load.mockResolvedValueOnce(null);
+    const { googleIdToken } = jest.requireMock('@/auth/google');
+    googleIdToken.mockResolvedValueOnce('id-token');
+    api.POST.mockResolvedValueOnce({ data: {}, response: { ok: true } });
+    serveMe([other]);
+    await render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    );
+    await waitFor(() => expect(latest.session?.status).toBe('signedOut'));
+    await act(async () => latest.session!.signInWithGoogle());
+    expect(latest.session).toMatchObject({ status: 'signedIn', activePensionId: 'p2', accessRemoved: false });
+  });
 });

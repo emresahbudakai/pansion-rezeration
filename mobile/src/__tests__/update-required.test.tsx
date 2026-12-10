@@ -20,6 +20,7 @@ jest.mock('@/auth/google', () => ({ googleIdToken: jest.fn(), googleSignOut: jes
 jest.mock('@/api/client', () => ({
   api: { GET: (...a: unknown[]) => mockGet(...a) },
   setSessionExpiredHandler: jest.fn(),
+  setPensionMissingHandler: jest.fn(),
 }));
 
 const config = (min: string) => ({ data: { minSupportedVersion: min }, response: { ok: true, status: 200 } });

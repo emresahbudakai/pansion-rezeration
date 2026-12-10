@@ -17,5 +17,5 @@ export function resolveStartRoute(s: StartState): StartRoute {
   if (s.memberships === null) return 'loading';
   if (s.memberships.length === 0) return '/onboarding';
   if (s.activePensionId && s.memberships.some((m) => m.pensionId === s.activePensionId)) return '/occupancy';
-  return s.memberships.length === 1 ? '/occupancy' : '/choose-pension';
+  return '/choose-pension';
 }
