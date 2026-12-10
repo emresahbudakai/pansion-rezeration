@@ -268,7 +268,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Yeni APK (1.1.0) derlemesi başladı (2026-12-10): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5 — bitince kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
+1. Yeni APK (1.1.0) derlendi (2026-12-10): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5 — kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
 2. Kullanıcı geri bildirim 4'ü telefonda dener (özellikle Ara ekranında kaydırma ve dolu oda); yeni geri bildirim varsa yapılır.
 3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
