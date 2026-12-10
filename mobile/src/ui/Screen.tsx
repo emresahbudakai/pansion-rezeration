@@ -47,12 +47,12 @@ export function Screen({ children, scroll = false, overlay, scrollRef, onContent
           keyboardDismissMode="on-drag"
           bottomOffset={space.xl}
           onContentSizeChange={onContentSizeChange}>
-          <DismissKeyboard testID="screen-content" style={[styles.content, styles.scrollContent]}>
+          <DismissKeyboard testID="screen-content" style={[styles.content, styles.scrollContent, underHeader && styles.underHeader]}>
             {children}
           </DismissKeyboard>
         </KeyboardAwareScrollView>
       ) : (
-        <DismissKeyboard testID="screen-content" style={[styles.content, styles.fill]}>
+        <DismissKeyboard testID="screen-content" style={[styles.content, styles.fill, underHeader && styles.underHeader]}>
           {children}
         </DismissKeyboard>
       )}
@@ -69,6 +69,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: space.lg, gap: space.md },
   scrollContent: { paddingBottom: space.xxl },
+  // The header's own height already leaves space under its title.
+  underHeader: { paddingTop: space.xs },
   grow: { flexGrow: 1 },
   fill: { flex: 1 },
   overlay: { position: 'absolute', left: 0, right: 0, bottom: 0 },
