@@ -496,8 +496,7 @@ test('an arrival today gets an option until today 18:00, not tomorrow', async ()
   expect(await screen.findByText('Geliş=2026-12-07')).toBeOnTheScreen();
   await fillContact();
 
-  // The first press shows the expiry, the second one saves.
-  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Opsiyonlu' }));
   expect(screen.getByText('Opsiyon bitiş günü=2026-12-07')).toBeOnTheScreen();
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
   expect(bookingCalls()).toHaveLength(0);
@@ -510,13 +509,34 @@ test('an arrival today gets an option until today 18:00, not tomorrow', async ()
   expect(body.checkIn).toBe('2026-12-07');
 });
 
+test('with Opsiyonlu picked the only save button saves an option; back on Kesin it saves a firm booking', async () => {
+  mockParams = { roomId: 'r-1', checkIn: today() };
+  await render(wrap(<NewStay />));
+  await findGuests('101', 2);
+  await fillContact();
+  expect(screen.getByRole('tab', { name: 'Kesin', selected: true })).toBeOnTheScreen();
+  expect(screen.queryByText(/^Opsiyon bitiş günü=/)).toBeNull();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Opsiyonlu' }));
+  expect(screen.getByText(/^Opsiyon bitiş günü=/)).toBeOnTheScreen();
+  // The trap this replaced: a plain "Kaydet" next to the open expiry silently dropped the option.
+  expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeEnabled();
+
+  await fireEvent.press(screen.getByRole('tab', { name: 'Kesin' }));
+  expect(screen.queryByText(/^Opsiyon bitiş günü=/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
+  await waitFor(() => expect(bookingCalls()).toHaveLength(1));
+  expect(bookingCalls()[0][1].body.option).toBe(false);
+});
+
 test('the option default follows the arrival until the owner sets it', async () => {
   jest.useFakeTimers({ now: new Date('2026-12-07T07:00:00Z') }); // 7 Dec 10:00 local
   mockParams = { roomId: 'r-1', checkIn: '2026-12-10' };
   await render(wrap(<NewStay />));
   await screen.findByText('Geliş=2026-12-10');
   await fillContact();
-  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Opsiyonlu' }));
   expect(screen.getByText('Opsiyon bitiş günü=2026-12-08')).toBeOnTheScreen();
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
 
@@ -544,7 +564,7 @@ test('an option ending after the arrival day warns but still saves', async () =>
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
   await fillContact();
-  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Opsiyonlu' }));
   expect(screen.queryByText('Opsiyon, misafirin geliş gününden sonra bitiyor.')).toBeNull();
 
   mockPicked = { 'Opsiyon bitiş günü': addDays(checkIn, 1) };
@@ -641,7 +661,7 @@ test('past arrival asks whether the guest is present', async () => {
   await render(wrap(<NewStay />));
   expect(await screen.findByText('Misafir şu an pansiyonda mı?')).toBeOnTheScreen();
   // A past arrival is a ledger entry: no option.
-  expect(screen.queryByRole('button', { name: 'Opsiyonlu kaydet' })).toBeNull();
+  expect(screen.queryByRole('tab', { name: 'Opsiyonlu' })).toBeNull();
 
   await fillContact();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
@@ -692,7 +712,6 @@ test('save locks the buttons while sending', async () => {
   await fireEvent.press(save);
   await fireEvent.press(save);
   await waitFor(() => expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled());
-  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeDisabled();
   expect(bookingCalls()).toHaveLength(1);
 });
 
@@ -759,8 +778,6 @@ test('save shows loading while the phone lookup is pending', async () => {
 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Kaydet' })).toBeBusy());
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeBusy();
-  expect(screen.getByRole('button', { name: 'Opsiyonlu kaydet' })).toBeDisabled();
   expect(bookingCalls()).toHaveLength(0);
 
   await act(async () => {
@@ -920,7 +937,7 @@ test('the option default follows the earliest room arrival', async () => {
   await render(wrap(<NewStay />));
   await screen.findByText('Geliş=2026-12-10');
   await fillContact();
-  await fireEvent.press(screen.getByRole('button', { name: 'Opsiyonlu kaydet' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Opsiyonlu' }));
   expect(screen.getByText('Opsiyon bitiş saati=18:00')).toBeOnTheScreen();
 
   // Room 102 now arrives tomorrow: the option ends at tomorrow noon, before that guest comes.
@@ -951,15 +968,12 @@ describe('look', () => {
     expect(within(nameBox!).getByTestId('tag')).toHaveTextContent('2 kez geldi');
   });
 
-  test('Kaydet (primary) and Opsiyonlu kaydet (secondary) sit in the action bar', async () => {
+  test('Kaydet is the one filled button in the action bar; Oda ekle is secondary', async () => {
     mockParams = { roomId: 'r-1', checkIn: addDays(today(), 1) };
     await render(wrap(<NewStay />));
     const bar = await screen.findByTestId('action-bar');
     const save = within(bar).getByRole('button', { name: 'Kaydet' });
-    const option = within(bar).getByRole('button', { name: 'Opsiyonlu kaydet' });
     expect(flat(save).backgroundColor).toBe(light.primary);
-    expect(flat(option).backgroundColor).toBeUndefined();
-    expect(flat(option).borderColor).toBe(light.primary);
     // "Oda ekle" is a secondary button with the add icon.
     const add = screen.getByRole('button', { name: 'Oda ekle' });
     expect(flat(add).borderColor).toBe(light.primary);
