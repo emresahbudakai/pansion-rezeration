@@ -9,6 +9,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { usePushDenied } from '@/notifications/push';
+import { AccountSection } from '@/session/AccountSection';
 import { activePension } from '@/session/activePension';
 import { useCan, useSession } from '@/session/SessionProvider';
 import { loadThemePreference, saveThemePreference, type ThemePreference } from '@/theme/themePreference';
@@ -27,7 +28,7 @@ export default function Personal() {
   const { colors } = useTheme();
   const router = useRouter();
   const { manage } = useCan();
-  const { me, activePensionId, activeMembership, refreshMe, deleteAccount } = useSession();
+  const { me, activePensionId, activeMembership, refreshMe } = useSession();
   const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
   const [theme, setTheme] = useState<ThemePreference>('system');
@@ -59,25 +60,6 @@ export default function Personal() {
     }).then((yes) => {
       if (yes) leave.mutate();
     });
-
-  const remove = useMutation({ mutationFn: () => deleteAccount([]), onError: () => refreshMe().catch(() => {}) });
-
-  // An owner loses the pension too: that gets its own page. Everyone else confirms here.
-  const onDeleteAccount = () => {
-    if (me?.memberships.some((m) => m.role === 'OWNER')) {
-      router.push('/settings/delete-account');
-      return;
-    }
-    void confirm({
-      title: t('deleteAccount.confirmTitle'),
-      message: t('deleteAccount.confirmMessage'),
-      confirmLabel: t('deleteAccount.title'),
-      cancelLabel: t('common.cancel'),
-      destructive: true,
-    }).then((yes) => {
-      if (yes) remove.mutate();
-    });
-  };
 
   return (
     <Screen scroll>
@@ -117,11 +99,7 @@ export default function Personal() {
         <Button title={t('personal.leave')} variant="danger" fullWidth loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
       {leave.isError ? <ErrorText message={errorMessage(leave.error, t)} /> : null}
-      <View style={styles.section}>
-        <SectionHeader title={t('personal.account')} />
-        <Button title={t('deleteAccount.title')} variant="danger" fullWidth loading={remove.isPending} onPress={onDeleteAccount} />
-        {remove.isError ? <ErrorText message={errorMessage(remove.error, t)} /> : null}
-      </View>
+      <AccountSection />
       <Text style={[type.caption, { color: colors.textMuted }]}>
         {t('settings.version', {
           version: Constants.expoConfig?.version ?? '',

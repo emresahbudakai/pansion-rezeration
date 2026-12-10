@@ -369,6 +369,7 @@
     "title": "Hesabımı sil",
     "confirmTitle": "Hesabınız silinsin mi?",
     "confirmMessage": "Adınız, e-postanız ve girişiniz hemen silinir, çalıştığınız pansiyona erişiminiz kalkar. Girdiğiniz rezervasyonlar pansiyonda kalır. Bu işlem geri alınamaz.",
+    "confirmMessageNoPension": "Adınız, e-postanız ve girişiniz hemen silinir. Bu işlem geri alınamaz.",
     "ownerIntro": "Hesabınızla birlikte sahibi olduğunuz pansiyon da silinir: {{pensions}}.",
     "lost": {
       "rooms": "Odalar ve katlar",
