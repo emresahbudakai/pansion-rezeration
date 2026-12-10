@@ -47,7 +47,8 @@ test('STAY_CHANGED refetches the stay and keeps the error', async () => {
   });
 
   await waitFor(() => expect(fetches.stay).toHaveBeenCalledTimes(2));
-  expect((result.current.error as ApiError).code).toBe('STAY_CHANGED');
+  // The hook re-renders with the error a moment after the refetch starts.
+  await waitFor(() => expect((result.current.error as ApiError | null)?.code).toBe('STAY_CHANGED'));
   expect(fn).toHaveBeenCalledTimes(1); // no automatic retry
   expect(fetches.occupancy).toHaveBeenCalledTimes(1); // only the stay is re-read
 });
