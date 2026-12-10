@@ -142,12 +142,18 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 
 ## Plan 10'da Claude'un verdiği kararlar
 
-- Kullanıcının 13 maddelik geri bildirimi (2026-12-10) onaylandı ve uygulandı. Düğme tipleri artık üç: dolu (ana), çerçeveli (ikincil), kırmızı çerçeveli (silme/iptal); tek istisna gri "Vazgeç". Test bunu zorluyor (`button-guard.test.ts`, `Alert.alert` da yasak).
-- Uyarı penceresinde iptal düğmesi "Vazgeç" ise gri yazı, "Düzenlemeye devam et" ise çerçeveli.
+- Kullanıcının 13 maddelik geri bildirimi (2026-12-10) onaylandı ve uygulandı. Düğme tipleri artık üç: dolu (ana), çerçeveli (ikincil), kırmızı çerçeveli (silme/iptal); "Vazgeç" de 2026-12-10 geri bildiriminden beri gri çerçeveli. Test bunu zorluyor (`button-guard.test.ts`, `Alert.alert` da yasak).
+- Uyarı penceresinde iptal düğmesi "Vazgeç" ise gri çerçeveli, "Düzenlemeye devam et" ise ana renk çerçeveli.
 - Sunucuda davet adı isteğe bağlı (eski 1.0.0 uygulama ad göndermiyor); yeni uygulama adı zorunlu soruyor. Adsız davetler "İsimsiz" görünür.
 - Ekip sayfasında "Davet oluştur" ve misafir düzenlemede Kaydet, ait oldukları alanların hemen altında (sayfanın en sonunda değil).
 - Kendi tarihleri olan bir odanın "dolu" ipucu, başka oda eklenince otomatik kaldırmaya dahil değil (✕ ile kaldırılır).
 - Görünüm seçimi telefonda (SecureStore) saklanır; "Sistem" = `Appearance.setColorScheme('auto')`.
+
+## Geri bildirim 4 (2026-12-10, 10 madde)
+
+- Yapıldı, `main`de, **telefona henüz gönderilmedi** (EAS Update 3. maddeden sonra): gece sayıları tek satırda, her düğme çerçeveli, detayda "Ödeme durumu" notun altında ve sıra Ödeme alındı → Uzat → Düzenle → İptal et → Son değişiklik, Görünüm Kişisel'e taşındı, deneme bildirimi düğmesi kalktı (backend ucu `/api/me/devices/test` duruyor), takvim kutusunda yer varsa tam ad (`src/stays/barText.ts`), Ara ekranında bütün sayfa kayıyor, odalar 3'lü kutular (`src/ui/Tile.tsx`), Bugün düğmeleri `compact`, arama geçmişi tek satır + "Temizle".
+- Claude'un kararları: giriş günü gelmişse "Geldi", opsiyonda "Kesinleştir" yine en üstte, "Ödeme alındı" hemen altında. Geçmiş sığmazsa yana kayar, "Temizle" hep görünür.
+- **Kullanıcının kararını bekleyen (3. madde):** dolu oda. Öneri: oda kutularında dolu odalar soluk ve seçilemez; tarih sonradan değişirse ya da oda o sırada dolarsa pencere çıkar, "Tamam" dolu odayı kaldırır.
 
 ## Sonraki planlara kalanlar
 
@@ -263,6 +269,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 ## Sıradaki adımlar
 
 1. Yeni APK (1.1.0) derlemesi başladı (2026-12-10): https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5 — bitince kullanıcının ve babanın telefonuna kurulur. Telefonda bakılacaklar: klavye açıkken not alanı ve alttan açılan pencereler (davet adı, kapora), küçülen düğmeler büyük yazı boyutunda, tema seçimi, Bugün kartları, davet akışı.
-2. Kullanıcının yeni geri bildirimi varsa Plan 11.
+2. Geri bildirim 4'ün 3. maddesi (dolu oda) kararlaştırılıp yapılır, sonra EAS Update (1.1.0 için).
 3. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.

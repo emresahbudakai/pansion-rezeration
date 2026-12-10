@@ -51,6 +51,7 @@ import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
+import { Tile, TileGrid } from '@/ui/Tile';
 import { TimeField } from '@/ui/TimeField';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 import { RoomCard } from '@/stays/RoomCard';
@@ -538,17 +539,17 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         <Button title={t('stays.addRoom')} variant="secondary" icon="add" fullWidth onPress={() => setAdding((a) => !a)} />
         {adding ? (
           addable.length > 0 ? (
-            <View style={styles.addList}>
+            <TileGrid>
               {addable.map((room) => (
-                <Button
+                <Tile
                   key={room.id}
-                  title={t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
-                  variant="secondary"
-                  fullWidth
+                  title={roomLabel(room.name)}
+                  subtitle={bedsLabel(room.beds)}
+                  accessibilityLabel={t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
                   onPress={() => addLine(room)}
                 />
               ))}
-            </View>
+            </TileGrid>
           ) : (
             <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.noRoomsLeft')}</Text>
           )
@@ -599,6 +600,5 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
 const styles = StyleSheet.create({
   root: { flex: 1 },
   padded: { padding: space.lg, gap: space.md },
-  addList: { gap: space.sm },
   question: { gap: space.sm },
 });

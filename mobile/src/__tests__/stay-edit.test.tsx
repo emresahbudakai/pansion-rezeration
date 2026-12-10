@@ -368,7 +368,7 @@ test('nights chips and the guest stepper edit the stay', async () => {
   const guests = screen.getByLabelText('Kişi sayısı');
   for (let i = 0; i < 4; i++) await fireEvent.press(within(guests).getByRole('button', { name: 'Artır' }));
   expect(guests).toHaveAccessibilityValue({ text: '5 kişi' });
-  await fireEvent.press(screen.getByRole('button', { name: '5' }));
+  await fireEvent.press(screen.getByRole('button', { name: '5 gece' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
 
   await waitFor(() => expect(mockBack).toHaveBeenCalled());

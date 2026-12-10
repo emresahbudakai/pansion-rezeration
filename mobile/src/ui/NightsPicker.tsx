@@ -29,6 +29,7 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
             <Pressable
               key={n}
               accessibilityRole="button"
+              accessibilityLabel={t('inputs.nightsChip', { count: n })}
               accessibilityState={{ selected }}
               onPress={() => onChange(n)}
               style={[
@@ -38,7 +39,7 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
                   : { backgroundColor: colors.surface, borderColor: colors.border },
               ]}>
               <Text style={[type.bodyStrong, { color: selected ? colors.onPrimary : colors.text }]}>
-                {n === 1 ? t('inputs.nightsChip', { count: 1 }) : String(n)}
+                {n}
               </Text>
             </Pressable>
           );
@@ -61,11 +62,11 @@ export function NightsPicker({ checkIn, nights, onChange, max }: Props) {
 
 const styles = StyleSheet.create({
   wrapper: { gap: space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Always one row: the chips share the width.
+  chips: { flexDirection: 'row', gap: space.sm },
   chip: {
-    minWidth: hit.min,
+    flex: 1,
     minHeight: hit.min,
-    paddingHorizontal: space.md,
     borderWidth: 1,
     borderRadius: radius.md,
     alignItems: 'center',

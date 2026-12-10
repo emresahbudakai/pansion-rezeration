@@ -70,7 +70,8 @@ export default function Occupancy() {
   };
 
   return (
-    <Screen>
+    // The table scrolls inside itself (fixed date row and room column); the search is a plain page.
+    <Screen scroll={view === 'search'}>
       <ScreenHeader
         title={t('tabs.occupancy')}
         right={view === 'table' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}

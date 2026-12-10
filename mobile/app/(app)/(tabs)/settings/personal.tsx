@@ -2,21 +2,24 @@ import { useMutation } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
-import { ApiError, errorMessage, unwrap } from '@/api/errors';
+import { errorMessage, unwrap } from '@/api/errors';
 import { usePushDenied } from '@/notifications/push';
 import { activePension } from '@/session/activePension';
 import { useCan, useSession } from '@/session/SessionProvider';
-import { type } from '@/theme/tokens';
+import { loadThemePreference, saveThemePreference, type ThemePreference } from '@/theme/themePreference';
+import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { useConfirm } from '@/ui/Dialog';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
+import { SectionHeader } from '@/ui/SectionHeader';
+import { Segmented } from '@/ui/Segmented';
 
 export default function Personal() {
   const { t } = useTranslation();
@@ -27,6 +30,14 @@ export default function Personal() {
   const { me, activePensionId, activeMembership, refreshMe, signOut } = useSession();
   const pushDenied = usePushDenied();
   const pensionId = activePensionId ?? '';
+  const [theme, setTheme] = useState<ThemePreference>('system');
+  useEffect(() => {
+    loadThemePreference().then(setTheme);
+  }, []);
+  const onTheme = (key: string) => {
+    setTheme(key as ThemePreference);
+    saveThemePreference(key as ThemePreference).catch(() => {});
+  };
   const [signingOut, setSigningOut] = useState(false);
   // A second tap while signing out must not run signOut twice.
   const onSignOut = async () => {
@@ -37,23 +48,6 @@ export default function Personal() {
       setSigningOut(false);
     }
   };
-
-  const testPush = useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/me/devices/test')),
-  });
-  // Returns the result line and whether it is a failure.
-  const testPushResult = (): { text: string; failed: boolean } | null => {
-    if (testPush.isError) {
-      const e = testPush.error;
-      if (e instanceof ApiError && e.status === 429) return { text: t('errors.TOO_MANY_REQUESTS'), failed: true };
-      return { text: errorMessage(e, t), failed: true };
-    }
-    const r = testPush.data;
-    if (!r) return null;
-    if (r.failed > 0) return { text: t('personal.testPushFailed', { error: r.error ?? '' }), failed: true };
-    return r.sent > 0 ? { text: t('personal.testPushSent'), failed: false } : { text: t('errors.NO_DEVICE'), failed: true };
-  };
-  const result = testPushResult();
 
   const leave = useMutation({
     mutationFn: async () =>
@@ -89,20 +83,19 @@ export default function Personal() {
           />
         </>
       ) : null}
-      <Button
-        title={t('personal.testPush')}
-        variant="secondary"
-        fullWidth
-        loading={testPush.isPending}
-        onPress={() => testPush.mutate()}
-      />
-      {result ? (
-        result.failed ? (
-          <ErrorText message={result.text} />
-        ) : (
-          <Text style={[type.body, { color: colors.textMuted }]}>{result.text}</Text>
-        )
-      ) : null}
+      <View style={styles.section}>
+        <SectionHeader title={t('settings.sectionAppearance')} />
+        <Segmented
+          accessibilityLabel={t('settings.sectionAppearance')}
+          value={theme}
+          onChange={onTheme}
+          options={[
+            { key: 'system', label: t('settings.themeSystem') },
+            { key: 'light', label: t('settings.themeLight') },
+            { key: 'dark', label: t('settings.themeDark') },
+          ]}
+        />
+      </View>
       {(me?.memberships.length ?? 0) > 1 ? (
         <Button
           title={t('personal.switchPension')}
@@ -128,3 +121,7 @@ export default function Personal() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { gap: space.sm },
+});

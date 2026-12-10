@@ -15,9 +15,9 @@ import {
 
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { initials } from '@/ui/initials';
 import { FILL } from '@/ui/StatusBadge';
 
+import { barText } from './barText';
 import { daysFrom, formatDay, formatDayNumber, formatRange, formatWeekday } from './dates';
 import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridRow, type GridSizes } from './gridLayout';
 import { GridLegend } from './GridLegend';
@@ -300,7 +300,8 @@ function StayBar({
   const textColor = faded ? colors.textMuted : onFill;
   const unpaid = colors.status.unpaid;
   // A one-night bar at a large font has room for the initials only: no status icon, the ₺ tag in the corner.
-  const narrow = bar.span === 1 && PixelRatio.getFontScale() > 1.2;
+  const fontScale = PixelRatio.getFontScale();
+  const narrow = bar.span === 1 && fontScale > 1.2;
   const label = t('stays.barLabel', {
     room: roomName,
     guest: stay.guestName,
@@ -310,6 +311,11 @@ function StayBar({
   // A small gap between back-to-back stays; none where the bar runs on past the window's edge.
   const insetLeft = bar.continuesBefore ? 0 : BAR_INSET;
   const insetRight = bar.continuesAfter ? 0 : BAR_INSET;
+  const width = bar.span * dayWidth - insetLeft - insetRight;
+  const hasIcon = !!style.icon && !narrow;
+  const hasTag = !stay.paymentReceived && !!unpaid.icon;
+  // What the side padding, the status icon and the ₺ tag leave for the name.
+  const textWidth = width - space.xs * 2 - (hasIcon ? ICON_WIDTH * fontScale + space.xs : 0) - (hasTag ? TAG_WIDTH * fontScale + space.xs : 0);
   const before = bar.continuesBefore ? 0 : radius.md;
   const after = bar.continuesAfter ? 0 : radius.md;
   return (
@@ -322,7 +328,7 @@ function StayBar({
         styles.bar,
         {
           left: bar.startCol * dayWidth + insetLeft,
-          width: bar.span * dayWidth - insetLeft - insetRight,
+          width,
           backgroundColor: faded ? 'transparent' : fill,
           borderTopLeftRadius: before,
           borderBottomLeftRadius: before,
@@ -336,15 +342,15 @@ function StayBar({
         },
       ]}>
       {style.striped ? <Stripes color={onFill} /> : null}
-      {style.icon && !narrow ? (
+      {hasIcon ? (
         <Text importantForAccessibility="no" style={[type.small, { color: textColor }]}>
           {style.icon}
         </Text>
       ) : null}
-      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, { color: textColor }]}>
-        {initials(stay.guestName)}
+      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barName, { color: textColor }]}>
+        {barText(stay.guestName, textWidth, fontScale)}
       </Text>
-      {!stay.paymentReceived && unpaid.icon ? (
+      {hasTag ? (
         <View testID="unpaid-tag" importantForAccessibility="no" style={[narrow ? styles.cornerTag : styles.tag, { backgroundColor: unpaid.fill }]}>
           <Text style={[type.small, { color: unpaid.onFill }]}>{unpaid.icon}</Text>
         </View>
@@ -363,6 +369,8 @@ const STRIPE_COUNT = 60;
 const STRIPE_STEP = 8;
 const BAR_INSET = 2;
 const BAR_BORDER = 1.5;
+const ICON_WIDTH = 12;
+const TAG_WIDTH = 16;
 
 /** Thin vertical stripes behind the text (spec 5.3 "çizgili desen"); clipped by the bar's overflow. */
 function Stripes({ color }: { color: string }) {
@@ -403,6 +411,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
     overflow: 'hidden',
   },
+  barName: { flexShrink: 1 },
   tag: { marginLeft: 'auto', paddingHorizontal: space.xs, borderRadius: radius.sm / 2 },
   cornerTag: { position: 'absolute', top: 0, right: 0, paddingHorizontal: space.xs, borderBottomLeftRadius: radius.sm },
 });

@@ -93,9 +93,8 @@ test('shows groups, rooms and bars for the week', async () => {
   expect(screen.getByText('Oda 201')).toBeOnTheScreen();
   const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
   expect(bar).toBeOnTheScreen();
-  // The bar shows the guest's initials; the unpaid ₺ is a small filled tag at the bar end.
-  expect(within(bar).getByText('FY')).toBeOnTheScreen();
-  expect(screen.queryByText(/Fatma/)).toBeNull();
+  // A bar with room for it shows the guest's full name (one-night bars: initials); the unpaid ₺ is a small filled tag at the bar end.
+  expect(within(bar).getByText('Fatma Yılmaz')).toBeOnTheScreen();
   const tag = within(bar).getByText('₺');
   expect(tag).toHaveStyle({ color: light.status.unpaid.onFill });
   expect(StyleSheet.flatten(within(bar).getByTestId('unpaid-tag').props.style).backgroundColor).toBe(light.status.unpaid.fill);
@@ -327,7 +326,7 @@ describe('dark scheme', () => {
     await screen.findByText('Bahçe');
     const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz/);
     expect(StyleSheet.flatten(bar.props.style).backgroundColor).toBe(dark.status.confirmed.fill);
-    expect(within(bar).getByText('FY')).toHaveStyle({ color: dark.status.confirmed.onFill });
+    expect(within(bar).getByText('Fatma Yılmaz')).toHaveStyle({ color: dark.status.confirmed.onFill });
     const head = screen.getByLabelText(`${formatDay(today())}, Bugün`);
     expect(StyleSheet.flatten(head.props.style).backgroundColor).toBe(dark.primary);
     expect(StyleSheet.flatten(screen.getByTestId('grid-col-group-g-2').props.style).backgroundColor).toBe(dark.surfaceAlt);
@@ -408,4 +407,12 @@ test('a late stored "search" view resets a shifted table window', async () => {
   expect(await screen.findByLabelText('Kişi sayısı')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('tab', { name: 'Tablo' }));
   await waitFor(() => expect(screen.getByRole('header', { name: title(today()) })).toBeOnTheScreen());
+});
+
+test('the search view scrolls as a whole page, the table keeps its own scrolling', async () => {
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  expect(screen.queryByTestId('screen-scroll')).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
+  expect(screen.getByTestId('screen-scroll')).toBeOnTheScreen();
 });

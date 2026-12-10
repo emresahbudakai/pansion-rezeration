@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
@@ -15,11 +15,11 @@ import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
-import { useCardStyle } from '@/ui/Card';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { NightsPicker } from '@/ui/NightsPicker';
 import { Stepper } from '@/ui/Stepper';
+import { Tile, TileGrid } from '@/ui/Tile';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
 
 const MIN_GUESTS = 1;
@@ -58,8 +58,6 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   const { colors } = useTheme();
   const router = useRouter();
   const { edit } = useCan();
-  const card = useCardStyle();
-  const pickedCard = useCardStyle({ selected: true });
   const [checkIn, setCheckIn] = useState(today);
   const [checkOut, setCheckOut] = useState(addDays(today, 1));
   const [guests, setGuests] = useState(DEFAULT_GUESTS);
@@ -137,7 +135,8 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     searched.guests !== guests;
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    // No scroll area of its own: the whole screen scrolls (see the Takvim screen).
+    <View style={styles.content}>
       <DateField label={t('stays.checkIn')} value={checkIn} minimumDay={today} onChange={changeCheckIn} />
       <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
       <NightsPicker checkIn={checkIn} nights={nights} onChange={changeNights} max={STAY_NIGHTS_MAX} />
@@ -165,37 +164,23 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
 
       {rooms && rooms.length > 0 ? (
         <View style={styles.results}>
-          {rooms.map((room) => {
-            const label = `${roomLabel(room.name)}, ${bedsLabel(room.beds)}`;
-            const isSelected = selected.includes(room.roomId);
-            const body = (
-              <>
-                <Text style={[type.subheading, { color: colors.text }]}>{roomLabel(room.name)}</Text>
-                <Text style={[type.body, { color: colors.textMuted }]}>{bedsLabel(room.beds)}</Text>
-              </>
-            );
-            // A picked room gets the card's selected frame.
-            const rowStyle = [isSelected ? pickedCard : card, styles.row];
-            return edit ? (
-              <Pressable
+          <TileGrid>
+            {rooms.map((room) => (
+              <Tile
                 key={room.roomId}
-                accessibilityRole="checkbox"
-                accessibilityLabel={label}
-                accessibilityState={{ checked: isSelected, disabled: stale }}
+                title={roomLabel(room.name)}
+                subtitle={bedsLabel(room.beds)}
+                accessibilityLabel={`${roomLabel(room.name)}, ${bedsLabel(room.beds)}`}
+                selected={selected.includes(room.roomId)}
                 disabled={stale}
-                onPress={() => toggle(room.roomId)}
-                style={rowStyle}>
-                {body}
-              </Pressable>
-            ) : (
-              <View key={room.roomId} accessible accessibilityLabel={label} style={rowStyle}>
-                {body}
-              </View>
-            );
-          })}
+                onPress={edit ? () => toggle(room.roomId) : undefined}
+              />
+            ))}
+          </TileGrid>
           {edit ? (
             <Button
               title={t('stays.selectRooms')}
+              fullWidth
               disabled={stale || selected.length === 0}
               onPress={() =>
                 router.push({
@@ -212,12 +197,11 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
           ) : null}
         </View>
       ) : null}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: space.md, paddingBottom: space.xl },
-  results: { gap: space.sm },
-  row: { padding: space.md, gap: space.xs },
+  content: { gap: space.md },
+  results: { gap: space.md },
 });

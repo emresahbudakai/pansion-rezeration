@@ -10,7 +10,7 @@ type Props = {
   onPress: () => void;
   /**
    * primary: the one filled action; secondary: outlined; danger: outlined red button for destructive acts (cancel a
-   * booking, delete, archive); quiet: muted text button that only dismisses a form or sheet ("Vazgeç").
+   * booking, delete, archive); quiet: outlined in grey, it only dismisses a form, sheet or dialog ("Vazgeç").
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'quiet';
   loading?: boolean;
@@ -19,9 +19,14 @@ type Props = {
   accessibilityLabel?: string;
   icon?: IconName;
   fullWidth?: boolean;
+  /** For the action row of a list card: 36 dp tall; its container must leave 4 dp above and below for the touch area. */
+  compact?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel, icon, fullWidth = false }: Props) {
+const COMPACT_HEIGHT = 36;
+const COMPACT_SLOP = { top: (hit.min - COMPACT_HEIGHT) / 2, bottom: (hit.min - COMPACT_HEIGHT) / 2 };
+
+export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel, icon, fullWidth = false, compact = false }: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
   const textColor =
@@ -29,8 +34,10 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
   const look =
     variant === 'primary'
       ? { backgroundColor: colors.primary, ...(inactive ? null : elevation(colors)) }
-      : variant === 'secondary'
-        ? { borderColor: colors.primary, borderWidth: 1.5 }
+      : variant === 'quiet'
+        ? { borderColor: colors.textMuted, borderWidth: 1.5 }
+        : variant === 'secondary'
+          ? { borderColor: colors.primary, borderWidth: 1.5 }
         : variant === 'danger'
           ? { borderColor: colors.danger, borderWidth: 1.5 }
           : null;
@@ -41,11 +48,12 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
+      hitSlop={compact ? COMPACT_SLOP : undefined}
       onPress={onPress}
-      style={[styles.base, variant === 'quiet' && styles.quiet, look, fullWidth && styles.fullWidth, inactive && styles.inactive]}>
+      style={[styles.base, compact && styles.compact, look, fullWidth && styles.fullWidth, inactive && styles.inactive]}>
       <View style={[styles.content, loading && styles.hidden]}>
         {icon ? <Icon name={icon} color={textColor} /> : null}
-        <Text style={[styles.title, { color: textColor }]}>{title}</Text>
+        <Text style={[styles.title, compact && styles.compactTitle, { color: textColor }]}>{title}</Text>
       </View>
       {loading ? (
         <View style={styles.spinner}>
@@ -65,8 +73,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // A text button: less side padding, so it also fits a header; still 44 dp tall.
-  quiet: { paddingHorizontal: space.sm },
+  compact: { minHeight: COMPACT_HEIGHT, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  compactTitle: { fontSize: 13 },
   fullWidth: { alignSelf: 'stretch' },
   inactive: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },

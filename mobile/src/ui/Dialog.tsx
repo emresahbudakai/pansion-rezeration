@@ -61,7 +61,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** The plain "Vazgeç" is quiet grey text everywhere; any other cancel label ("Düzenlemeye devam et") stays outlined. */
+/** The plain "Vazgeç" is the quiet (grey outlined) button everywhere; any other cancel label ("Düzenlemeye devam et") stays outlined. */
 function cancelVariant(label: string, cancel: string): 'quiet' | 'secondary' {
   return label === cancel ? 'quiet' : 'secondary';
 }

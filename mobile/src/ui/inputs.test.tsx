@@ -60,18 +60,26 @@ describe('NightsPicker', () => {
     const onChange = jest.fn();
     await render(<NightsPicker checkIn="2026-12-07" nights={5} onChange={onChange} max={30} />);
     expect(screen.getByText(/12 Aralık/)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '5', selected: true })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: '3' }));
+    expect(screen.getByRole('button', { name: '5 gece', selected: true })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '3 gece' }));
     expect(onChange).toHaveBeenCalledWith(3);
   });
 });
 
 describe('NightsPicker chips', () => {
+  test('the chips show bare numbers and share one row', async () => {
+    await render(<NightsPicker checkIn="2026-12-07" nights={2} onChange={jest.fn()} max={30} />);
+    const chip = screen.getByRole('button', { name: '10 gece' });
+    expect(within(screen.getByRole('button', { name: '1 gece' })).getByText('1')).toBeOnTheScreen();
+    expect(StyleSheet.flatten(chip.props.style).flex).toBe(1);
+    expect(StyleSheet.flatten(chip.parent?.props.style).flexWrap).toBeUndefined();
+  });
+
   test('shows the 10 chip only when max allows it', async () => {
     const { rerender } = await render(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={30} />);
-    expect(screen.getByRole('button', { name: '10' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '10 gece' })).toBeOnTheScreen();
     await rerender(<NightsPicker checkIn="2026-12-07" nights={1} onChange={jest.fn()} max={9} />);
-    expect(screen.queryByRole('button', { name: '10' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '10 gece' })).toBeNull();
   });
 });
 
