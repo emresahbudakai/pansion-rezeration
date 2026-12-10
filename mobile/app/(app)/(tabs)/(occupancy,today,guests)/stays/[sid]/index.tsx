@@ -13,7 +13,7 @@ import { pensionQueryKey } from '@/settings/keys';
 import { liraToMinor } from '@/stays/bookingForm';
 import { CheckInSheet } from '@/stays/CheckInSheet';
 import { checkInTargets } from '@/stays/checkInTargets';
-import { conflictLines, optionHeldLines } from '@/stays/conflicts';
+import { optionHeldLines } from '@/stays/conflicts';
 import { addDays, dayIn, defaultOptionExpiry, formatDayMonth, formatRange, nightsBetween, timeIn, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 import { buildStayPatch, editValuesOf, minorToLira } from '@/stays/editStay';
 import { stayKey } from '@/stays/keys';
@@ -44,6 +44,7 @@ import { TextField } from '@/ui/TextField';
 import { TimeField } from '@/ui/TimeField';
 import { UndoBar } from '@/ui/UndoBar';
 import { roomLabel } from '@/stays/roomLabel';
+import { refusedRooms, useRoomTaken } from '@/stays/roomTaken';
 
 type Stay = components['schemas']['StayDetail'];
 type Pension = components['schemas']['PensionDto'];
@@ -101,6 +102,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const { t } = useTranslation();
   const confirm = useConfirm();
   const choose = useChoice();
+  const roomTaken = useRoomTaken();
   const { colors } = useTheme();
   const router = useRouter();
   const { edit: canEdit } = useCan();
@@ -119,8 +121,18 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [depositOpen, setDepositOpen] = useState(false);
 
-  const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void) =>
-    mutation.mutate({ run }, { onSuccess: onDone });
+  const write = (run: () => Promise<unknown>, onDone?: (data: unknown) => void, takenHint?: string) =>
+    mutation.mutate(
+      { run },
+      {
+        onSuccess: onDone,
+        onError: (error) => {
+          if (!takenHint || !(error instanceof ApiError) || error.code !== 'STAY_CONFLICT') return;
+          // The window has said it all: no refusal line stays behind.
+          void roomTaken(refusedRooms(error.problem), takenHint).then(() => mutation.reset());
+        },
+      },
+    );
 
   // This room and the booking's other rooms that can arrive today; more than one asks which ones did.
   const targets = checkInTargets(
@@ -217,11 +229,16 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       async () =>
         unwrap(await api.PATCH('/api/pensions/{pid}/stays/{sid}', { params: { path }, body: { checkOut: day, overrideOptions: false } })),
       () => setExtendOpen(false),
+      t('stays.roomTakenHintExtend'),
     );
   };
   const restore = (stayIds: string[]) => {
     setUndo(null);
-    mutation.mutate({ run: async () => unwrap(await api.POST('/api/pensions/{pid}/stays/restore', { params: { path: { pid: pensionId } }, body: { stayIds } })) });
+    write(
+      async () => unwrap(await api.POST('/api/pensions/{pid}/stays/restore', { params: { path: { pid: pensionId } }, body: { stayIds } })),
+      undefined,
+      t('stays.roomTakenHintRestore'),
+    );
   };
 
   const openUrl = (url: string) => {
@@ -250,12 +267,11 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const busy = mutation.isPending || fetching;
   const kind = stayKind(stay, today, now);
 
-  // The latest refusal. A refused undo explains who took the room; the stay stays cancelled.
+  // The latest refusal (a taken room gets its window instead).
   const error = mutation.error;
   const apiError = error instanceof ApiError ? error : null;
   let notice: string[] = [];
-  if (apiError?.problem && apiError.code === 'STAY_CONFLICT') notice = conflictLines(apiError.problem, t, stay.checkIn);
-  else if (apiError?.problem && apiError.code === 'OPTION_HELD') notice = optionHeldLines(apiError.problem, t, tz);
+  if (apiError?.problem && apiError.code === 'OPTION_HELD') notice = optionHeldLines(apiError.problem, t, tz);
 
   const at = (iso: string) => `${formatDayMonth(dayIn(iso, tz))} ${timeIn(iso, tz)}`;
   const minor = stay.depositAmountMinor;
@@ -365,7 +381,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   const canCancel = actions.includes('cancel');
   const hasBar = rest.length > 0 || canCancel;
   // A one-line refusal sits right above the bar's buttons; a conflict notice stays in the content.
-  const shortError = error && notice.length === 0 ? errorMessage(error, t) : null;
+  const shortError = error && notice.length === 0 && apiError?.code !== 'STAY_CONFLICT' ? errorMessage(error, t) : null;
 
   const undoBar = undo ? (
     <View style={styles.undo}>

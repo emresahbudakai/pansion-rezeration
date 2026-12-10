@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
@@ -12,7 +12,7 @@ import { useSession } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { useStructure } from '@/settings/useStructure';
 import { liraToMinor } from '@/stays/bookingForm';
-import { conflictLines, optionHeldLines } from '@/stays/conflicts';
+import { optionHeldLines } from '@/stays/conflicts';
 import { addDays, nightsBetween } from '@/stays/dates';
 import {
   buildGuestPatch,
@@ -34,7 +34,6 @@ import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
@@ -44,7 +43,9 @@ import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
+import { TileGrid } from '@/ui/Tile';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
+import { RoomPickTile, isTaken, refusedRooms, roomsFreeQuery, useRoomTaken } from '@/stays/roomTaken';
 
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
@@ -137,6 +138,36 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(values.phone, pension.countryCode);
+  const queryClient = useQueryClient();
+  const roomTaken = useRoomTaken();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // Which rooms are taken on the chosen dates. It says nothing about the stay's own room: the stay itself fills it.
+  const availability = useQuery(roomsFreeQuery(pensionId, { checkIn: values.checkIn, checkOut: values.checkOut }));
+
+  /** The window about a taken room. Closing it goes back to the stay's own room and shows the room boxes. */
+  const tellRoomTaken = (names: string) => {
+    void roomTaken(names, t('stays.roomTakenHintEdit')).then(() => {
+      if (!mounted.current) return;
+      void queryClient.invalidateQueries({ queryKey: ['availability', pensionId] });
+      set('roomId', stay.roomId);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    });
+  };
+  // A newly picked room that is taken after the dates changed. Not once the stay is saved: then it is our own stay.
+  const movedToTaken =
+    values.roomId !== stay.roomId && !saveStay.isPending && !saveStay.isSuccess && isTaken(availability.data, values.roomId);
+  useEffect(() => {
+    if (movedToTaken) tellRoomTaken(roomLabel(rooms.find((r) => r.id === values.roomId)?.name ?? ''));
+    // Opens once when the picked room turns out to be taken.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movedToTaken]);
 
   /** Stay first, then guest. A refused stay stops there; a refused guest after a saved stay says so. */
   function send(stayBody: UpdateStayRequest | null) {
@@ -174,8 +205,9 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
         setStayDone(true);
         writeGuest();
       },
-      onError: () => {
+      onError: (error) => {
         sending.current = false;
+        if (error instanceof ApiError && error.code === 'STAY_CONFLICT') tellRoomTaken(refusedRooms(error.problem));
       },
     });
   }
@@ -205,9 +237,7 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   const apiError = stayError instanceof ApiError ? stayError : null;
   const shownStayError = apiError?.code === 'STAY_CHANGED' || unchanged ? stayError : null;
   let notice: string[] = [];
-  if (shownStayError && apiError?.problem && apiError.code === 'STAY_CONFLICT') {
-    notice = conflictLines(apiError.problem, t, values.checkIn);
-  } else if (shownStayError && apiError?.problem && apiError.code === 'OPTION_HELD') {
+  if (shownStayError && apiError?.problem && apiError.code === 'OPTION_HELD') {
     notice = [...optionHeldLines(apiError.problem, t, pension.timezone), t('stays.overrideWarning')];
   }
   const overrideBody = shownStayError && apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
@@ -247,16 +277,19 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
       <FormCancel onCancel={cancel} />
       <Screen scroll scrollRef={scroll}>
         <SectionHeader title={t('stays.room')} />
-        <ChoiceChipGroup>
-          {rooms.map((r) => (
-            <ChoiceChip
-              key={r.id}
-              label={t('stays.addRoomOption', { room: roomLabel(r.name), beds: bedsLabel(r.beds) })}
-              selected={r.id === values.roomId}
-              onPress={() => set('roomId', r.id)}
-            />
-          ))}
-        </ChoiceChipGroup>
+        <View accessibilityRole="radiogroup">
+          <TileGrid>
+            {rooms.map((r) => (
+              <RoomPickTile
+                key={r.id}
+                room={r}
+                availability={r.id === stay.roomId ? undefined : availability.data}
+                selected={r.id === values.roomId}
+                onPress={() => set('roomId', r.id)}
+              />
+            ))}
+          </TileGrid>
+        </View>
         {values.roomId !== stay.roomId ? <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.roomMoveHint')}</Text> : null}
 
         <SectionHeader title={t('stays.dates')} />

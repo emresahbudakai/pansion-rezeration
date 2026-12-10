@@ -30,13 +30,15 @@ type Props = {
   accessibilityLabel: string;
   /** Without it the tile only shows its room. */
   onPress?: () => void;
-  /** Given: the tile is a checkbox (several can be picked). Not given: a tap acts at once. */
+  /** Given: the tile can be picked (see `role`). Not given: a tap acts at once. */
   selected?: boolean;
+  /** With `selected`: 'checkbox' when several can be picked, 'radio' for one of a group. */
+  role?: 'checkbox' | 'radio';
   disabled?: boolean;
 };
 
 /** One box of a TileGrid; a picked one gets the card's selected frame. */
-export function Tile({ title, subtitle, accessibilityLabel, onPress, selected, disabled = false }: Props) {
+export function Tile({ title, subtitle, accessibilityLabel, onPress, selected, role = 'checkbox', disabled = false }: Props) {
   const { colors } = useTheme();
   const style = [useCardStyle({ selected }), tileStyle, styles.pick, disabled && styles.inactive];
   const body = (
@@ -56,7 +58,7 @@ export function Tile({ title, subtitle, accessibilityLabel, onPress, selected, d
   }
   return (
     <Pressable
-      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      accessibilityRole={selected === undefined ? 'button' : role}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={selected === undefined ? { disabled } : { checked: selected, disabled }}
       disabled={disabled}
