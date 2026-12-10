@@ -1,42 +1,34 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { FILL } from '@/ui/StatusBadge';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { kindStyle, type StayKind } from './visual';
+import { barLook, Stripes } from './barLook';
+import type { StayKind } from './visual';
 
-const KINDS: StayKind[] = ['confirmed', 'checkedIn', 'option', 'overdue', 'checkedOut'];
-
-/** What the bar colours and symbols mean: the five stay states the grid shows. */
-export function GridLegend() {
+/** What the bars mean: a small copy of each kind's bar, with its symbol inside, and the kind's name. */
+export function GridLegend({ kinds }: { kinds: StayKind[] }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View testID="grid-legend" style={styles.legend}>
-      {KINDS.map((kind) => {
-        const style = kindStyle(kind, colors);
-        const { fill } = colors.status[FILL[kind]];
-        const swatch = style.dashed
-          ? { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: style.color }
-          : style.striped
-            ? { backgroundColor: fill, borderWidth: 1, borderColor: style.color }
-            : { backgroundColor: fill };
-        // The checked-out bar has no symbol: its dashed edge is the signal.
-        const label = style.dashed ? t(`stays.kind.${kind}`) : `${style.icon} ${t(`stays.kind.${kind}`)}`;
-        return <Item key={kind} swatch={swatch} label={label} />;
+      {kinds.map((kind) => {
+        const look = barLook(kind, colors);
+        return (
+          <View key={kind} style={styles.item}>
+            <View testID={`legend-${kind}`} importantForAccessibility="no-hide-descendants" style={[styles.swatch, look.box]}>
+              {look.striped ? <Stripes color={look.textColor} /> : null}
+              {look.icon ? (
+                <Text maxFontSizeMultiplier={1} style={[type.small, { color: look.textColor }]}>
+                  {look.icon}
+                </Text>
+              ) : null}
+            </View>
+            <Text style={[type.caption, { color: colors.text }]}>{t(`stays.kind.${kind}`)}</Text>
+          </View>
+        );
       })}
-    </View>
-  );
-}
-
-function Item({ swatch, label }: { swatch: object; label: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.item}>
-      <View style={[styles.swatch, swatch]} />
-      <Text style={[type.caption, { color: colors.text }]}>{label}</Text>
     </View>
   );
 }
@@ -44,5 +36,5 @@ function Item({ swatch, label }: { swatch: object; label: string }) {
 const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.sm, paddingTop: space.md },
   item: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  swatch: { width: 14, height: 10, borderRadius: radius.sm / 2 },
+  swatch: { width: 28, height: 20, borderRadius: radius.sm / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });
