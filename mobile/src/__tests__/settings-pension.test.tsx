@@ -18,7 +18,6 @@ jest.mock('@/session/SessionProvider', () => ({
     activePensionId: 'p-1',
     activeMembership: { pensionId: 'p-1', pensionName: 'Köy Pansiyonu', role: mockRole },
     me: { name: 'Ali' },
-    signOut: jest.fn(),
     refreshMe: mockRefreshMe,
   }),
   useCan: () => ({ edit: mockRole !== 'VIEWER', manage: mockRole === 'OWNER' }),
@@ -129,7 +128,7 @@ test('viewer never sees pension settings row', async () => {
   await render(<Settings />);
   expect(screen.queryByText('Pansiyon')).toBeNull();
   expect(screen.queryByText('Odalar')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Çıkış yap' })).toBeOnTheScreen();
+  expect(screen.getByText('Kişisel')).toBeOnTheScreen();
 });
 
 test('owner sees pension and rooms rows', async () => {
