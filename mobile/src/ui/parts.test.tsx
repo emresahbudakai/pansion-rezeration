@@ -77,14 +77,6 @@ describe.each([
     expect(flat(screen.getByText('Vazgeç')).color).toBe(colors.textMuted);
   });
 
-  test('a compact Button is lower but keeps a 44 dp touch area', async () => {
-    await render(<Button title="Geldi" compact onPress={jest.fn()} />);
-    const button = screen.getByRole('button', { name: 'Geldi' });
-    const { minHeight } = flat(button) as { minHeight: number };
-    expect(minHeight).toBeLessThan(hit.min);
-    expect(minHeight + button.props.hitSlop.top + button.props.hitSlop.bottom).toBeGreaterThanOrEqual(hit.min);
-  });
-
   test('Fab is a labelled button with the add icon', async () => {
     const onPress = jest.fn();
     await render(<Fab onPress={onPress} accessibilityLabel="Yeni rezervasyon" />);

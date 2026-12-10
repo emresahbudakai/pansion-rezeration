@@ -481,20 +481,16 @@ test('the gelecek and çıkacak tiles are buttons that set the segment; boş oda
   expect(screen.queryByRole('button', { name: /boş oda/ })).toBeNull();
 });
 
-test('a card with two buttons puts them in one row, each flex 1; the list leaves room for the Fab', async () => {
+test('Geldi is a small pill beside the guest, Ödeme alındı one beside the payment state; the list leaves room for the Fab', async () => {
   data.departuresTomorrow = [item('S3', '201', 'Gelmemiş Kişi', { paymentReceived: false })];
   await render(wrap(<Today />));
   await openDepartures();
   const geldi = await screen.findByLabelText('Geldi, Oda 201, Gelmemiş Kişi');
   const odeme = screen.getByLabelText('Ödeme alındı, Oda 201, Gelmemiş Kişi');
-  // The nearest ancestor with flex 1 is the button's cell; both cells share one row container.
-  const cell = (node: typeof geldi) => {
-    let n = node.parent;
-    while (n && StyleSheet.flatten(n.props.style)?.flex !== 1) n = n.parent;
-    return n;
-  };
-  expect(cell(geldi)).not.toBeNull();
-  expect(cell(geldi)?.parent).toBe(cell(odeme)?.parent);
-  expect(StyleSheet.flatten(cell(geldi)?.parent?.props.style).flexDirection).toBe('row');
+  expect(within(geldi.parent!).getByText('Oda 201 · Gelmemiş Kişi')).toBeOnTheScreen();
+  expect(within(odeme.parent!).getByText('₺ Ödenmedi')).toBeOnTheScreen();
+  for (const button of [geldi, odeme]) {
+    expect(StyleSheet.flatten(within(button).getByTestId('pill').props.style).backgroundColor).toBe(light.primarySoft);
+  }
   expect(StyleSheet.flatten(screen.getByTestId('today-scroll').props.contentContainerStyle).paddingBottom).toBe(FAB_SIZE + space.lg * 2);
 });

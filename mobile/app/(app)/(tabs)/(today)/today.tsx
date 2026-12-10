@@ -23,6 +23,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ErrorText } from '@/ui/ErrorText';
 import { FAB_SIZE, Fab } from '@/ui/Fab';
+import { Pill } from '@/ui/Pill';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
 import { FILL, StatusBadge } from '@/ui/StatusBadge';
@@ -136,13 +137,22 @@ export default function Today() {
     else void checkInStays([item.stayId]);
   };
 
-  const row = (item: Item, buttons: { title: string; onPress: () => void }[] = [], showPayment = false, note?: string) => {
+  // Each action sits next to what it is about: Geldi beside the guest, Ödeme alındı beside the payment state.
+  const row = (item: Item, { onCheckIn, showPayment = false, note }: { onCheckIn?: () => void; showPayment?: boolean; note?: string } = {}) => {
     const people = t('stays.guestsValue', { count: item.guestCount });
     const nights = t('stays.nights', { count: item.nights });
     const kind = stayKind(item, data?.date ?? '', new Date());
     const badge = kind !== 'confirmed' && !(showPayment && kind === 'checkedIn');
-    const hasTags = badge || showPayment || note;
-    const shownButtons = canEdit ? buttons : [];
+    const hasTags = badge || note;
+    const action = (title: string, onPress: () => void) =>
+      canEdit ? (
+        <Pill
+          title={title}
+          accessibilityLabel={t('today.buttonLabel', { action: title, room: roomLabel(item.roomName), guest: item.guestName })}
+          disabled={busyIds.includes(item.stayId)}
+          onPress={onPress}
+        />
+      ) : null;
     return (
       <Card key={item.stayId} testID="today-card" onPress={() => router.push(`/stays/${item.stayId}`)} style={styles.card}>
         <View style={styles.head}>
@@ -153,34 +163,22 @@ export default function Today() {
             </Text>
             <Text style={[type.caption, { color: colors.textMuted }]}>{t('today.rowSubtitle', { people, nights })}</Text>
           </View>
+          {onCheckIn ? action(t('today.checkIn'), onCheckIn) : null}
         </View>
         {hasTags ? (
           <View style={styles.tags}>
             {/* A departing guest has obviously arrived: the "Geldi ✓" badge is replaced by the payment state. */}
             {badge ? <StatusBadge kind={kind} /> : null}
-            {showPayment ? (
-              <Text
-                style={[type.bodyStrong, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
-                {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
-              </Text>
-            ) : null}
             {note ? <Text style={[type.caption, { color: colors.status.attention.color }]}>{note}</Text> : null}
           </View>
         ) : null}
-        {shownButtons.length > 0 ? (
-          <View style={styles.buttons}>
-            {shownButtons.map((button) => (
-              <View key={button.title} style={styles.buttonCell}>
-                <Button
-                  title={button.title}
-                  accessibilityLabel={t('today.buttonLabel', { action: button.title, room: roomLabel(item.roomName), guest: item.guestName })}
-                  disabled={busyIds.includes(item.stayId)}
-                  fullWidth
-                  compact
-                  onPress={button.onPress}
-                />
-              </View>
-            ))}
+        {showPayment ? (
+          <View style={styles.payment}>
+            <Text
+              style={[type.bodyStrong, styles.texts, { color: item.paymentReceived ? colors.status.checkedIn.color : colors.status.unpaid.color }]}>
+              {item.paymentReceived ? t('today.paid') : t('today.unpaid')}
+            </Text>
+            {item.paymentReceived ? null : action(t('today.paymentReceived'), () => void paymentReceived(item))}
           </View>
         ) : null}
       </Card>
@@ -215,7 +213,7 @@ export default function Today() {
                   </Text>
                 </View>
                 {data.attention.overdueArrivals.map((item) =>
-                  row(item, [{ title: t('today.checkIn'), onPress: () => checkIn(item, arrivalsShown) }]),
+                  row(item, { onCheckIn: () => checkIn(item, arrivalsShown) }),
                 )}
                 {data.attention.expiredOptions.map((item) => row(item))}
               </View>
@@ -229,9 +227,9 @@ export default function Today() {
                 <Text style={[type.body, { color: colors.textMuted }]}>{t('today.noArrivals')}</Text>
               ) : (
                 data.arrivals.map((item) =>
-                  row(item, canCheckIn(item.status, item.checkIn, data.date)
-                    ? [{ title: t('today.checkIn'), onPress: () => checkIn(item, arrivalsShown) }]
-                    : []),
+                  row(item, {
+                    onCheckIn: canCheckIn(item.status, item.checkIn, data.date) ? () => checkIn(item, arrivalsShown) : undefined,
+                  }),
                 )
               )}
             </View>
@@ -246,11 +244,11 @@ export default function Today() {
             ) : (
               departures.map((item) => {
                 const unmarked = canCheckIn(item.status, item.checkIn, data.date);
-                const buttons = [
-                  ...(unmarked ? [{ title: t('today.checkIn'), onPress: () => checkIn(item, departures) }] : []),
-                  ...(item.paymentReceived ? [] : [{ title: t('today.paymentReceived'), onPress: () => void paymentReceived(item) }]),
-                ];
-                return row(item, buttons, true, unmarked ? t('today.notCheckedIn') : undefined);
+                return row(item, {
+                  onCheckIn: unmarked ? () => checkIn(item, departures) : undefined,
+                  showPayment: true,
+                  note: unmarked ? t('today.notCheckedIn') : undefined,
+                });
               })
             )}
           </View>
@@ -317,11 +315,9 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  card: { gap: space.md },
+  card: { gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   texts: { flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  buttons: { flexDirection: 'row', gap: space.sm },
-  // The padding belongs to the compact button's touch area.
-  buttonCell: { flex: 1, paddingVertical: space.xs },
+  payment: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });
