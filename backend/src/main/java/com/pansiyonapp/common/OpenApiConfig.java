@@ -20,7 +20,8 @@ public class OpenApiConfig {
     private static final String BEARER = "bearerAuth";
 
     private static final Set<String> PUBLIC_PATHS = Set.of(
-            "/api/auth/google", "/api/auth/refresh", "/api/auth/dev", "/api/config");
+            "/api/auth/google", "/api/auth/google/restore", "/api/auth/apple", "/api/auth/apple/restore",
+            "/api/auth/refresh", "/api/auth/dev", "/api/config");
 
     @Bean
     OpenAPI pansiyonOpenApi() {

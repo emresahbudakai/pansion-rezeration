@@ -22,7 +22,8 @@ import com.pansiyonapp.common.ApiException;
 
 class AuthControllerTest extends IntegrationTest {
 
-    @MockitoBean ExternalIdentityVerifier verifier;
+    @MockitoBean GoogleIdentityVerifier verifier;
+    @MockitoBean AppleIdentityVerifier apple;
     @Autowired JdbcTemplate jdbc;
 
     private String sub;
@@ -32,6 +33,8 @@ class AuthControllerTest extends IntegrationTest {
         sub = "sub-" + UUID.randomUUID();
         when(verifier.provider()).thenReturn(Provider.GOOGLE);
         when(verifier.verify("good")).thenReturn(new VerifiedIdentity(Provider.GOOGLE, sub, "a@b.com", "Ayse"));
+        when(apple.provider()).thenReturn(Provider.APPLE);
+        when(apple.verify("good")).thenReturn(new VerifiedIdentity(Provider.APPLE, sub, "x@privaterelay.appleid.com", null));
         when(verifier.verify("bad")).thenThrow(new ApiException(401, "ID_TOKEN_INVALID"));
     }
 
@@ -105,6 +108,45 @@ class AuthControllerTest extends IntegrationTest {
                 where provider_subject = ?)""", sub);
         loginGoogle("good").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING_DELETION"));
+    }
+
+    private String nameOf(String provider) {
+        return jdbc.queryForObject("""
+                select u.name from app_user u join auth_identity i on i.user_id = u.id
+                where i.provider = ? and i.provider_subject = ?""", String.class, provider, sub);
+    }
+
+    @Test
+    void appleLoginTakesTheNameFromThePhoneOnlyWhenCreating() throws Exception {
+        postJson("/api/auth/apple", "{\"idToken\":\"good\",\"name\":\"Ayşe Kaya\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+        assertThat(nameOf("APPLE")).isEqualTo("Ayşe Kaya");
+
+        // Later sign-ins carry no name, and a different one must not rename the account.
+        postJson("/api/auth/apple", "{\"idToken\":\"good\"}").andExpect(status().isOk());
+        postJson("/api/auth/apple", "{\"idToken\":\"good\",\"name\":\"Baska\"}").andExpect(status().isOk());
+        assertThat(nameOf("APPLE")).isEqualTo("Ayşe Kaya");
+        assertThat(usersOfIdentity()).isEqualTo(1);
+    }
+
+    @Test
+    void sameSubjectFromGoogleAndAppleAreTwoAccounts() throws Exception {
+        loginGoogle("good").andExpect(status().isOk());
+        postJson("/api/auth/apple", "{\"idToken\":\"good\",\"name\":\"Ayşe Kaya\"}").andExpect(status().isOk());
+        assertThat(nameOf("GOOGLE")).isEqualTo("Ayse");
+        assertThat(usersOfIdentity()).isEqualTo(2);
+    }
+
+    @Test
+    void appleAccountHeldForDeletionIsRestored() throws Exception {
+        postJson("/api/auth/apple", "{\"idToken\":\"good\"}").andExpect(status().isOk());
+        jdbc.update("""
+                update app_user set deleted_at = now(), purge_after = now() + interval '30 days'
+                where id = (select user_id from auth_identity where provider_subject = ?)""", sub);
+        postJson("/api/auth/apple", "{\"idToken\":\"good\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING_DELETION"));
+        postJson("/api/auth/apple/restore", "{\"idToken\":\"good\"}").andExpect(status().isOk());
+        postJson("/api/auth/apple", "{\"idToken\":\"good\"}").andExpect(status().isOk());
     }
 
     @Test
