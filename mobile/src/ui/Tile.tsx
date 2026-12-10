@@ -38,7 +38,7 @@ type Props = {
 /** One box of a TileGrid; a picked one gets the card's selected frame. */
 export function Tile({ title, subtitle, accessibilityLabel, onPress, selected, disabled = false }: Props) {
   const { colors } = useTheme();
-  const style = [useCardStyle({ selected }), tileStyle, styles.pick];
+  const style = [useCardStyle({ selected }), tileStyle, styles.pick, disabled && styles.inactive];
   const body = (
     <>
       <Text numberOfLines={2} style={[type.bodyStrong, styles.text, { color: colors.text }]}>
@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   pick: { minHeight: hit.min, justifyContent: 'center', gap: space.xs },
+  inactive: { opacity: 0.45 },
   text: { textAlign: 'center' },
 });
 

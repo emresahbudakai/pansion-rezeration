@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import {
   buildBookingRequest,
   firstArrival,
   liraToMinor,
+  roomRange,
   type BookingForm,
   type CreateBookingRequest,
   type RoomLine,
@@ -44,6 +45,7 @@ import { Checkbox } from '@/ui/Checkbox';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ConflictNotice } from '@/ui/ConflictNotice';
 import { DateField } from '@/ui/DateField';
+import { useConfirm } from '@/ui/Dialog';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { FormCancel, useFormCancel } from '@/ui/FormCancel';
@@ -70,6 +72,11 @@ const defaultGuests = (room: Room) => Math.min(DEFAULT_GUESTS, room.beds);
 
 /** A real calendar day: '2026-13-45' has the shape but rolls over, so it does not survive the round trip. */
 const isDay = (d: string | undefined): d is string => !!d && DAY_RE.test(d) && addDays(d, 0) === d;
+
+/** Taken by a real booking on those dates. A room held only by an option can be picked: saving asks about it. */
+const isTaken = (a: components['schemas']['AvailabilityResponse'] | undefined, roomId: string) =>
+  // `optionRoomIds` is missing on a backend older than this app.
+  a !== undefined && !a.rooms.some((r) => r.roomId === roomId) && !(a.optionRoomIds ?? []).includes(roomId);
 
 function initialValues(params: Params, rooms: Room[], today: string) {
   const checkIn = isDay(params.checkIn) ? params.checkIn : today;
@@ -171,6 +178,8 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(phone, pension.countryCode);
   const [sent, setSent] = useState<CreateBookingRequest | null>(null);
+  const confirm = useConfirm();
+  const queryClient = useQueryClient();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Set when "Opsiyonlu kaydet" opens the end day/time: the next layout scrolls them into view.
   const revealOption = useRef(false);
@@ -218,17 +227,19 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     return () => clearTimeout(timer);
   }, [phone, lookUpQuietly]);
 
-  // --- availability hint for the picked rooms (never blocks saving) ---
-  const availability = useQuery({
-    queryKey: ['availability', pensionId, checkIn, checkOut, 1],
+  // --- which rooms are taken: on the common dates (also for the room picker), and per room with its own dates ---
+  const availabilityOf = (range: { checkIn: string; checkOut: string }) => ({
+    queryKey: ['availability', pensionId, range.checkIn, range.checkOut, 1],
     queryFn: async () =>
       unwrap(
         await api.GET('/api/pensions/{pid}/availability', {
-          params: { path: { pid: pensionId }, query: { checkIn, checkOut, guests: 1 } },
+          params: { path: { pid: pensionId }, query: { ...range, guests: 1 } },
         }),
       ),
-    enabled: lines.length > 0,
   });
+  const availability = useQuery({ ...availabilityOf({ checkIn, checkOut }), enabled: lines.length > 0 || adding });
+  const ownLines = lines.filter((l) => l.ownDates !== null);
+  const ownAvailability = useQueries({ queries: ownLines.map((l) => availabilityOf(roomRange(l, checkIn, checkOut))) });
 
   const save = useStayMutation(
     async (body: CreateBookingRequest) =>
@@ -370,11 +381,10 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   // One card is open at a time; when the open one is removed, the first card opens.
   const openId = lines.some((l) => l.roomId === openRoom) ? openRoom : lines[0]?.roomId;
 
-  const freeIds = availability.data ? new Set(availability.data.rooms.map((r) => r.roomId)) : null;
-  // Rooms with their own dates check them on their own card.
-  const busy = freeIds
-    ? lines.filter((l) => l.ownDates === null && !freeIds.has(l.roomId)).map((l) => roomName(l.roomId))
-    : [];
+  // Until the answer arrives no room counts as taken; saving checks again.
+  const takenIds = lines
+    .filter((l) => isTaken(l.ownDates === null ? availability.data : ownAvailability[ownLines.indexOf(l)]?.data, l.roomId))
+    .map((l) => l.roomId);
   const addable = rooms.filter((r) => !lines.some((l) => l.roomId === r.id));
 
   // A refusal only explains the body that was sent. Once the owner edits the form, the old
@@ -385,28 +395,35 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const error = unchanged ? save.error : null;
   const apiError = error instanceof ApiError ? error : null;
   let notice: string[] = [];
-  // STAY_CONFLICT is shown on the card of each blocked room; only a conflict naming none of them stays below.
-  const cardNotice = new Map<string, string[]>();
+  // STAY_CONFLICT: the rooms taken meanwhile (the window below drops them); a conflict naming none stays as a notice.
+  // A room blocked only by options is kept: the next save asks about the option.
   if (apiError?.problem && apiError.code === 'STAY_CONFLICT') {
-    const problem = apiError.problem;
-    for (const room of sent?.rooms ?? []) {
-      const mine = (problem.conflicts ?? []).filter((c) => c.roomId === room.roomId);
-      if (mine.length > 0) cardNotice.set(room.roomId, conflictLines({ ...problem, conflicts: mine }, t, room.checkIn ?? sent?.checkIn));
-    }
-    if (cardNotice.size === 0) notice = conflictLines(problem, t, sent?.checkIn ?? checkIn);
+    const blocking = (apiError.problem.conflicts ?? []).filter((c) => c.status !== 'OPTION').map((c) => c.roomId);
+    const refused = lines.map((l) => l.roomId).filter((id) => blocking.includes(id));
+    if (refused.length === 0) notice = conflictLines(apiError.problem, t, sent?.checkIn ?? checkIn);
+    for (const id of refused) if (!takenIds.includes(id)) takenIds.push(id);
   } else if (apiError?.problem && apiError.code === 'OPTION_HELD') {
     notice = [...optionHeldLines(apiError.problem, t, tz), t('stays.overrideWarning')];
   }
-  // A room that shows as occupied (a refusal notice on its card, or the busy hint of the common dates)
-  // is dropped when another room is added: the owner is replacing it.
+  // A picked room that is taken (the dates changed, or someone else booked it meanwhile): a window says so, and
+  // closing it drops the room and opens the room boxes. Not once the booking is saved: then it is our own stay.
+  const takenKey = save.isPending || save.isSuccess ? '' : [...takenIds].sort().join(',');
+  const takenNames = takenIds.map(roomName).join(', ');
+  useEffect(() => {
+    if (takenKey === '') return;
+    const ids = takenKey.split(',');
+    // After a refused save the boxes must not offer the same room again.
+    void queryClient.invalidateQueries({ queryKey: ['availability', pensionId] });
+    void confirm({ title: t('stays.roomTaken', { rooms: takenNames }), message: t('stays.roomTakenHint'), confirmLabel: t('common.ok') }).then(() => {
+      if (!mounted.current) return;
+      setLines((ls) => ls.filter((l) => !ids.includes(l.roomId)));
+      setAdding(true);
+    });
+    // The names belong to the ids in takenKey; only a change of those opens the window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takenKey]);
   const addLine = (room: Room) => {
-    const conflicted = new Set(cardNotice.keys());
-    for (const l of lines) if (l.ownDates === null && freeIds && !freeIds.has(l.roomId)) conflicted.add(l.roomId);
-    setLines((ls) =>
-      ls.some((l) => l.roomId === room.id)
-        ? ls
-        : [...ls.filter((l) => !conflicted.has(l.roomId)), { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }],
-    );
+    setLines((ls) => (ls.some((l) => l.roomId === room.id) ? ls : [...ls, { roomId: room.id, guestCount: defaultGuests(room), ownDates: null }]));
     setOpenRoom(room.id);
     setAdding(false);
   };
@@ -414,7 +431,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const overrideBody = apiError?.code === 'OPTION_HELD' && sent ? { ...sent, overrideOptions: true } : null;
 
   // The bar keeps one short line: the refusal or failed lookup, else what is still missing. Longer notices sit at the end of the form.
-  const shownError = error && notice.length === 0 && cardNotice.size === 0 ? error : lookupError;
+  const shownError = error && notice.length === 0 && takenIds.length === 0 ? error : lookupError;
   const barMessage = shownError
     ? errorMessage(shownError, t)
     : missing.length > 0
@@ -509,9 +526,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         {pickingCheckOut ? (
           <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
         ) : null}
-        {busy.length > 0 ? (
-          <Text style={[type.body, { color: colors.status.attention.color }]}>{t('stays.roomBusy', { rooms: busy.join(', ') })}</Text>
-        ) : null}
 
         <SectionHeader title={t('stays.rooms')} />
         {lines.map((line, index) => {
@@ -520,7 +534,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           return (
             <RoomCard
               key={line.roomId}
-              pensionId={pensionId}
               room={room}
               line={line}
               open={line.roomId === openId}
@@ -532,7 +545,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
               onOwnDates={(own) => setOwnDates(line.roomId, own)}
               // A room that already has its own dates keeps the choice (e.g. it became first when the first was removed).
               canOwnDates={index > 0 || line.ownDates !== null}
-              notice={cardNotice.get(line.roomId) ?? []}
             />
           );
         })}
@@ -540,15 +552,22 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         {adding ? (
           addable.length > 0 ? (
             <TileGrid>
-              {addable.map((room) => (
-                <Tile
-                  key={room.id}
-                  title={roomLabel(room.name)}
-                  subtitle={bedsLabel(room.beds)}
-                  accessibilityLabel={t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) })}
-                  onPress={() => addLine(room)}
-                />
-              ))}
+              {addable.map((room) => {
+                const taken = isTaken(availability.data, room.id);
+                const held = availability.data?.optionRoomIds?.includes(room.id) ?? false;
+                const state = taken ? t('stays.roomStateTaken') : held ? t('stays.roomStateOption') : null;
+                const label = t('stays.addRoomOption', { room: roomLabel(room.name), beds: bedsLabel(room.beds) });
+                return (
+                  <Tile
+                    key={room.id}
+                    title={roomLabel(room.name)}
+                    subtitle={state ?? bedsLabel(room.beds)}
+                    accessibilityLabel={state ? `${label}, ${state}` : label}
+                    disabled={taken}
+                    onPress={() => addLine(room)}
+                  />
+                );
+              })}
             </TileGrid>
           ) : (
             <Text style={[type.body, { color: colors.textMuted }]}>{t('stays.noRoomsLeft')}</Text>

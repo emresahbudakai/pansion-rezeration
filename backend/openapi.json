@@ -3233,9 +3233,16 @@
             "items" : {
               "$ref" : "#/components/schemas/FreeRoom"
             }
+          },
+          "optionRoomIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
-        "required" : [ "nights", "rooms" ]
+        "required" : [ "nights", "optionRoomIds", "rooms" ]
       },
       "FreeRoom" : {
         "type" : "object",

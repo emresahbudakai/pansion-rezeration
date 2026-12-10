@@ -1,10 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { api } from '@/api/client';
 import type { components } from '@/api/schema';
-import { unwrap } from '@/api/errors';
 import { roomRange, type RoomLine } from '@/stays/bookingForm';
 import { nightsBetween } from '@/stays/dates';
 import { STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
@@ -13,7 +10,6 @@ import { hit, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Card } from '@/ui/Card';
 import { Checkbox } from '@/ui/Checkbox';
-import { ConflictNotice } from '@/ui/ConflictNotice';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
 import { DateField } from '@/ui/DateField';
@@ -25,7 +21,6 @@ type Room = components['schemas']['RoomDto'];
 const MIN_GUESTS = 1;
 
 type Props = {
-  pensionId: string;
   room: Room;
   line: RoomLine;
   /** The card being edited; the others collapse to one summary line. */
@@ -38,31 +33,16 @@ type Props = {
   onOwnDates: (own: RoomLine['ownDates']) => void;
   /** Offer "its dates differ": only an added room of a multi-room booking can differ from the booking dates. */
   canOwnDates: boolean;
-  /** Conflict lines for this room from the last refused save. */
-  notice: string[];
 };
 
 /** One room of a new booking: guests, and optionally its own dates instead of the common ones. */
-export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOut, onGuests, onRemove, onOwnDates, canOwnDates, notice }: Props) {
+export function RoomCard({ room, line, open, onOpen, checkIn, checkOut, onGuests, onRemove, onOwnDates, canOwnDates }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const label = roomLabel(room.name);
   const range = roomRange(line, checkIn, checkOut);
   const nights = nightsBetween(range.checkIn, range.checkOut);
   const own = line.ownDates;
-
-  // Rooms on the common dates get the screen's busy hint; a room with its own dates checks them here.
-  const availability = useQuery({
-    queryKey: ['availability', pensionId, range.checkIn, range.checkOut, 1],
-    queryFn: async () =>
-      unwrap(
-        await api.GET('/api/pensions/{pid}/availability', {
-          params: { path: { pid: pensionId }, query: { checkIn: range.checkIn, checkOut: range.checkOut, guests: 1 } },
-        }),
-      ),
-    enabled: own !== null,
-  });
-  const busy = own !== null && availability.data !== undefined && !availability.data.rooms.some((r) => r.roomId === room.id);
 
   return (
     <Card testID={`room-card-${room.id}`} style={styles.line}>
@@ -109,7 +89,6 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
               />
             </View>
           ) : null}
-          {busy ? <Text style={[type.body, { color: colors.status.attention.color }]}>{t('stays.roomBusy', { rooms: label })}</Text> : null}
         </>
       ) : (
         <Pressable accessibilityRole="button" onPress={onOpen} style={styles.summary}>
@@ -123,7 +102,6 @@ export function RoomCard({ pensionId, room, line, open, onOpen, checkIn, checkOu
           <Icon name="chevronRight" />
         </Pressable>
       )}
-      {notice.length > 0 ? <ConflictNotice lines={notice} /> : null}
     </Card>
   );
 }
