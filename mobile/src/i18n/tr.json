@@ -323,7 +323,7 @@
     "staySavedGuestFailed": "Rezervasyon kaydedildi, misafir bilgileri kaydedilemedi: {{error}}",
     "action": {
       "checkIn": "Geldi",
-      "undoCheckIn": "Geldi işaretini kaldır",
+      "undoCheckIn": "Henüz gelmedi olarak işaretle",
       "paymentReceived": "Ödeme alındı",
       "paymentNotReceived": "Ödeme alınmadı olarak işaretle",
       "confirmOption": "Kesinleştir",
@@ -369,7 +369,6 @@
     "legendUnpaid": "Ödenmedi"
   },
   "today": {
-    "checkInDone": "Geldi olarak işaretlendi.",
     "arrivals": "Bugün gelecekler",
     "departures": "Yarın çıkacaklar",
     "segmentArrivals": "Gelecekler",
@@ -399,6 +398,7 @@
     "clearSearch": "Aramayı temizle",
     "clearHistory": "Geçmişi temizle",
     "clearHistoryShort": "Temizle",
+    "recentSearches": "Son aramalar",
     "noResults": "Bu aramaya uyan misafir yok.",
     "resultLine": "{{phone}} · {{visits}}",
     "upcoming": "Gelecek",

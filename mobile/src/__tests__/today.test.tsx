@@ -156,29 +156,13 @@ test('only the tapped row is locked while its write runs', async () => {
   await waitFor(() => expect(screen.getByLabelText('Geldi, Oda 101, Ali Veli')).toBeEnabled());
 });
 
-test('a refused check-in shows the error, unlocks the row and offers no undo', async () => {
+test('a refused check-in shows the error, unlocks the row', async () => {
   data.arrivals = [item('S1', '101', 'Ali Veli')];
   mockPost.mockResolvedValue({ error: { code: 'INVALID_TRANSITION' }, response: { ok: false, status: 409 } });
   await render(wrap(<Today />));
   await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
   expect(await screen.findByRole('alert')).toBeOnTheScreen();
   expect(screen.getByLabelText('Geldi, Oda 101, Ali Veli')).toBeEnabled();
-  expect(screen.queryByText('Geldi olarak işaretlendi.')).toBeNull();
-});
-
-test('Geri al after Geldi undoes the check-in', async () => {
-  data.arrivals = [item('S1', '101', 'Ali Veli')];
-  await render(wrap(<Today />));
-  await fireEvent.press(await screen.findByLabelText('Geldi, Oda 101, Ali Veli'));
-  expect(await screen.findByText('Geldi olarak işaretlendi.')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Geri al' }));
-  await waitFor(() =>
-    expect(mockPost).toHaveBeenCalledWith('/api/pensions/{pid}/stays/undo-check-in', {
-      params: { path: { pid: 'p-1' } },
-      body: { stayIds: ['S1'] },
-    }),
-  );
-  expect(screen.queryByText('Geldi olarak işaretlendi.')).toBeNull();
 });
 
 test('unpaid departures first with payment button', async () => {

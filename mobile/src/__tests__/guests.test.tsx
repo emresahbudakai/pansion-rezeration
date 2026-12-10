@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/i18n';
 
@@ -150,27 +149,39 @@ test('tapping a result saves the phrase', async () => {
   expect(stored()).toEqual(['Ali']);
 });
 
-test('an empty box shows the history; tapping one fills the box and searches', async () => {
+test('the last searches show only while the empty box is focused; tapping one searches it', async () => {
   mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
   await render(wrap(<Guests />));
-  await fireEvent(screen.getByLabelText('Misafir ara'), 'focus');
+  await settle(0);
+  const box = screen.getByLabelText('Misafir ara');
+  expect(screen.queryByText('Zeynep')).toBeNull();
+  await fireEvent(box, 'focus');
   expect(await screen.findByText('Zeynep')).toBeOnTheScreen();
-  expect(screen.getByText('Ali')).toBeOnTheScreen();
+  await fireEvent(box, 'blur');
+  expect(screen.queryByText('Zeynep')).toBeNull();
 
-  await fireEvent.press(screen.getByText('Ali'));
+  await fireEvent(box, 'focus');
+  await fireEvent.press(screen.getByRole('button', { name: 'Ali' }));
   expect(screen.getByLabelText('Misafir ara').props.value).toBe('Ali');
   expect(screen.queryByText('Zeynep')).toBeNull();
   await settle();
   expect(searches()).toHaveLength(1);
 });
 
+test('focusing without any history shows only the hint', async () => {
+  await render(wrap(<Guests />));
+  await fireEvent(screen.getByLabelText('Misafir ara'), 'focus');
+  expect(screen.queryByTestId('recent-searches')).toBeNull();
+  expect(screen.getByText('Ad ya da telefonla aramak için en az 2 karakter yazın.')).toBeOnTheScreen();
+});
+
 test('Geçmişi temizle empties the history', async () => {
   mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
   await render(wrap(<Guests />));
+  await fireEvent(screen.getByLabelText('Misafir ara'), 'focus');
   await fireEvent.press(await screen.findByRole('button', { name: 'Geçmişi temizle' }));
   await act(async () => {});
-  expect(screen.queryByText('Zeynep')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Geçmişi temizle' })).toBeNull();
+  expect(screen.queryByTestId('recent-searches')).toBeNull();
   expect(stored()).toEqual([]);
 });
 
@@ -195,14 +206,4 @@ test('result rows carry an initials avatar', async () => {
 test('the screen has a title header', async () => {
   await render(wrap(<Guests />));
   expect(screen.getByRole('header', { name: 'Misafirler' })).toBeOnTheScreen();
-});
-
-test('the history is one line of small chips, with a chip of the same size to clear it at the end', async () => {
-  mockStore.set('guestSearchHistory.p-1', JSON.stringify(['Zeynep', 'Ali']));
-  await render(wrap(<Guests />));
-  await screen.findByRole('button', { name: 'Zeynep' });
-  const tags = screen.getAllByTestId('tag');
-  expect(tags).toHaveLength(3);
-  expect(within(tags[2]).getByText('Temizle')).toBeOnTheScreen();
-  expect(StyleSheet.flatten(tags[2].props.style).paddingVertical).toBe(StyleSheet.flatten(tags[0].props.style).paddingVertical);
 });

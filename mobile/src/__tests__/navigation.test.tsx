@@ -1,10 +1,12 @@
 import { router, Stack, useNavigationContainerRef } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, type RenderRouterResult } from 'expo-router/testing-library';
 import { useEffect } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import '@/i18n';
 import { notificationTarget, openNotificationHref, type NotificationNavigation } from '@/notifications/notificationTarget';
+
+import { Screen } from '@/ui/Screen';
 
 import * as AppLayout from '../../app/(app)/_layout';
 import * as TabsLayout from '../../app/(app)/(tabs)/_layout';
@@ -265,4 +267,23 @@ test('tapping the active Takvim tab with a stay open goes back to the occupancy 
   await tapTab('Takvim');
   expect(r.getPathname()).toBe('/occupancy');
   expect(tabStack(r, '(occupancy)').map((x) => x.name)).toEqual(['occupancy']);
+});
+
+test('a stay inside a tab gets no system-bar padding and starts right under its header', async () => {
+  await renderRouter(
+    { ...routes, '(app)/(tabs)/(occupancy,today,guests)/stays/[sid]/index': { default: () => <Screen scroll>{null}</Screen> } },
+    { initialUrl: '/occupancy' },
+  );
+  await go('/stays/S1');
+  expect(screen.getByTestId('screen').props.edges).toMatchObject({ top: 'off', bottom: 'off' });
+  expect(StyleSheet.flatten(screen.getByTestId('screen-content').props.style).paddingTop).toBe(4);
+});
+
+test('the tab bar keeps 8 dp between its labels and the system buttons', async () => {
+  await renderRouter(routes, { initialUrl: '/occupancy' });
+  let node = screen.getByText('Takvim').parent;
+  while (node && StyleSheet.flatten(node.props.style)?.height === undefined) node = node.parent;
+  const { height, paddingBottom } = StyleSheet.flatten(node?.props.style);
+  expect(Number(height) - Number(paddingBottom)).toBe(49);
+  expect(paddingBottom).toBeGreaterThanOrEqual(8);
 });

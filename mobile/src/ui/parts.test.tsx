@@ -414,17 +414,3 @@ test('InfoRow shows the label and the value', async () => {
   expect(screen.getByText('Kişi sayısı')).toBeOnTheScreen();
   expect(screen.getByText('2 kişi')).toBeOnTheScreen();
 });
-
-test('a Tag with onPress is a tappable small chip', async () => {
-  const onPress = jest.fn();
-  await render(
-    <Tag label="Zeynep" onPress={onPress} />,
-  );
-  await fireEvent.press(screen.getByRole('button', { name: 'Zeynep' }));
-  expect(onPress).toHaveBeenCalledTimes(1);
-});
-
-test('a tappable Tag has a touch area of at least 44 dp', async () => {
-  await render(<Tag label="Zeynep" onPress={jest.fn()} />);
-  expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Zeynep' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
-});

@@ -26,7 +26,6 @@ import { FAB_SIZE, Fab } from '@/ui/Fab';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
 import { FILL, StatusBadge } from '@/ui/StatusBadge';
-import { UndoBar } from '@/ui/UndoBar';
 import { roomLabel } from '@/stays/roomLabel';
 
 type Item = components['schemas']['TodayItem'];
@@ -79,12 +78,11 @@ export default function Today() {
   // Only the rows being written are locked, until the refetch brings the changed ones; the others stay as they are.
   const [busyIds, setBusyIds] = useState<string[]>([]);
   const [writeError, setWriteError] = useState<Error | null>(null);
-  const write = async (stayIds: string[], run: () => Promise<unknown>, onDone?: () => void) => {
+  const write = async (stayIds: string[], run: () => Promise<unknown>) => {
     setWriteError(null);
     setBusyIds((ids) => [...ids, ...stayIds]);
     try {
       await mutation.mutateAsync(run);
-      onDone?.();
       // Joins the refetch the write has just started.
       await today.refetch({ cancelRefetch: false });
     } catch (e) {
@@ -93,20 +91,10 @@ export default function Today() {
       setBusyIds((ids) => ids.filter((id) => !stayIds.includes(id)));
     }
   };
-  const [undo, setUndo] = useState<{ id: number; stayIds: string[] } | null>(null);
   const checkInStays = (stayIds: string[]) =>
-    write(
-      stayIds,
-      async () => unwrap(await api.POST('/api/pensions/{pid}/stays/check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
-      // A new id restarts the bar's timer when one is still showing.
-      () => setUndo((u) => ({ id: (u?.id ?? 0) + 1, stayIds })),
+    write(stayIds, async () =>
+      unwrap(await api.POST('/api/pensions/{pid}/stays/check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
     );
-  const undoCheckIn = (stayIds: string[]) => {
-    setUndo(null);
-    void write(stayIds, async () =>
-      unwrap(await api.POST('/api/pensions/{pid}/stays/undo-check-in', { params: { path: { pid: pensionId } }, body: { stayIds } })),
-    );
-  };
   const paymentReceived = (item: Item) =>
     write([item.stayId], async () =>
       unwrap(await api.POST('/api/pensions/{pid}/stays/{sid}/payment', { params: { path: path(item.stayId) }, body: { received: true } })),
@@ -296,11 +284,6 @@ export default function Today() {
         {body}
       </ScrollView>
       {canEdit ? <Fab accessibilityLabel={t('stays.newTitle')} onPress={() => router.push('/stays/new')} /> : null}
-      {undo ? (
-        <View style={styles.undo}>
-          <UndoBar id={undo.id} message={t('today.checkInDone')} onUndo={() => undoCheckIn(undo.stayIds)} onHide={() => setUndo(null)} />
-        </View>
-      ) : null}
       <CheckInSheet
         visible={pick !== null}
         targets={pick ?? []}
@@ -333,8 +316,6 @@ const styles = StyleSheet.create({
   box: { flex: 1, alignItems: 'center' },
   content: { padding: space.lg, gap: space.lg, paddingTop: space.xs, paddingBottom: FAB_SIZE + space.lg * 2 },
   section: { gap: space.sm },
-  // Above the Fab.
-  undo: { position: 'absolute', left: space.lg, right: space.lg, bottom: FAB_SIZE + space.lg * 2 },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },

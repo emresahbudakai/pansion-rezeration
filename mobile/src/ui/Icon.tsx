@@ -21,6 +21,7 @@ const GLYPHS = {
   chevronLeft: 'chevron-back',
   close: 'close',
   search: 'search',
+  history: 'time-outline',
   edit: 'create-outline',
   checkmark: 'checkmark',
 } as const satisfies Record<string, IonName>;
