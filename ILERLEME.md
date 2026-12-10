@@ -173,6 +173,15 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Ek (3bb94b0, grup 227e3d42; çizimi kullanıcı onayladı): yeni rezervasyonda "Rezervasyon türü: Kesin | Opsiyonlu" seçimi, Opsiyonlu'da bitiş günü ve saati yan yana, altta tek kaydet düğmesi ("Kaydet" / "Opsiyonlu kaydet"). Sebep: eskiden opsiyon süresi açıkken "Kaydet"e basınca opsiyon sessizce düşüyordu.
 - Ek (43a6643, grup b5e360da): ekipten çıkarılan kişinin uygulaması pansiyondan kendiliğinden çıkar. Pansiyon isteği 404 dönünce `/me` yeniden sorulur; üyelik yoksa önbellek ve arama geçmişi silinir, "Erişiminiz kaldırıldı" penceresi çıkar, başka pansiyonu varsa seçim, yoksa ilk kurulum ekranı açılır. Çıkarma özelliği zaten vardı (Ayarlar > Ekip > kişi > Ekipten çıkar). Opsiyon bildirimi ekranı uyandırmıyor: uygulama değil telefon ayarı (Samsung'da "Kısa" açılır pencere stili), kod değişmedi.
 
+## Mağaza hazırlığı
+
+- Hesap silme canlıda (6126184, grup cab333f4, 2026-12-10; çizimi kullanıcı onayladı). Ayarlar > Kişisel > "Hesabımı sil".
+  - Pansiyonu olmayan (çalışan): hemen silinir. `app_user` satırı "Silinmiş kullanıcı" adıyla, e-postasız kalır (rezervasyon ve değişiklik kayıtları ona bağlı); giriş kimliği, cihaz, üyelik ve davet adı silinir.
+  - Sahip: pansiyon adını yazar; hesap ve pansiyonlar 30 gün bekler (`deleted_at`, `purge_after`), kimse erişemez, oturum açılmaz. Google girişi 409 `ACCOUNT_PENDING_DELETION` döner (`purgeAfter`, `names`); "Silmekten vazgeç" = `POST /api/auth/google/restore`. Süre dolunca dakikalık iş (`AccountDeletion`) kalıcı siler.
+  - `POST /api/me/deletion` kullanıcının onayladığı pansiyon listesini ister; sunucudakiyle aynı değilse 409 `OWNED_PENSIONS_CHANGED`.
+  - `pension_id` taşıyan yeni tablo eklenirse silme listesine de eklenir (test hatırlatır).
+  - Eksik: hiçbir pansiyonu olmayan kullanıcı ilk kurulum ekranında kalıyor, orada çıkış ve hesap silme yok. Mağazadan önce eklenecek (önce çizim).
+
 ## Sonraki planlara kalanlar
 
 - Plan 9'dan kalanlar (cihazda bakılacak): büyük yazı boyutunda tablo kutuları ve 3'lü düğme sıraları; Android'de klavye açıkken alttaki şerit; çakışma uyarısına kaydırma tam yetişiyor mu; kat şeridi taşması; sekme simgeleri yüklenirken boş ekran anı. Küçükler: Checkbox köşe yarıçapı sayı; 1 gecelik ödenmemiş kutuda ₺ kesilebilir.
@@ -200,7 +209,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Misafir ekranında süresi dolmuş opsiyon gösterilmiyor (`GuestStay`'de bitiş zamanı yok).
 - Plan 4'ten küçükler: davet paylaşım mesajında pansiyon adı yüklenmemişse boş kalıyor; üye çıkarınca (çıkaran kişide) bir an "Üye bulunamadı" görünüyor; bildirim izni ayarlardan açılınca kayıt bir sonraki açılışta yapılıyor; çıkışta düğme çift tıklamaya kapalı ama onay sorulmuyor.
 - Cihazda elle denenecekler (development build gerekince): bildirime dokununca soğuk açılışta doğru ekran, Android geri tuşu, başlıkların altında çift boşluk olup olmadığı, internet yok bandı, Google girişi. Plan 5'ten: Android'de klavye formdaki alanları kapatıyor mu, Hermes'te tarih ve para biçimi (Intl tr-TR), iOS tarih seçicide ay değiştirme, Bugün'de bildirimle bölüme kaydırma.
-- Backend küçükleri (Aşama 2'ye): hesap silmede yenileme token'ları ve deleted_at; oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0).
+- Backend küçükleri (Aşama 2'ye): oda yatak sayısı düşürülürken yapılan kontrol kilitsiz; kapora tutarı boşaltılamıyor (sadece 0).
 - Aşama 2: kullanıcı silme gelince "son değişiklik" sorgusu app_user'a left join olmalı.
 
 ## Plan serisi (Aşama 1)
@@ -288,7 +297,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
-3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: hesap silme (kurallar onaylandı, ekran çizimi onay bekliyor), Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
-   - Hesap silme kuralları: çalışan silerse adı, e-postası ve girişi hemen silinir, rezervasyonları pansiyonda kalır; sahip silerse pansiyon da silinir, onay için pansiyon adı yazılır, 30 gün içinde tekrar girip vazgeçebilir, ekip erişimini hemen kaybeder.
+3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: ilk kurulum ekranına çıkış ve hesap silme, Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
