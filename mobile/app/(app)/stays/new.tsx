@@ -48,8 +48,8 @@ import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { FormCancel, useFormCancel } from '@/ui/FormCancel';
-import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { StayDates } from '@/ui/StayDates';
 import { Tag } from '@/ui/Tag';
 import { TextField } from '@/ui/TextField';
 import { TileGrid } from '@/ui/Tile';
@@ -172,7 +172,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [initialExpiry] = useState(() => defaultOptionExpiry(tz, initial.checkIn));
   const [optionDay, setOptionDay] = useState(() => dayIn(initialExpiry, tz));
   const [optionTime, setOptionTime] = useState(() => timeIn(initialExpiry, tz));
-  const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(phone, pension.countryCode);
   const [sent, setSent] = useState<CreateBookingRequest | null>(null);
   const roomTaken = useRoomTaken();
@@ -297,7 +296,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
 
   const roomsById = new Map(rooms.map((r) => [r.id, r]));
   const roomName = (id: string) => roomLabel(roomsById.get(id)?.name ?? '');
-  const nights = nightsBetween(checkIn, checkOut);
   const pastArrival = anyPastArrival({ today, checkIn, checkOut, rooms: lines });
   const askPresent = anyNeedsGuestPresent({ today, checkIn, checkOut, rooms: lines });
   // The option should end before the first guest arrives, whichever room that is.
@@ -352,7 +350,6 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
     setCheckIn(day);
     if (nightsBetween(day, checkOut) < 1) setCheckOut(addDays(day, 1));
   };
-  const changeCheckOut = (day: string) => setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
   const changeOptionDay = (day: string) => {
     setOptionTouched(true);
     setOptionDay(day);
@@ -508,12 +505,13 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
         <TextField label={t('stays.note')} multiline value={note} onChangeText={setNote} placeholder={t('stays.noteHint')} maxLength={GUEST_NOTE_MAX} />
 
         <SectionHeader title={t('stays.dates')} />
-        <DateField label={t('stays.checkIn')} value={checkIn} onChange={changeCheckIn} />
-        <NightsPicker checkIn={checkIn} nights={nights} onChange={(n) => setCheckOut(addDays(checkIn, n))} max={STAY_NIGHTS_MAX} />
-        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
-        {pickingCheckOut ? (
-          <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
-        ) : null}
+        <StayDates
+          checkIn={checkIn}
+          checkOut={checkOut}
+          onCheckIn={changeCheckIn}
+          onNights={(n) => setCheckOut(addDays(checkIn, n))}
+          max={STAY_NIGHTS_MAX}
+        />
 
         <SectionHeader title={t('stays.rooms')} />
         {lines.map((line, index) => {

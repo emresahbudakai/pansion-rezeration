@@ -35,12 +35,11 @@ import { ActionBar } from '@/ui/ActionBar';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
 import { ConflictNotice } from '@/ui/ConflictNotice';
-import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
 import { Screen } from '@/ui/Screen';
 import { FormCancel, useFormCancel } from '@/ui/FormCancel';
-import { NightsPicker } from '@/ui/NightsPicker';
 import { SectionHeader } from '@/ui/SectionHeader';
+import { StayDates } from '@/ui/StayDates';
 import { Stepper } from '@/ui/Stepper';
 import { TextField } from '@/ui/TextField';
 import { TileGrid } from '@/ui/Tile';
@@ -136,7 +135,6 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
   );
   const sending = useRef(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [pickingCheckOut, setPickingCheckOut] = useState(false);
   const phoneCheck = usePhoneCheck(values.phone, pension.countryCode);
   const queryClient = useQueryClient();
   const roomTaken = useRoomTaken();
@@ -226,8 +224,6 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
 
   const changeCheckIn = (day: string) =>
     setValues((v) => ({ ...v, checkIn: day, checkOut: nightsBetween(day, v.checkOut) < 1 ? addDays(day, 1) : v.checkOut }));
-  const changeCheckOut = (day: string) =>
-    setValues((v) => ({ ...v, checkOut: nightsBetween(v.checkIn, day) < 1 ? addDays(v.checkIn, 1) : day }));
 
   const stayBody = buildStayPatch(stay, { ...values, depositTracking: pension.depositTracking });
   // A refusal only explains the body that was sent. Once the stay fields are edited, the old notice (and its
@@ -277,17 +273,13 @@ function Form({ pensionId, pension, rooms, stay }: { pensionId: string; pension:
       <FormCancel onCancel={cancel} />
       <Screen scroll scrollRef={scroll}>
         <SectionHeader title={t('stays.dates')} />
-        <DateField label={t('stays.checkIn')} value={values.checkIn} onChange={changeCheckIn} />
-        <NightsPicker
+        <StayDates
           checkIn={values.checkIn}
-          nights={nightsBetween(values.checkIn, values.checkOut)}
-          onChange={(n) => set('checkOut', addDays(values.checkIn, n))}
+          checkOut={values.checkOut}
+          onCheckIn={changeCheckIn}
+          onNights={(n) => set('checkOut', addDays(values.checkIn, n))}
           max={STAY_NIGHTS_MAX}
         />
-        <Button title={t('stays.pickCheckOut')} variant="secondary" onPress={() => setPickingCheckOut((p) => !p)} />
-        {pickingCheckOut ? (
-          <DateField label={t('stays.checkOut')} value={values.checkOut} minimumDay={addDays(values.checkIn, 1)} onChange={changeCheckOut} />
-        ) : null}
 
         <SectionHeader title={t('stays.guests')} />
         <Stepper

@@ -1,14 +1,17 @@
 import { barText } from './barText';
 
-test('a wide bar shows the full name', () => {
-  expect(barText('Ayşe Yılmaz', 150, 1)).toBe('Ayşe Yılmaz');
+const text = (width: number, fontScale = 1) => barText('Ayşe Yılmaz', '5 gece', width, fontScale);
+
+test('a wide bar shows the full name and the nights', () => {
+  expect(text(150)).toBe('Ayşe Yılmaz : 5 gece');
 });
 
-test('a narrow bar shows the initials', () => {
-  expect(barText('Ayşe Yılmaz', 40, 1)).toBe('AY');
+test('without room for the nights the name stays whole; a narrow bar shows the initials', () => {
+  expect(text(100)).toBe('Ayşe Yılmaz');
+  expect(text(40)).toBe('AY');
 });
 
 test('a large font needs more room', () => {
-  expect(barText('Ayşe Yılmaz', 80, 1)).toBe('Ayşe Yılmaz');
-  expect(barText('Ayşe Yılmaz', 80, 1.5)).toBe('AY');
+  expect(text(150, 1.5)).toBe('Ayşe Yılmaz');
+  expect(text(100, 1.5)).toBe('AY');
 });

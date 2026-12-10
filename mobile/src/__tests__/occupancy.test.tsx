@@ -93,11 +93,9 @@ test('shows groups, rooms and bars for the week', async () => {
   expect(screen.getByText('Oda 201')).toBeOnTheScreen();
   const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
   expect(bar).toBeOnTheScreen();
-  // A bar with room for it shows the guest's full name (one-night bars: initials); the unpaid ₺ is a small filled tag at the bar end.
+  // Two nights: room for the full name only. Whether the guest paid is not shown here (the evening notification says it).
   expect(within(bar).getByText('Fatma Yılmaz')).toBeOnTheScreen();
-  const tag = within(bar).getByText('₺');
-  expect(tag).toHaveStyle({ color: light.status.unpaid.onFill });
-  expect(StyleSheet.flatten(within(bar).getByTestId('unpaid-tag').props.style).backgroundColor).toBe(light.status.unpaid.fill);
+  expect(screen.queryByText(/₺/)).toBeNull();
   expect(screen.getByLabelText(`${formatDay(today())}, Bugün`)).toBeOnTheScreen();
 });
 
@@ -292,11 +290,11 @@ test('today is marked with BUGÜN in its header, filled with the primary colour'
   expect(StyleSheet.flatten(cell.props.style).backgroundColor).toBe(light.primarySoft);
 });
 
-test('the legend lists the six states with their symbols', async () => {
+test('the legend lists the five states with their symbols', async () => {
   await render(wrap(<Occupancy />));
   await screen.findByText('Bahçe');
   const legend = screen.getByTestId('grid-legend');
-  for (const label of ['○ Bekleniyor', '✓ Geldi', '◷ Opsiyonlu', '⚠ Geliş günü geçti', 'Çıktı', '₺ Ödenmedi']) {
+  for (const label of ['○ Bekleniyor', '✓ Geldi', '◷ Opsiyonlu', '⚠ Geliş günü geçti', 'Çıktı']) {
     expect(within(legend).getByText(label)).toBeOnTheScreen();
   }
 });
@@ -375,21 +373,19 @@ describe('one-night bars', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  test('at a large font the initials win: no status icon, the ₺ tag sits in the corner', async () => {
+  test('at a large font the initials win: no status icon', async () => {
     jest.spyOn(ReactNative.PixelRatio, 'getFontScale').mockReturnValue(2);
     await render(wrap(<Occupancy />));
     const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz/);
     expect(within(bar).getByText('FY')).toBeOnTheScreen();
     expect(within(bar).queryByText('○')).toBeNull();
-    expect(StyleSheet.flatten(within(bar).getByTestId('unpaid-tag').props.style).position).toBe('absolute');
   });
 
-  test('at the normal font the icon stays and the ₺ tag is inline at the end', async () => {
+  test('at the normal font the icon stays', async () => {
     jest.spyOn(ReactNative.PixelRatio, 'getFontScale').mockReturnValue(1);
     await render(wrap(<Occupancy />));
     const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz/);
     expect(within(bar).getByText('○')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(within(bar).getByTestId('unpaid-tag').props.style).position).not.toBe('absolute');
   });
 });
 
@@ -415,4 +411,14 @@ test('the search view scrolls as a whole page, the table keeps its own scrolling
   expect(screen.queryByTestId('screen-scroll')).toBeNull();
   await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
   expect(screen.getByTestId('screen-scroll')).toBeOnTheScreen();
+});
+
+test('the bar counts every night of a stay that runs past the window', async () => {
+  mockGet.mockImplementation(async (path: string) => {
+    if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
+    if (path === '/api/pensions/{pid}/structure') return ok(structure);
+    return ok({ from: today(), to: addDays(today(), 30), stays: [{ ...stays()[0], checkIn: addDays(today(), -2), checkOut: addDays(today(), 5) }] });
+  });
+  await render(wrap(<Occupancy />));
+  expect(await screen.findByText('Fatma Yılmaz : 7 gece')).toBeOnTheScreen();
 });

@@ -6,7 +6,7 @@ import { networkError } from '@/api/errors';
 import '@/i18n';
 import { DialogProvider } from '@/ui/Dialog';
 import { light } from '@/theme/colors';
-import { addDays, formatDayLong, todayIn, zonedDateTimeToIso } from '@/stays/dates';
+import { addDays, todayIn, zonedDateTimeToIso } from '@/stays/dates';
 
 import NewStay from '../../app/(app)/stays/new';
 
@@ -214,7 +214,7 @@ test('prefilled from table cell', async () => {
   await render(wrap(<NewStay />));
 
   expect(await screen.findByText(`Geliş=${day}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(day, 1))}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(day, 1)}`)).toBeOnTheScreen();
   expectGuests('201', 2);
   expect(screen.queryByLabelText('Oda 101 kişi sayısı')).toBeNull();
 
@@ -230,7 +230,7 @@ test('prefilled from table cell', async () => {
 test('missing dates default to today and tomorrow', async () => {
   await render(wrap(<NewStay />));
   expect(await screen.findByText(`Geliş=${today()}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(today(), 1))}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(today(), 1)}`)).toBeOnTheScreen();
   // No room yet: nothing can be saved.
   await fillContact();
   expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled();
@@ -243,7 +243,7 @@ test('prefilled from search with several rooms', async () => {
   await render(wrap(<NewStay />));
 
   expect(await screen.findByText(`Geliş=${checkIn}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış: ${formatDayLong(checkOut)}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${checkOut}`)).toBeOnTheScreen();
   expect(screen.getByText('3 gece')).toBeOnTheScreen();
   // 5 guests spread over the picked rooms, filling beds in order.
   expectGuests('101', 3);
@@ -477,7 +477,7 @@ test('impossible dates in params fall back to defaults', async () => {
   mockParams = { roomId: 'r-1', checkIn: '2026-13-45', checkOut: '2026-02-30' };
   await render(wrap(<NewStay />));
   expect(await screen.findByText(`Geliş=${today()}`)).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(today(), 1))}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(today(), 1)}`)).toBeOnTheScreen();
 });
 
 test('a huge searched head count is capped at beds + 2', async () => {
@@ -560,7 +560,7 @@ test('the 5 nights chip sets checkout five days after arrival', async () => {
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
   await fireEvent.press(screen.getByRole('button', { name: '5 gece' }));
-  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(checkIn, 5))}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(checkIn, 5)}`)).toBeOnTheScreen();
 
   await fillContact();
   await fireEvent.press(screen.getByRole('button', { name: 'Kaydet' }));
@@ -574,10 +574,9 @@ test('picking a checkout date sets the nights', async () => {
   mockPicked = { Çıkış: addDays(checkIn, 4) };
   await render(wrap(<NewStay />));
   await findGuests('101', 2);
-  await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
   expect(screen.getByText('4 gece')).toBeOnTheScreen();
-  expect(screen.getByText(`Çıkış: ${formatDayLong(addDays(checkIn, 4))}`)).toBeOnTheScreen();
+  expect(screen.getByText(`Çıkış=${addDays(checkIn, 4)}`)).toBeOnTheScreen();
 });
 
 test('guests per room stop at beds + 2', async () => {
@@ -659,7 +658,6 @@ test('past arrival asks whether the guest is present', async () => {
 
   // A stay that is already over asks nothing.
   mockPicked = { Çıkış: today() };
-  await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
   expect(screen.queryByText('Misafir şu an pansiyonda mı?')).toBeNull();
 });

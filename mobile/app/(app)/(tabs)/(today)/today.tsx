@@ -264,8 +264,8 @@ export default function Today() {
       <View style={styles.top}>
         <ScreenHeader overline={dateOverline(data?.date)} title={t('tabs.today')} />
         <View style={styles.summary}>
-          <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} accent onPress={() => setSegment('arrivals')} />
-          <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} onPress={() => setSegment('departures')} />
+          <SummaryBox value={data?.arrivals.length} label={t('today.summary.arrivals')} color={colors.primary} onPress={() => setSegment('arrivals')} />
+          <SummaryBox value={data?.departuresTomorrow.length} label={t('today.summary.departures')} color={colors.departure} onPress={() => setSegment('departures')} />
           {freeRooms.data ? <SummaryBox value={freeRooms.data.rooms.length} label={t('today.summary.freeRooms')} /> : null}
         </View>
         <Segmented
@@ -299,11 +299,11 @@ export default function Today() {
 }
 
 /** A tile with a number; with `onPress` it is a button (here: shows that segment below). */
-function SummaryBox({ value, label, accent, onPress }: { value?: number; label: string; accent?: boolean; onPress?: () => void }) {
+function SummaryBox({ value, label, color, onPress }: { value?: number; label: string; color?: string; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
     <Card style={styles.box} onPress={onPress}>
-      <Text style={[type.heading, { color: accent ? colors.primary : colors.text }]}>{value ?? '–'}</Text>
+      <Text style={[type.heading, { color: color ?? colors.text }]}>{value ?? '–'}</Text>
       <Text style={[type.caption, { color: colors.textMuted }]}>{label}</Text>
     </Card>
   );

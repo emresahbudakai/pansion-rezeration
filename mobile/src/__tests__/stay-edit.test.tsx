@@ -100,9 +100,7 @@ function wrap(node: React.ReactNode) {
 
 const patches = (path: string) => mockPatch.mock.calls.filter((c) => c[0] === path);
 const stayGets = () => mockGet.mock.calls.filter((c) => c[0] === STAY_PATH);
-/** Checkout is picked through the "Tarih seç" link, which shows the date field. */
 async function pickCheckOut() {
-  if (!screen.queryByRole('button', { name: 'Çıkış' })) await fireEvent.press(screen.getByRole('button', { name: 'Tarih seç' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Çıkış' }));
 }
 

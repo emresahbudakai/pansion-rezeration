@@ -12,8 +12,7 @@ import { Card } from '@/ui/Card';
 import { Checkbox } from '@/ui/Checkbox';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
-import { DateField } from '@/ui/DateField';
-import { NightsPicker } from '@/ui/NightsPicker';
+import { StayDates } from '@/ui/StayDates';
 import { Stepper } from '@/ui/Stepper';
 
 type Room = components['schemas']['RoomDto'];
@@ -78,16 +77,14 @@ export function RoomCard({ room, line, open, onOpen, checkIn, checkOut, onGuests
             />
           ) : null}
           {own ? (
-            <View accessibilityLabel={t('stays.roomDates', { room: label })} style={styles.own}>
-              <DateField
-                label={t('stays.roomCheckIn', { room: label })}
-                value={own.checkIn}
-                onChange={(day) => onOwnDates({ ...own, checkIn: day })}
-              />
-              <NightsPicker
-                checkIn={own.checkIn}
-                nights={own.nights}
-                onChange={(n) => onOwnDates({ ...own, nights: n })}
+            <View accessibilityLabel={t('stays.roomDates', { room: label })}>
+              <StayDates
+                checkIn={range.checkIn}
+                checkOut={range.checkOut}
+                checkInLabel={t('stays.roomCheckIn', { room: label })}
+                checkOutLabel={t('stays.roomCheckOut', { room: label })}
+                onCheckIn={(day) => onOwnDates({ ...own, checkIn: day })}
+                onNights={(n) => onOwnDates({ ...own, nights: n })}
                 max={STAY_NIGHTS_MAX}
               />
             </View>
@@ -114,5 +111,4 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   title: { flexShrink: 1 },
   summary: { minHeight: hit.min, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  own: { gap: space.md },
 });

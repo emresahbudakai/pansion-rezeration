@@ -15,9 +15,8 @@ import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
-import { DateField } from '@/ui/DateField';
 import { ErrorText } from '@/ui/ErrorText';
-import { NightsPicker } from '@/ui/NightsPicker';
+import { StayDates } from '@/ui/StayDates';
 import { Stepper } from '@/ui/Stepper';
 import { Tile, TileGrid } from '@/ui/Tile';
 import { bedsLabel, roomLabel } from '@/stays/roomLabel';
@@ -105,10 +104,6 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
     setCheckIn(day);
     if (nightsBetween(day, checkOut) < 1) setCheckOut(addDays(day, 1));
   };
-  const changeCheckOut = (day: string) => {
-    edited();
-    setCheckOut(nightsBetween(checkIn, day) < 1 ? addDays(checkIn, 1) : day);
-  };
   const changeNights = (n: number) => {
     edited();
     setCheckOut(addDays(checkIn, n));
@@ -120,7 +115,6 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  const nights = nightsBetween(checkIn, checkOut);
   const rooms = availability.data ? availability.data.rooms : null;
   // The availability endpoint counts a room as fitting when beds >= guests (no extra beds), so the same rule here.
   const largestRoom = structure.data
@@ -137,9 +131,14 @@ function SearchForm({ pensionId, today }: { pensionId: string; today: string }) 
   return (
     // No scroll area of its own: the whole screen scrolls (see the Takvim screen).
     <View style={styles.content}>
-      <DateField label={t('stays.checkIn')} value={checkIn} minimumDay={today} onChange={changeCheckIn} />
-      <DateField label={t('stays.checkOut')} value={checkOut} minimumDay={addDays(checkIn, 1)} onChange={changeCheckOut} />
-      <NightsPicker checkIn={checkIn} nights={nights} onChange={changeNights} max={STAY_NIGHTS_MAX} />
+      <StayDates
+        checkIn={checkIn}
+        checkOut={checkOut}
+        minimumCheckIn={today}
+        onCheckIn={changeCheckIn}
+        onNights={changeNights}
+        max={STAY_NIGHTS_MAX}
+      />
 
       <Text style={[type.label, { color: colors.textMuted }]}>{t('stays.guests')}</Text>
       <Stepper

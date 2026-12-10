@@ -19,7 +19,6 @@
     "less": "Azalt",
     "more": "Artır",
     "nightsChip": "{{count}} gece",
-    "checkoutLine": "Çıkış: {{date}}",
     "timeFieldHint": "Saat seçmek için dokunun"
   },
   "errors": {
@@ -248,7 +247,6 @@
     "checkIn": "Geliş",
     "checkOut": "Çıkış",
     "nights": "{{count}} gece",
-    "pickCheckOut": "Tarih seç",
     "guests": "Kişi sayısı",
     "guestsValue": "{{count}} kişi",
     "selectRooms": "Seç",
@@ -282,6 +280,7 @@
     "roomOwnDates": "Bu odanın tarihleri farklı",
     "roomDates": "{{room}} tarihleri",
     "roomCheckIn": "{{room}} geliş",
+    "roomCheckOut": "{{room}} çıkış",
     "guestPresentQuestion": "Misafir şu an pansiyonda mı?",
     "yes": "Evet",
     "no": "Hayır",
@@ -365,8 +364,7 @@
     "views": "Görünüm",
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
-    "today": "Bugün",
-    "legendUnpaid": "Ödenmedi"
+    "today": "Bugün"
   },
   "today": {
     "arrivals": "Bugün gelecekler",

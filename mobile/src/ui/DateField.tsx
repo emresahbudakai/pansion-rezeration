@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { formatDay } from '@/stays/dates';
+import { formatDay, formatDayMonth, formatWeekdayLong } from '@/stays/dates';
 import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -13,6 +13,9 @@ type Props = {
   onChange: (day: string) => void;
   minimumDay?: string;
   disabled?: boolean;
+  /** Without a box of its own, for use inside one (StayDates): label, big day and month, weekday. */
+  plain?: boolean;
+  alignRight?: boolean;
 };
 
 // The native picker speaks Date in device-local time. We only ever read back the local
@@ -27,7 +30,7 @@ function pickerDateToDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function DateField({ label, value, onChange, minimumDay, disabled = false }: Props) {
+export function DateField({ label, value, onChange, minimumDay, disabled = false, plain = false, alignRight = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -55,14 +58,21 @@ export function DateField({ label, value, onChange, minimumDay, disabled = false
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={show}
-        style={[styles.field, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border, borderWidth: open ? 1.5 : 1 }, disabled && styles.inactive]}>
-        <Text style={[type.caption, { color: open ? colors.primary : colors.textMuted }]}>{label}</Text>
-        <Text style={[type.body, { color: colors.text }]}>{formatDay(value)}</Text>
+        style={plain ? [styles.plain, disabled && styles.inactive] : [styles.field, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border, borderWidth: open ? 1.5 : 1 }, disabled && styles.inactive]}>
+        <Text style={[type.caption, alignRight && styles.right, { color: open ? colors.primary : colors.textMuted }]}>{label}</Text>
+        {plain ? (
+          <>
+            <Text style={[type.heading, alignRight && styles.right, { color: colors.primary }]}>{formatDayMonth(value)}</Text>
+            <Text style={[type.caption, alignRight && styles.right, { color: colors.textMuted }]}>{formatWeekdayLong(value)}</Text>
+          </>
+        ) : (
+          <Text style={[type.body, { color: colors.text }]}>{formatDay(value)}</Text>
+        )}
       </Pressable>
       {open && Platform.OS !== 'android' ? (
         <DateTimePicker
           mode="date"
-          display="inline"
+          display={plain ? 'compact' : 'inline'}
           locale="tr-TR"
           value={dayToPickerDate(value)}
           minimumDate={minimumDate}
@@ -84,5 +94,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     justifyContent: 'center',
   },
+  plain: { minHeight: hit.min, justifyContent: 'center' },
+  right: { textAlign: 'right' },
   inactive: { opacity: 0.45 },
 });

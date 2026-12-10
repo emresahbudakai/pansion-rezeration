@@ -9,11 +9,10 @@ import { kindStyle, type StayKind } from './visual';
 
 const KINDS: StayKind[] = ['confirmed', 'checkedIn', 'option', 'overdue', 'checkedOut'];
 
-/** What the bar colours and symbols mean: the five stay states the grid shows, plus "not paid". */
+/** What the bar colours and symbols mean: the five stay states the grid shows. */
 export function GridLegend() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const unpaid = colors.status.unpaid;
   return (
     <View testID="grid-legend" style={styles.legend}>
       {KINDS.map((kind) => {
@@ -28,7 +27,6 @@ export function GridLegend() {
         const label = style.dashed ? t(`stays.kind.${kind}`) : `${style.icon} ${t(`stays.kind.${kind}`)}`;
         return <Item key={kind} swatch={swatch} label={label} />;
       })}
-      <Item swatch={{ backgroundColor: unpaid.fill }} label={`${unpaid.icon} ${t('occupancy.legendUnpaid')}`} />
     </View>
   );
 }
