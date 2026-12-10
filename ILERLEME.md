@@ -180,7 +180,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Sahip: pansiyon adını yazar; hesap ve pansiyonlar 30 gün bekler (`deleted_at`, `purge_after`), kimse erişemez, oturum açılmaz. Google girişi 409 `ACCOUNT_PENDING_DELETION` döner (`purgeAfter`, `names`); "Silmekten vazgeç" = `POST /api/auth/google/restore`. Süre dolunca dakikalık iş (`AccountDeletion`) kalıcı siler.
   - `POST /api/me/deletion` kullanıcının onayladığı pansiyon listesini ister; sunucudakiyle aynı değilse 409 `OWNED_PENSIONS_CHANGED`.
   - `pension_id` taşıyan yeni tablo eklenirse silme listesine de eklenir (test hatırlatır).
-  - Eksik: hiçbir pansiyonu olmayan kullanıcı ilk kurulum ekranında kalıyor, orada çıkış ve hesap silme yok. Mağazadan önce eklenecek (önce çizim).
+- "Hesap" bölümü (`src/session/AccountSection.tsx`: Çıkış yap + Hesabımı sil) canlıda (6bcbb78, grup 39e1eaf6, 2026-12-11): Ayarlar > Kişisel'de ve pansiyonu olmayanın gördüğü "Hoş geldiniz" ekranında. "Çıkış yap" ana Ayarlar sayfasından kalktı (kullanıcı istedi). Telefonda henüz denenmedi.
 
 ## Sonraki planlara kalanlar
 
@@ -297,6 +297,6 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
-3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: ilk kurulum ekranına çıkış ve hesap silme, Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
+3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).
 5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
