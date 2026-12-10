@@ -15,14 +15,14 @@ import {
 
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { FILL } from '@/ui/StatusBadge';
 
+import { barLook, Stripes } from './barLook';
 import { barText } from './barText';
 import { daysFrom, formatDay, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
 import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridRow, type GridSizes } from './gridLayout';
 import { GridLegend } from './GridLegend';
 import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
-import { kindStyle, stayKind } from './visual';
+import { stayKind, type StayKind } from './visual';
 import { roomLabel } from './roomLabel';
 
 export type { GridGroup, GridRoom };
@@ -84,6 +84,15 @@ export function OccupancyGrid({
   const onTitleLayout = (key: string, height: number) =>
     setTitleHeights((prev) => (prev[key] === height ? prev : { ...prev, [key]: height }));
   const now = new Date();
+  // Kinds that a window may not have are listed only when it can show them: a finished stay is always before today.
+  const legendKinds: StayKind[] = [
+    'confirmed',
+    'checkedIn',
+    'option',
+    ...(stays.some((s) => stayKind(s, today, now) === 'optionExpired') ? (['optionExpired'] as const) : []),
+    'overdue',
+    ...(from < today ? (['checkedOut'] as const) : []),
+  ];
   const headerRef = useRef<ScrollViewInstance>(null);
   const bodyRef = useRef<ScrollViewInstance>(null);
 
@@ -193,7 +202,7 @@ export function OccupancyGrid({
             </View>
           </ScrollView>
         </View>
-        <GridLegend />
+        <GridLegend kinds={legendKinds} />
       </ScrollView>
     </View>
   );
@@ -293,11 +302,7 @@ function StayBar({
   const { colors } = useTheme();
   const { stay } = bar;
   const kind = stayKind(stay, today, now);
-  const style = kindStyle(kind, colors);
-  const { fill, onFill } = colors.status[FILL[kind]];
-  // Checked-out (and cancelled) stays are only an outline: transparent, dashed edge, muted text.
-  const faded = kind === 'checkedOut' || kind === 'cancelled';
-  const textColor = faded ? colors.textMuted : onFill;
+  const look = barLook(kind, colors);
   // A one-night bar at a large font has room for the initials only: no status icon.
   const fontScale = PixelRatio.getFontScale();
   const narrow = bar.span === 1 && fontScale > 1.2;
@@ -311,7 +316,7 @@ function StayBar({
   const insetLeft = bar.continuesBefore ? 0 : BAR_INSET;
   const insetRight = bar.continuesAfter ? 0 : BAR_INSET;
   const width = bar.span * dayWidth - insetLeft - insetRight;
-  const hasIcon = !!style.icon && !narrow;
+  const hasIcon = !!look.icon && !narrow;
   // What the side padding and the status icon leave for the name.
   const textWidth = width - space.xs * 2 - (hasIcon ? ICON_WIDTH * fontScale + space.xs : 0);
   const before = bar.continuesBefore ? 0 : radius.md;
@@ -327,25 +332,20 @@ function StayBar({
         {
           left: bar.startCol * dayWidth + insetLeft,
           width,
-          backgroundColor: faded ? 'transparent' : fill,
           borderTopLeftRadius: before,
           borderBottomLeftRadius: before,
           borderTopRightRadius: after,
           borderBottomRightRadius: after,
         },
-        (faded || style.striped) && {
-          borderWidth: BAR_BORDER,
-          borderColor: style.color,
-          borderStyle: faded ? 'dashed' : 'solid',
-        },
+        look.box,
       ]}>
-      {style.striped ? <Stripes color={onFill} /> : null}
+      {look.striped ? <Stripes color={look.textColor} /> : null}
       {hasIcon ? (
-        <Text importantForAccessibility="no" style={[type.small, { color: textColor }]}>
-          {style.icon}
+        <Text importantForAccessibility="no" style={[type.small, { color: look.textColor }]}>
+          {look.icon}
         </Text>
       ) : null}
-      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barName, { color: textColor }]}>
+      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barName, { color: look.textColor }]}>
         {barText(stay.guestName, t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) }), textWidth, fontScale)}
       </Text>
     </Pressable>
@@ -358,28 +358,12 @@ function occupiedColumns(bars: Bar[]): Set<number> {
   return cols;
 }
 
-const STRIPE_COUNT = 60;
-const STRIPE_STEP = 8;
 const BAR_INSET = 2;
-const BAR_BORDER = 1.5;
 const ICON_WIDTH = 12;
-
-/** Thin vertical stripes behind the text (spec 5.3 "çizgili desen"); clipped by the bar's overflow. */
-function Stripes({ color }: { color: string }) {
-  return (
-    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.stripes}>
-      {Array.from({ length: STRIPE_COUNT }, (_, i) => (
-        <View key={i} style={[styles.stripe, { left: i * STRIPE_STEP, backgroundColor: color }]} />
-      ))}
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   stale: { opacity: 0.5 },
-  stripes: StyleSheet.absoluteFill,
-  stripe: { position: 'absolute', top: 0, bottom: 0, width: 2, opacity: 0.2 },
   // Room for the last rows and the legend above the floating "+".
   content: { paddingBottom: space.xxl * 3 },
   row: { flexDirection: 'row' },

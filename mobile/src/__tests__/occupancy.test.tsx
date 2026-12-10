@@ -290,13 +290,48 @@ test('today is marked with BUGÜN in its header, filled with the primary colour'
   expect(StyleSheet.flatten(cell.props.style).backgroundColor).toBe(light.primarySoft);
 });
 
-test('the legend lists the five states with their symbols', async () => {
-  await render(wrap(<Occupancy />));
-  await screen.findByText('Bahçe');
-  const legend = screen.getByTestId('grid-legend');
-  for (const label of ['○ Bekleniyor', '✓ Geldi', '◷ Opsiyonlu', '⚠ Geliş günü geçti', 'Çıktı']) {
-    expect(within(legend).getByText(label)).toBeOnTheScreen();
-  }
+describe('legend', () => {
+  const legendLabels = () =>
+    within(screen.getByTestId('grid-legend'))
+      .getAllByText(/\p{L}/u)
+      .map((node) => node.props.children);
+  const withStays = (list: unknown[]) =>
+    mockGet.mockImplementation(async (path: string) => {
+      if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
+      if (path === '/api/pensions/{pid}/structure') return ok(structure);
+      return ok({ from: today(), to: addDays(today(), 30), stays: list });
+    });
+
+  test('Çıktı is listed only while past days are shown', async () => {
+    await render(wrap(<Occupancy />));
+    await screen.findByText('Bahçe');
+    expect(legendLabels()).toEqual(['Bekleniyor', 'Geldi', 'Opsiyonlu', 'Geliş günü geçti']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Önceki 30 gün' }));
+    await waitFor(() => expect(legendLabels()).toContain('Çıktı'));
+  });
+
+  test('an option is drawn like its bar: same fill, edge, stripes and symbol', async () => {
+    withStays([{ ...stays()[0], status: 'OPTION', optionExpiresAt: '2099-01-01T00:00:00Z' }]);
+    await render(wrap(<Occupancy />));
+    const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz, .+, Opsiyonlu$/);
+    const swatch = screen.getByTestId('legend-option', { includeHiddenElements: true });
+    const look = (node: typeof bar) => {
+      const { backgroundColor, borderColor, borderWidth, borderStyle } = StyleSheet.flatten(node.props.style);
+      return { backgroundColor, borderColor, borderWidth, borderStyle };
+    };
+    expect(look(swatch)).toEqual(look(bar));
+    for (const node of [bar, swatch]) {
+      expect(within(node).getByTestId('stripes', { includeHiddenElements: true })).toBeTruthy();
+      expect(within(node).getByText('◷', { includeHiddenElements: true })).toBeTruthy();
+    }
+  });
+
+  test('an expired option on screen gets its own line', async () => {
+    withStays([{ ...stays()[0], status: 'OPTION', optionExpiresAt: '2020-01-01T00:00:00Z' }]);
+    await render(wrap(<Occupancy />));
+    await screen.findByText('Bahçe');
+    expect(legendLabels()).toContain('Opsiyon süresi doldu');
+  });
 });
 
 test('an editor gets the new booking Fab, a viewer does not', async () => {
