@@ -1109,6 +1109,7 @@ export interface components {
             /** Format: int32 */
             nights: number;
             rooms: components["schemas"]["FreeRoom"][];
+            optionRoomIds: string[];
         };
         FreeRoom: {
             /** Format: uuid */

@@ -37,7 +37,8 @@ public final class BookingDtos {
     public record FreeRoom(UUID roomId, String name, int beds, UUID groupId) {
     }
 
-    public record AvailabilityResponse(int nights, List<FreeRoom> rooms) {
+    /** {@code optionRoomIds}: rooms not free only because of options; a booking may still override those. */
+    public record AvailabilityResponse(int nights, List<FreeRoom> rooms, List<UUID> optionRoomIds) {
     }
 
     /** One stay on the occupancy grid; the client derives the short guest name ("Fatma Y."). */

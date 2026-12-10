@@ -7,7 +7,8 @@
     "retry": "Tekrar dene",
     "cancel": "Vazgeç",
     "save": "Kaydet",
-    "back": "Geri"
+    "back": "Geri",
+    "ok": "Tamam"
   },
   "form": {
     "discardTitle": "Değişiklikler kaydedilmeyecek",
@@ -269,7 +270,10 @@
     "addRoom": "Oda ekle",
     "addRoomOption": "{{room}} ({{beds}})",
     "noRoomsLeft": "Eklenecek başka oda yok.",
-    "roomBusy": "Seçilen tarihlerde dolu görünen oda: {{rooms}}. Kaydederken kontrol edilecek.",
+    "roomTaken": "{{rooms}} bu tarihlerde dolu",
+    "roomTakenHint": "Lütfen başka bir oda seçin.",
+    "roomStateTaken": "Dolu",
+    "roomStateOption": "Opsiyonlu",
     "overBeds": "{{room}} ({{beds}}), {{count}} kişi girildi.",
     "roomSummary": "{{room}} · {{guests}} · {{nights}}",
     "roomOwnDates": "Bu odanın tarihleri farklı",

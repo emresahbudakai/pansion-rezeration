@@ -68,6 +68,21 @@ public class StayQueries {
                 rs.getObject(4, UUID.class)));
     }
 
+    /** Active rooms whose non-cancelled stays overlapping {@code [checkIn, checkOut)} are all options (at least one). */
+    public List<UUID> optionOnlyRooms(UUID pensionId, LocalDate checkIn, LocalDate checkOut) {
+        return jdbc.queryForList("""
+                select r.id
+                  from room r
+                  join stay s on s.room_id = r.id
+                 where r.pension_id = ?
+                   and r.archived_at is null
+                   and s.status <> 'CANCELLED'
+                   and daterange(s.check_in, s.check_out, '[)') && daterange(?::date, ?::date, '[)')
+                 group by r.id
+                having bool_and(s.status = 'OPTION')
+                """, UUID.class, pensionId, Date.valueOf(checkIn), Date.valueOf(checkOut));
+    }
+
     /** Non-cancelled stays of active rooms overlapping {@code [from, to)}, with the contact guest's name. */
     public List<OccupancyStay> occupancy(UUID pensionId, LocalDate from, LocalDate to) {
         return jdbc.query("""

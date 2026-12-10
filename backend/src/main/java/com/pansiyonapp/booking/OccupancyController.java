@@ -57,6 +57,7 @@ public class OccupancyController {
         }
         int nights = (int) java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut);
         return new AvailabilityResponse(nights,
-                queries.freeRooms(pid, checkIn, checkOut, guests, Set.of(), Set.of()));
+                queries.freeRooms(pid, checkIn, checkOut, guests, Set.of(), Set.of()),
+                queries.optionOnlyRooms(pid, checkIn, checkOut));
     }
 }

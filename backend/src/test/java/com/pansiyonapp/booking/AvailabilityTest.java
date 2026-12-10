@@ -45,6 +45,25 @@ class AvailabilityTest extends ApiTestBase {
     }
 
     @Test
+    void optionOnlyRoomsAreListedApart() throws Exception {
+        Setup s = newPension();
+        Map<String, UUID> r = rooms(s, "101:2", "102:2", "103:2");
+        LocalDate d = today();
+        Instant expiry = Instant.now().plusSeconds(86400);
+        testDb().insertStay(s.pensionId(), testDb().insertBooking(s.pensionId()), r.get("101"), d, d.plusDays(1),
+                "OPTION", expiry);
+        // An option and a real booking in the same span: really taken.
+        testDb().insertStay(s.pensionId(), testDb().insertBooking(s.pensionId()), r.get("102"), d, d.plusDays(1),
+                "OPTION", expiry);
+        testDb().insertStay(s.pensionId(), testDb().insertBooking(s.pensionId()), r.get("102"), d.plusDays(1),
+                d.plusDays(2), "CONFIRMED", null);
+        getJson(s.token(), url(s, d, d.plusDays(2), 1)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rooms.length()").value(1))
+                .andExpect(jsonPath("$.optionRoomIds.length()").value(1))
+                .andExpect(jsonPath("$.optionRoomIds[0]").value(r.get("101").toString()));
+    }
+
+    @Test
     void halfOpenRange() throws Exception {
         Setup s = newPension();
         Map<String, UUID> r = rooms(s, "101:2");
