@@ -288,4 +288,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
-3. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
+3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: hesap silme (kurallar onaylandı, ekran çizimi onay bekliyor), Apple ile giriş (App Store 4.8 gereği), gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
+   - Hesap silme kuralları: çalışan silerse adı, e-postası ve girişi hemen silinir, rezervasyonları pansiyonda kalır; sahip silerse pansiyon da silinir, onay için pansiyon adı yazılır, 30 gün içinde tekrar girip vazgeçebilir, ekip erişimini hemen kaybeder.
+4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).
+5. Push sonrası GitHub Actions'ta `backend` ve `mobile` iş akışlarının yeşil olduğunu kontrol et.
