@@ -181,6 +181,12 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - `POST /api/me/deletion` kullanıcının onayladığı pansiyon listesini ister; sunucudakiyle aynı değilse 409 `OWNED_PENSIONS_CHANGED`.
   - `pension_id` taşıyan yeni tablo eklenirse silme listesine de eklenir (test hatırlatır).
 - "Hesap" bölümü (`src/session/AccountSection.tsx`: Çıkış yap + Hesabımı sil) canlıda (6bcbb78, grup 39e1eaf6, 2026-12-11): Ayarlar > Kişisel'de ve pansiyonu olmayanın gördüğü "Hoş geldiniz" ekranında. "Çıkış yap" ana Ayarlar sayfasından kalktı (kullanıcı istedi). Telefonda henüz denenmedi.
+- Apple ile giriş:
+  - Sunucu yazıldı (f88df6a): `POST /api/auth/apple {idToken, name?}` ve `/api/auth/apple/restore` (`AppleIdentityVerifier`, kimlik = iOS paket adı, `application.yml`). Gerçek Apple belgesiyle henüz denenmedi.
+  - Apple adı sadece ilk girişte telefona verir, kimlik belgesinde yoktur: mobil adı gönderir, giriş başarılı olana kadar saklamalı.
+  - Google ve Apple ayrı hesaplardır, e-posta aynı olsa da birleştirilmez (Claude'un kararı; Apple e-postayı gizleyebiliyor).
+  - Mobil: düğme sadece iPhone'da (çizim onay bekliyor), `expo-apple-authentication` + `ios.usesAppleSignIn`; yerel modül olduğu için yeni derleme ister.
+  - Mağazadan önce kalan: hesap silinince Apple'daki bağlantı da iptal edilmeli (Apple şartı). Bunun için Apple Developer hesabından alınacak anahtar gerekir.
 
 ## Sonraki planlara kalanlar
 
