@@ -5,6 +5,7 @@ import { api, setPensionMissingHandler, setSessionExpiredHandler } from '@/api/c
 import { ApiError, unwrap } from '@/api/errors';
 import { queryClient } from '@/api/queryClient';
 import type { components } from '@/api/schema';
+import { appleCredential, forgetAppleName } from '@/auth/apple';
 import { googleIdToken, googleSignOut } from '@/auth/google';
 import { tokenStore, type Tokens } from '@/auth/tokenStore';
 import { clearAllHistory, clearHistory } from '@/guests/searchHistory';
@@ -18,7 +19,7 @@ import { isVersionSupported } from './version';
 type MeDto = components['schemas']['MeDto'];
 
 /** An owner's account waiting to be destroyed; nobody is signed in, the id token is kept to undo it. */
-export type PendingDeletion = { purgeAfter: string; pensionNames: string[]; idToken: string };
+export type PendingDeletion = { purgeAfter: string; pensionNames: string[]; provider: 'google' | 'apple'; idToken: string };
 
 type Session = {
   status: 'loading' | 'signedOut' | 'signedIn';
@@ -33,6 +34,7 @@ type Session = {
   /** Re-reads /api/config and updates `versionOk`; throws when the server is unreachable. Resolves true when supported. */
   recheckVersion(): Promise<boolean>;
   signInWithGoogle(): Promise<void>;
+  signInWithApple(): Promise<void>;
   signInDev(email: string, name?: string): Promise<void>;
   selectPension(id: string): Promise<void>;
   signOut(): Promise<void>;
@@ -184,23 +186,42 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [fetchMe],
   );
 
+  // An account held for deletion is not an error: the sign-in screen then offers to bring it back.
+  const signInWith = useCallback(
+    async (provider: PendingDeletion['provider'], idToken: string, login: () => Promise<Tokens>) => {
+      let tokens: Tokens;
+      try {
+        tokens = await login();
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.code !== 'ACCOUNT_PENDING_DELETION' || !e.problem?.purgeAfter) throw e;
+        setPendingDeletion({ purgeAfter: e.problem.purgeAfter, pensionNames: e.problem.names ?? [], provider, idToken });
+        return;
+      }
+      await completeSignIn(tokens);
+    },
+    [completeSignIn],
+  );
+
   const signInWithGoogle = useCallback(async () => {
     const idToken = await googleIdToken();
     if (idToken === null) return; // cancelled: not an error
-    let tokens: Tokens;
-    try {
-      tokens = unwrap(await api.POST('/api/auth/google', { body: { idToken } }));
-    } catch (e) {
-      if (!(e instanceof ApiError) || e.code !== 'ACCOUNT_PENDING_DELETION' || !e.problem?.purgeAfter) throw e;
-      setPendingDeletion({ purgeAfter: e.problem.purgeAfter, pensionNames: e.problem.names ?? [], idToken });
-      return;
-    }
-    await completeSignIn(tokens);
-  }, [completeSignIn]);
+    await signInWith('google', idToken, async () => unwrap(await api.POST('/api/auth/google', { body: { idToken } })));
+  }, [signInWith]);
+
+  const signInWithApple = useCallback(async () => {
+    const credential = await appleCredential();
+    if (credential === null) return; // cancelled: not an error
+    await signInWith('apple', credential.idToken, async () => {
+      const tokens = unwrap(await api.POST('/api/auth/apple', { body: credential }));
+      await forgetAppleName();
+      return tokens;
+    });
+  }, [signInWith]);
 
   const restoreAccount = useCallback(async () => {
     if (!pendingDeletion) return;
-    const tokens = unwrap(await api.POST('/api/auth/google/restore', { body: { idToken: pendingDeletion.idToken } }));
+    const { provider, idToken } = pendingDeletion;
+    const tokens = unwrap(await api.POST(`/api/auth/${provider}/restore`, { body: { idToken } }));
     await completeSignIn(tokens);
     setPendingDeletion(null);
   }, [pendingDeletion, completeSignIn]);
@@ -268,6 +289,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       retryStart: () => setAttempt((n) => n + 1),
       recheckVersion,
       signInWithGoogle,
+      signInWithApple,
       signInDev,
       selectPension,
       signOut,
@@ -279,7 +301,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       restoreAccount,
       dismissPendingDeletion,
     };
-  }, [status, me, activePensionId, accessRemoved, deleteAccount, pendingDeletion, restoreAccount, dismissPendingDeletion, versionOk, startError, recheckVersion, signInWithGoogle, signInDev, selectPension, signOut, loadMe]);
+  }, [status, me, activePensionId, accessRemoved, deleteAccount, pendingDeletion, restoreAccount, dismissPendingDeletion, versionOk, startError, recheckVersion, signInWithGoogle, signInWithApple, signInDev, selectPension, signOut, loadMe]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

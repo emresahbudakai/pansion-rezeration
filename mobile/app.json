@@ -12,7 +12,12 @@
     },
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.pansiyonapp.app"
+      "bundleIdentifier": "com.pansiyonapp.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": ["tr"]
+      }
     },
     "android": {
       "adaptiveIcon": {

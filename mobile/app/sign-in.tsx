@@ -1,12 +1,14 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
+import { appleSignInAvailable } from '@/auth/apple';
 import { GoogleUnavailableError } from '@/auth/google';
 import { PendingDeletionNotice } from '@/session/PendingDeletionNotice';
 import { useSession } from '@/session/SessionProvider';
-import { space, type } from '@/theme/tokens';
+import { hit, radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
@@ -16,13 +18,13 @@ import { TextField } from '@/ui/TextField';
 
 export default function SignIn() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const { signInWithGoogle, signInDev, pendingDeletion } = useSession();
-  const [busy, setBusy] = useState<'google' | 'dev' | null>(null);
+  const { colors, scheme } = useTheme();
+  const { signInWithGoogle, signInWithApple, signInDev, pendingDeletion } = useSession();
+  const [busy, setBusy] = useState<'google' | 'apple' | 'dev' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
 
-  async function run(kind: 'google' | 'dev', action: () => Promise<void>) {
+  async function run(kind: 'google' | 'apple' | 'dev', action: () => Promise<void>) {
     setBusy(kind);
     setError(null);
     try {
@@ -48,6 +50,22 @@ export default function SignIn() {
         disabled={busy !== null}
         onPress={() => run('google', signInWithGoogle)}
       />
+      {appleSignInAvailable() ? (
+        // Apple's own button (its rules allow no other); it has no disabled state.
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+          buttonStyle={
+            scheme === 'dark'
+              ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+              : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          }
+          cornerRadius={radius.md}
+          style={styles.apple}
+          onPress={() => {
+            if (busy === null) void run('apple', signInWithApple);
+          }}
+        />
+      ) : null}
       {__DEV__ ? (
         <>
           <SectionHeader title={t('auth.devTitle')} />
@@ -76,4 +94,5 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   title: { marginVertical: space.xl, textAlign: 'center' },
+  apple: { height: hit.min },
 });
