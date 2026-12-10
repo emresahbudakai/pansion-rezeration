@@ -186,6 +186,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Apple adı sadece ilk girişte telefona verir, kimlik belgesinde yoktur: mobil adı gönderir ve giriş başarılı olana kadar telefonda saklar (`src/auth/apple.ts`).
   - Google ve Apple ayrı hesaplardır, e-posta aynı olsa da birleştirilmez (Claude'un kararı; Apple e-postayı gizleyebiliyor).
   - Mobil yazıldı (19159da; çizimi kullanıcı onayladı): Apple'ın kendi düğmesi sadece iPhone'da, Expo Go'da görünmez. Yerel modül olduğu için ilk iPhone derlemesiyle gelir; gerçek iPhone'da henüz denenmedi. Düğme yazısı Türkçe çıksın diye `app.json`'da iOS dili `tr`; ilk derlemede bakılacak.
+  - iPhone testi önce arkadaşın Apple hesabıyla (kullanıcı istedi, 2026-12-11; davet dökümanı verildi, hesap türü bekleniyor). Şirket hesabı: Admin rolü yeter. Bireysel hesap: sertifikayı sadece hesap sahibi oluşturabilir, bir kere EAS'a kendisi giriş yapar. Testte ayrı paket adı kullanılacak (ör. `com.pansiyonapp.app.test`): asıl ad arkadaşın ekibine kaydolursa kendi hesabımızda alınamayabilir. Sunucu testte bu adı da kabul etmeli.
   - Mağazadan önce kalan: hesap silinince Apple'daki bağlantı da iptal edilmeli (Apple şartı). Bunun için Apple Developer hesabından alınacak anahtar gerekir.
 
 ## Sonraki planlara kalanlar
