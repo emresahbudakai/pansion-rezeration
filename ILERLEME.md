@@ -168,7 +168,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 ## Geri bildirim 7 (2026-12-10, 5 madde)
 
 - Yapıldı, `main`de (effc79c), EAS Update ile gönderildi (1.1.0, grup 1679ec60); backend değişmedi; telefonda henüz denenmedi: takvim çubuğunda yer varsa "Ad Soyad : 5 gece" (yoksa ad, o da sığmazsa baş harfler); takvimden ve açıklamasından kırmızı ₺ kalktı (Bugün ve detayda duruyor; "yarın çıkacak, ödeme alınmadı" bildirimi backend'de zaten var, akşam saatinde gider); Tablo/Ara, Bugün'ün yanında ikon düğmesi (`src/ui/IconToggle.tsx`); Bugün'de "çıkacak" sayısı mavi (`colors.departure`); geliş, gece −/+, çıkış ve hazır gece sayıları tek kutuda (`src/ui/StayDates.tsx`, `NightsPicker` silindi; yeni rezervasyon, Düzenle, Ara ve oda kartı kullanır).
-- Ek (edc359c, grup 12763ba8): Bugün kartlarında dolu düğme satırı kalktı; "Geldi" ismin yanında, "Ödeme alındı" ödeme yazısının karşısında küçük yumuşak renkli `Pill`.
+- Ek (c0edd83, grup af54f85b; çizimi kullanıcı onayladı): Bugün kartlarında işlemler kartın altında çizgiyle ayrılmış tam genişlikte satır: "Geldi olarak işaretle", "Ödemeyi aldım" (`src/ui/CardActions.tsx`); Takvim'deki Bugün düğmesi çerçeveli. Kural: görünüm değişikliğinde önce çizim resim olarak gösterilir, onaydan sonra kod yazılır.
 
 ## Sonraki planlara kalanlar
 
