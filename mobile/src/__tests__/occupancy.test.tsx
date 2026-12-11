@@ -482,8 +482,9 @@ describe('day view', () => {
 
   test('today: every room as a box, with how long a free one stays free', async () => {
     await open();
-    expect(screen.getByRole('header', { name: '3 oda boş' })).toBeOnTheScreen();
-    expect(screen.getByText(/, bugün$/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: `${formatDay(today())}, Bugün, 3 oda boş`, selected: true })).toBeOnTheScreen();
+    // The strip and the kat titles say enough: no headline with the count and the date.
+    expect(screen.queryByText('3 oda boş')).toBeNull();
     // The next guest comes tomorrow; nobody comes to 102 in the 30 days shown.
     expect(screen.getByLabelText(/^Oda 101, boş, 1 gece\./)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Oda 102, boş, 30\+ gece\./)).toBeOnTheScreen();
@@ -492,7 +493,7 @@ describe('day view', () => {
   test('another day: the guest and the check-out day; a tap opens the stay', async () => {
     await open();
     await fireEvent.press(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`));
-    expect(screen.getByRole('header', { name: '2 oda boş' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: `${formatDay(addDays(today(), 1))}, 2 oda boş`, selected: true })).toBeOnTheScreen();
     const box = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
     expect(within(box).getByText('Fatma Y.')).toBeOnTheScreen();
     expect(within(box).getByText(`Çıkış ${formatWeekday(addDays(today(), 3))}`)).toBeOnTheScreen();
@@ -527,15 +528,13 @@ describe('day view', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  test('Bugün goes back to today, also from another window', async () => {
+  test('the header has Bugün only in Çizelge', async () => {
     await open();
-    await fireEvent.press(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`));
-    await fireEvent.press(screen.getByRole('button', { name: 'Bugün' }));
-    expect(screen.getByText(/, bugün$/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Sonraki 30 gün' }));
-    await waitFor(() => expect(screen.queryByText(/, bugün$/)).toBeNull());
-    await fireEvent.press(screen.getByRole('button', { name: 'Bugün' }));
-    expect(await screen.findByText(/, bugün$/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Bugün' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Ara' }));
+    expect(screen.queryByRole('button', { name: 'Bugün' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Çizelge' }));
+    expect(screen.getByRole('button', { name: 'Bugün' })).toBeOnTheScreen();
   });
 
   test('taps are ignored while another window is loading', async () => {

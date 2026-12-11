@@ -394,7 +394,6 @@
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
     "today": "Bugün",
-    "dayIsToday": "{{day}}, bugün",
     "freeShort": "{{count}} boş",
     "fullShort": "Dolu",
     "freeRooms": "{{count}} oda boş",

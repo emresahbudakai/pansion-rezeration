@@ -8,7 +8,7 @@ import { Icon } from '@/ui/Icon';
 
 import { barLook } from './barLook';
 import { shortName } from './barText';
-import { daysFrom, formatDay, formatDayMonth, formatDayNumber, formatRange, formatWeekday, formatWeekdayLong, nightsBetween } from './dates';
+import { daysFrom, formatDay, formatDayMonth, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
 import { GridLegend } from './GridLegend';
 import { barAt, freeCounts, layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { freeText, legendKinds, type GridGroup, type GridRoom, type OccupancyGridHandle } from './OccupancyGrid';
@@ -58,7 +58,6 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
   const free = useMemo(() => freeCounts(roomIds, bars, days), [roomIds, bars, days]);
   const now = new Date();
   const day = columns[col];
-  const dayName = `${formatDayMonth(day, 'long')} ${formatWeekdayLong(day)}`;
 
   // A large font gets wider boxes.
   const perRow = PixelRatio.getFontScale() > 1.2 ? COLUMNS - 1 : COLUMNS;
@@ -104,14 +103,6 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
         </ScrollView>
       </View>
       <ScrollView testID="day-rooms" style={stale && styles.stale} contentContainerStyle={styles.content}>
-        <View style={styles.headline}>
-          <Text accessibilityRole="header" style={[type.heading, { color: colors.text }]}>
-            {freeText(free[col], t)}
-          </Text>
-          <Text style={[type.body, { color: colors.textMuted }]}>
-            {day === today ? t('occupancy.dayIsToday', { day: dayName }) : dayName}
-          </Text>
-        </View>
         {groups.map((group) => (
           <View key={group.id} style={styles.group}>
             {group.isDefault ? null : (
@@ -276,7 +267,6 @@ const styles = StyleSheet.create({
   meterFill: { height: METER },
   // Room for the last rows and the legend above the floating "+".
   content: { gap: space.sm, paddingBottom: space.xxl * 3 },
-  headline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.sm },
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
