@@ -1,4 +1,4 @@
-import { layoutBars, type OccupancyStay } from './layoutBars';
+import { barAt, freeCounts, layoutBars, type OccupancyStay } from './layoutBars';
 
 const stay = (over: Partial<OccupancyStay>): OccupancyStay => ({
   stayId: 'S',
@@ -49,4 +49,11 @@ test('stays entirely outside the week are dropped', () => {
   const before = stay({ checkIn: '2026-12-01', checkOut: '2026-12-05' });
   const after = stay({ checkIn: '2026-12-12', checkOut: '2026-12-14' });
   expect(layoutBars([before, after], FROM, 7).size).toBe(0);
+});
+
+test('freeCounts: the nights of a stay are taken, its check-out day is free, cancelled stays do not count', () => {
+  const bars = layoutBars([stay({}), stay({ stayId: 'X', roomId: 'R2', status: 'CANCELLED' })], FROM, 5);
+  expect(freeCounts(['R1', 'R2'], bars, 5)).toEqual([2, 1, 1, 2, 2]);
+  expect(barAt(bars.get('R1'), 2)?.stayId).toBe('S');
+  expect(barAt(bars.get('R1'), 3)).toBeUndefined();
 });

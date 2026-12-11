@@ -1,4 +1,5 @@
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import {
   PixelRatio,
@@ -16,19 +17,19 @@ import {
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { barLook, Stripes } from './barLook';
+import { barLook } from './barLook';
 import { barText } from './barText';
 import { daysFrom, formatDay, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
 import { gridRows, gridSizes, rowHeight, type GridGroup, type GridRoom, type GridRow, type GridSizes } from './gridLayout';
 import { GridLegend } from './GridLegend';
-import { layoutBars, type Bar, type OccupancyStay } from './layoutBars';
+import { freeCounts, layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { stayKind, type StayKind } from './visual';
 import { roomLabel } from './roomLabel';
 
 export type { GridGroup, GridRoom };
 
 export type OccupancyGridHandle = {
-  /** Scrolls the days back to the first column (the window's start). */
+  /** Back to the first day of the window. */
   scrollToStart: () => void;
 };
 
@@ -71,9 +72,12 @@ export function OccupancyGrid({
   const [width, setWidth] = useState<number | null>(null);
   const fontScale = PixelRatio.getFontScale();
   const gridWidth = width ?? window.width;
-  const sizes = useMemo(() => gridSizes(gridWidth, fontScale), [gridWidth, fontScale]);
+  const scale = Math.max(1, fontScale);
+  const rooms = useMemo(() => groups.flatMap((g) => g.rooms), [groups]);
+  const sizes = useMemo(() => gridSizes(gridWidth, fontScale, rooms.map((r) => r.name)), [gridWidth, fontScale, rooms]);
   const columns = useMemo(() => daysFrom(from, days), [from, days]);
   const bars = useMemo(() => layoutBars(stays, from, days), [stays, from, days]);
+  const free = useMemo(() => freeCounts(rooms.map((r) => r.id), bars, days), [rooms, bars, days]);
   const rows = useMemo(() => gridRows(groups), [groups]);
   // Measured kat titles (they wrap on long names / large fonts): the band grows to fit, in the column and the body.
   const [titleHeights, setTitleHeights] = useState<Record<string, number>>({});
@@ -84,15 +88,6 @@ export function OccupancyGrid({
   const onTitleLayout = (key: string, height: number) =>
     setTitleHeights((prev) => (prev[key] === height ? prev : { ...prev, [key]: height }));
   const now = new Date();
-  // Kinds that a window may not have are listed only when it can show them: a finished stay is always before today.
-  const legendKinds: StayKind[] = [
-    'confirmed',
-    'checkedIn',
-    'option',
-    ...(stays.some((s) => stayKind(s, today, now) === 'optionExpired') ? (['optionExpired'] as const) : []),
-    'overdue',
-    ...(from < today ? (['checkedOut'] as const) : []),
-  ];
   const headerRef = useRef<ScrollViewInstance>(null);
   const bodyRef = useRef<ScrollViewInstance>(null);
 
@@ -107,32 +102,35 @@ export function OccupancyGrid({
     headerRef.current?.scrollTo({ x: e.nativeEvent.contentOffset.x, animated: false });
 
   const bodyWidth = sizes.dayWidth * days;
-  const band = colors.surfaceAlt;
-  const rowBorder = { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth };
 
   return (
     <View style={[styles.fill, stale && styles.stale]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <View style={styles.row}>
+      <View style={[styles.row, styles.head, { borderBottomColor: colors.border }]}>
         <View testID="grid-corner" style={{ width: sizes.roomColWidth, height: sizes.headerHeight }} />
         <ScrollView ref={headerRef} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}>
           <View style={[styles.row, { width: bodyWidth }]}>
-            {columns.map((day) => {
+            {columns.map((day, col) => {
               const isToday = day === today;
               return (
                 <View
                   key={day}
                   accessible
-                  accessibilityLabel={isToday ? `${formatDay(day)}, ${t('occupancy.today')}` : formatDay(day)}
-                  style={[
-                    styles.headCell,
-                    { width: sizes.dayWidth, height: sizes.headerHeight },
-                    isToday && { backgroundColor: colors.primary },
-                  ]}>
-                  <Text numberOfLines={1} style={[type.small, { color: isToday ? colors.onPrimary : colors.textMuted }]}>
-                    {isToday ? t('occupancy.today').toLocaleUpperCase('tr-TR') : formatWeekday(day)}
+                  accessibilityLabel={[formatDay(day), ...(isToday ? [t('occupancy.today')] : []), freeText(free[col], t)].join(', ')}
+                  style={[styles.headCell, { width: sizes.dayWidth, height: sizes.headerHeight }]}>
+                  <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>
+                    {isToday ? t('occupancy.today') : formatWeekday(day)}
                   </Text>
-                  <Text numberOfLines={1} style={[type.bodyStrong, { color: isToday ? colors.onPrimary : colors.text }]}>
-                    {formatDayNumber(day)}
+                  <View
+                    testID={isToday ? 'grid-today' : undefined}
+                    style={[
+                      styles.dayNumber,
+                      { width: DAY_CIRCLE * scale, height: DAY_CIRCLE * scale },
+                      isToday && { backgroundColor: colors.primary },
+                    ]}>
+                    <Text style={[type.subheading, { color: isToday ? colors.onPrimary : colors.text }]}>{formatDayNumber(day)}</Text>
+                  </View>
+                  <Text numberOfLines={1} style={[type.small, { color: free[col] === 0 ? colors.status.attention.color : colors.primary }]}>
+                    {free[col] === 0 ? t('occupancy.fullShort') : t('occupancy.freeShort', { count: free[col] })}
                   </Text>
                 </View>
               );
@@ -149,13 +147,13 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.groupBand, { height: heightOf(row), backgroundColor: band }]}>
+                  style={[styles.groupTitle, { height: heightOf(row) }]}>
                   {/* The title spans the column and the days (it overflows the narrow column), so the full kat name
                       shows and stays put while the days scroll sideways under it. Long names wrap. */}
                   <Text
                     accessibilityRole="header"
                     onLayout={(e) => onTitleLayout(row.key, e.nativeEvent.layout.height)}
-                    style={[type.label, { width: gridWidth - space.sm * 2, color: colors.text }]}>
+                    style={[type.bodyStrong, { width: gridWidth, color: colors.text }]}>
                     {row.group.name}
                   </Text>
                 </View>
@@ -163,9 +161,9 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.nameCell, rowBorder, { height: heightOf(row) }]}>
-                  <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>
-                    {roomLabel(row.room.name)}
+                  style={[styles.nameCell, { height: heightOf(row) }]}>
+                  <Text numberOfLines={1} accessibilityLabel={roomLabel(row.room.name)} style={[type.subheading, { color: colors.text }]}>
+                    {row.room.name.trim()}
                   </Text>
                 </View>
               ),
@@ -175,12 +173,8 @@ export function OccupancyGrid({
             <View style={{ width: bodyWidth }}>
               {rows.map((row) =>
                 row.kind === 'group' ? (
-                  // The kat band continues across the days: same height and colour as in the room column.
-                  <View
-                    key={row.key}
-                    testID={`grid-body-${row.key}`}
-                    style={{ height: heightOf(row), backgroundColor: band }}
-                  />
+                  // Keeps the rows level with the room column, where the kat title is.
+                  <View key={row.key} testID={`grid-body-${row.key}`} style={{ height: heightOf(row) }} />
                 ) : (
                   <RoomRow
                     key={row.key}
@@ -189,7 +183,6 @@ export function OccupancyGrid({
                     roomBars={bars.get(row.room.id) ?? []}
                     columns={columns}
                     sizes={sizes}
-                    rowStyle={rowBorder}
                     today={today}
                     now={now}
                     canEdit={canEdit}
@@ -202,7 +195,7 @@ export function OccupancyGrid({
             </View>
           </ScrollView>
         </View>
-        <GridLegend kinds={legendKinds} />
+        <GridLegend kinds={legendKinds(stays, from, today, now)} />
       </ScrollView>
     </View>
   );
@@ -214,7 +207,6 @@ function RoomRow({
   roomBars,
   columns,
   sizes,
-  rowStyle,
   today,
   now,
   canEdit,
@@ -227,7 +219,6 @@ function RoomRow({
   roomBars: Bar[];
   columns: string[];
   sizes: GridSizes;
-  rowStyle: { borderTopColor: string; borderTopWidth: number };
   today: string;
   now: Date;
   canEdit: boolean;
@@ -238,8 +229,10 @@ function RoomRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const taken = occupiedColumns(roomBars);
+  // A check-out day is free, but the leaving guest's bar ends in the middle of it: no dot there.
+  const checkOuts = new Set(roomBars.map((b) => b.startCol + b.span));
   return (
-    <View testID={testID} style={[styles.row, rowStyle, { height: sizes.rowHeight }]}>
+    <View testID={testID} style={[styles.row, { height: sizes.rowHeight }]}>
       {columns.map((day, col) => {
         const covered = taken.has(col);
         const tappable = canEdit && !covered && !stale;
@@ -257,12 +250,9 @@ function RoomRow({
               date: formatDay(day),
             })}
             onPress={() => onEmptyCellPress(room.id, day)}
-            style={[
-              styles.cell,
-              { width: sizes.dayWidth, borderLeftColor: colors.border },
-              day === today && { backgroundColor: colors.primarySoft },
-            ]}
-          />
+            style={[styles.cell, { width: sizes.dayWidth }]}>
+            {covered || checkOuts.has(col) ? null : <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />}
+          </Pressable>
         );
       })}
       {roomBars.map((bar) => (
@@ -271,6 +261,7 @@ function RoomRow({
           bar={bar}
           roomName={roomLabel(room.name)}
           dayWidth={sizes.dayWidth}
+          days={columns.length}
           today={today}
           now={now}
           disabled={stale}
@@ -285,6 +276,7 @@ function StayBar({
   bar,
   roomName,
   dayWidth,
+  days,
   today,
   now,
   disabled,
@@ -293,6 +285,7 @@ function StayBar({
   bar: Bar;
   roomName: string;
   dayWidth: number;
+  days: number;
   today: string;
   now: Date;
   disabled: boolean;
@@ -303,24 +296,31 @@ function StayBar({
   const { stay } = bar;
   const kind = stayKind(stay, today, now);
   const look = barLook(kind, colors);
-  // A one-night bar at a large font has room for the initials only: no status icon.
   const fontScale = PixelRatio.getFontScale();
-  const narrow = bar.span === 1 && fontScale > 1.2;
   const label = t('stays.barLabel', {
     room: roomName,
     guest: stay.guestName,
     range: formatRange(stay.checkIn, stay.checkOut),
     status: t(`stays.kind.${kind}`),
   });
-  // A small gap between back-to-back stays; none where the bar runs on past the window's edge.
-  const insetLeft = bar.continuesBefore ? 0 : BAR_INSET;
-  const insetRight = bar.continuesAfter ? 0 : BAR_INSET;
-  const width = bar.span * dayWidth - insetLeft - insetRight;
-  const hasIcon = !!look.icon && !narrow;
-  // What the side padding and the status icon leave for the name.
-  const textWidth = width - space.xs * 2 - (hasIcon ? ICON_WIDTH * fontScale + space.xs : 0);
+  // A bar runs from the middle of the check-in day to the middle of the check-out day, so a guest leaving and one
+  // arriving on the same day meet there, with a small gap. At the window's edge it runs on: square, no gap.
+  const endCol = bar.startCol + bar.span;
+  const runsOn = endCol === days;
+  const left = bar.continuesBefore ? 0 : (bar.startCol + 0.5) * dayWidth + BAR_INSET;
+  const right = runsOn ? days * dayWidth : (endCol + 0.5) * dayWidth - BAR_INSET;
+  const width = right - left;
+  const textWidth = width - space.sm * 2;
+  const detail = t('occupancy.barDetail', {
+    people: t('stays.guestsValue', { count: stay.guestCount }),
+    nights: t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) }),
+  });
+  const text = barText(stay.guestName, detail, textWidth, fontScale);
+  // The symbol only where it does not cost a piece of the name.
+  const iconSpace = ICON_WIDTH * fontScale + space.xs;
+  const withIcon = look.icon !== null && barText(stay.guestName, detail, textWidth - iconSpace, fontScale).name === text.name;
   const before = bar.continuesBefore ? 0 : radius.md;
-  const after = bar.continuesAfter ? 0 : radius.md;
+  const after = runsOn ? 0 : radius.md;
   return (
     <Pressable
       accessibilityRole="button"
@@ -330,7 +330,7 @@ function StayBar({
       style={[
         styles.bar,
         {
-          left: bar.startCol * dayWidth + insetLeft,
+          left,
           width,
           borderTopLeftRadius: before,
           borderBottomLeftRadius: before,
@@ -339,17 +339,40 @@ function StayBar({
         },
         look.box,
       ]}>
-      {look.striped ? <Stripes color={look.textColor} /> : null}
-      {hasIcon ? (
-        <Text importantForAccessibility="no" style={[type.small, { color: look.textColor }]}>
-          {look.icon}
+      <View style={styles.barLine}>
+        {withIcon ? (
+          <Text importantForAccessibility="no" style={[type.small, { color: look.textColor }]}>
+            {look.icon}
+          </Text>
+        ) : null}
+        <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.bar, styles.barName, { color: look.textColor }]}>
+          {text.name}
+        </Text>
+      </View>
+      {text.detail ? (
+        <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.caption, { color: look.textColor }]}>
+          {text.detail}
         </Text>
       ) : null}
-      <Text importantForAccessibility="no" numberOfLines={1} ellipsizeMode="clip" style={[type.small, styles.barName, { color: look.textColor }]}>
-        {barText(stay.guestName, t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) }), textWidth, fontScale)}
-      </Text>
     </Pressable>
   );
+}
+
+/** "10 oda boş", or "Boş oda yok". */
+export function freeText(count: number, t: TFunction): string {
+  return count === 0 ? t('occupancy.noFreeRooms') : t('occupancy.freeRooms', { count });
+}
+
+/** Kinds that a window may not have are listed only when it can show them: a finished stay is always before today. */
+export function legendKinds(stays: OccupancyStay[], from: string, today: string, now: Date): StayKind[] {
+  return [
+    'confirmed',
+    'checkedIn',
+    'option',
+    ...(stays.some((s) => stayKind(s, today, now) === 'optionExpired') ? (['optionExpired'] as const) : []),
+    'overdue',
+    ...(from < today ? (['checkedOut'] as const) : []),
+  ];
 }
 
 function occupiedColumns(bars: Bar[]): Set<number> {
@@ -358,8 +381,11 @@ function occupiedColumns(bars: Bar[]): Set<number> {
   return cols;
 }
 
-const BAR_INSET = 2;
+const BAR_INSET = 1.5;
+const BAR_GAP = 3;
 const ICON_WIDTH = 12;
+const DAY_CIRCLE = 32;
+const DOT = 4;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -367,25 +393,21 @@ const styles = StyleSheet.create({
   // Room for the last rows and the legend above the floating "+".
   content: { paddingBottom: space.xxl * 3 },
   row: { flexDirection: 'row' },
-  nameCell: { paddingHorizontal: space.xs, justifyContent: 'center' },
-  headCell: {
-    paddingVertical: space.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderTopLeftRadius: radius.sm,
-    borderTopRightRadius: radius.sm,
-  },
-  cell: { borderLeftWidth: StyleSheet.hairlineWidth },
-  groupBand: { paddingHorizontal: space.sm, justifyContent: 'center' },
+  head: { borderBottomWidth: 1 },
+  nameCell: { paddingRight: space.xs, justifyContent: 'center' },
+  headCell: { alignItems: 'center', justifyContent: 'center' },
+  dayNumber: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  cell: { alignItems: 'center', justifyContent: 'center' },
+  dot: { width: DOT, height: DOT, borderRadius: radius.pill, opacity: 0.5 },
+  groupTitle: { justifyContent: 'flex-end', paddingBottom: space.xs },
   bar: {
     position: 'absolute',
-    top: space.xs,
-    bottom: space.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.xs,
-    paddingHorizontal: space.xs,
+    top: BAR_GAP,
+    bottom: BAR_GAP,
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
     overflow: 'hidden',
   },
+  barLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   barName: { flexShrink: 1 },
 });

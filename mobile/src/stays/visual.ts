@@ -24,7 +24,7 @@ export function stayKind(
   }
 }
 
-export type KindStyle = { color: string; icon: string | null; dashed: boolean; striped: boolean };
+export type KindStyle = { color: string; icon: string | null; dashed: boolean; tentative: boolean };
 
 // The theme names the option icon 'clock'; render it as a glyph.
 const glyph = (icon: string | null): string | null => (icon === 'clock' ? '◷' : icon);
@@ -34,19 +34,19 @@ export function kindStyle(kind: StayKind, colors: Palette): KindStyle {
   const s = colors.status;
   switch (kind) {
     case 'option':
-      return { color: s.option.color, icon: glyph(s.option.icon), dashed: false, striped: true };
+      return { color: s.option.color, icon: glyph(s.option.icon), dashed: false, tentative: true };
     case 'optionExpired':
-      return { color: s.attention.color, icon: glyph(s.attention.icon), dashed: false, striped: true };
+      return { color: s.attention.color, icon: glyph(s.attention.icon), dashed: false, tentative: true };
     case 'confirmed':
       // The theme has no icon for "waiting"; hollow circle keeps it distinct from colour alone.
-      return { color: s.confirmed.color, icon: glyph(s.confirmed.icon) ?? '○', dashed: false, striped: false };
+      return { color: s.confirmed.color, icon: glyph(s.confirmed.icon) ?? '○', dashed: false, tentative: false };
     case 'overdue':
-      return { color: s.attention.color, icon: glyph(s.attention.icon), dashed: false, striped: false };
+      return { color: s.attention.color, icon: glyph(s.attention.icon), dashed: false, tentative: false };
     case 'checkedIn':
-      return { color: s.checkedIn.color, icon: glyph(s.checkedIn.icon), dashed: false, striped: false };
+      return { color: s.checkedIn.color, icon: glyph(s.checkedIn.icon), dashed: false, tentative: false };
     case 'checkedOut':
-      return { color: s.checkedOut.color, icon: glyph(s.checkedOut.icon), dashed: true, striped: false };
+      return { color: s.checkedOut.color, icon: glyph(s.checkedOut.icon), dashed: true, tentative: false };
     case 'cancelled':
-      return { color: s.checkedOut.color, icon: '✕', dashed: true, striped: false };
+      return { color: s.checkedOut.color, icon: '✕', dashed: true, tentative: false };
   }
 }

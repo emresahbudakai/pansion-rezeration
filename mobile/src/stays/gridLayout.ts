@@ -5,8 +5,13 @@ export type GridRow =
   | { kind: 'group'; key: string; group: GridGroup }
   | { kind: 'room'; key: string; room: GridRoom };
 
-/** Day columns that fit on screen; the rest is reached by scrolling right. */
-export const VISIBLE_DAYS = 5;
+/** Day columns that fit on screen: five and the edge of the next one, which shows that the days scroll. */
+export const VISIBLE_DAYS = 5.3;
+
+// Plain room numbers need a narrow column, named rooms ("Bahçe odası") a wider one.
+const NUMBER_COL = 48;
+const NAME_COL = 80;
+const NUMBER_LENGTH = 4;
 
 export type GridSizes = {
   rowHeight: number;
@@ -20,14 +25,15 @@ export type GridSizes = {
  * The one set of sizes the fixed room column, the date header and the scrolling body all use, so their rows and
  * columns line up exactly. Heights grow with the user's font size so one line of text always fits.
  */
-export function gridSizes(width: number, fontScale: number): GridSizes {
+export function gridSizes(width: number, fontScale: number, roomNames: string[]): GridSizes {
   const scale = Math.max(1, fontScale);
-  const roomColWidth = Math.round(80 * Math.min(scale, 1.5));
+  const short = roomNames.every((n) => n.trim().length <= NUMBER_LENGTH);
+  const roomColWidth = Math.round((short ? NUMBER_COL : NAME_COL) * Math.min(scale, 1.5));
   return {
     rowHeight: 48 * scale,
-    // Two lines: weekday (or BUGÜN) over the day number.
-    headerHeight: 44 * scale,
-    groupHeaderHeight: 32 * scale,
+    // Three lines: weekday (or Bugün), the day number in its circle, the free rooms.
+    headerHeight: 76 * scale,
+    groupHeaderHeight: 36 * scale,
     roomColWidth,
     dayWidth: Math.max(0, width - roomColWidth) / VISIBLE_DAYS,
   };

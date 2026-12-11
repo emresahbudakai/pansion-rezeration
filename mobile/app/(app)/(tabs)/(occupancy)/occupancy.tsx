@@ -10,6 +10,7 @@ import { useSession, useCan } from '@/session/SessionProvider';
 import { pensionQueryKey } from '@/settings/keys';
 import { useStructure } from '@/settings/useStructure';
 import { addDays, formatDay, formatMonths, todayIn } from '@/stays/dates';
+import { DayRooms } from '@/stays/DayRooms';
 import { occupancyKey } from '@/stays/keys';
 import { OccupancyGrid, type OccupancyGridHandle } from '@/stays/OccupancyGrid';
 import { OccupancySearch } from '@/stays/OccupancySearch';
@@ -26,7 +27,7 @@ import { Pill } from '@/ui/Pill';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
-// The window loaded at once (backend max 31); five days fit on screen, the rest scroll sideways.
+// The window loaded at once (backend max 31); it scrolls sideways.
 const DAYS = 30;
 
 export default function Occupancy() {
@@ -34,8 +35,8 @@ export default function Occupancy() {
   const router = useRouter();
   const { edit } = useCan();
   const [view, setView] = useState<OccupancyView>('table');
-  // The table's window start; null = "the window starting today" (stays correct if the app is open past midnight).
-  // Kept here so the header's Bugün pill can reset it; leaving the table resets it, as before.
+  // The window start of Çizelge and Gün; null = "the window starting today" (stays correct if the app is open past midnight).
+  // Kept here so the header's Bugün pill can reset it; opening the search resets it.
   const [shifted, setShifted] = useState<string | null>(null);
   const grid = useRef<OccupancyGridHandle>(null);
 
@@ -54,9 +55,9 @@ export default function Occupancy() {
     };
   }, []);
 
-  // Leaving the table (a tap or a late stored-view read) drops a shifted window, as the old unmount did.
+  // Opening the search (a tap or a late stored-view read) drops a shifted window.
   // Adjusted during render (not in an effect), so no frame shows the old window.
-  if (view !== 'table' && shifted !== null) setShifted(null);
+  if (view === 'search' && shifted !== null) setShifted(null);
 
   const choose = (v: OccupancyView) => {
     userChose.current = true;
@@ -70,17 +71,18 @@ export default function Occupancy() {
   };
 
   return (
-    // The table scrolls inside itself (fixed date row and room column); the search is a plain page.
+    // Çizelge and Gün scroll inside themselves (fixed date row); the search is a plain page.
     <Screen scroll={view === 'search'}>
       <ScreenHeader
         title={t('tabs.occupancy')}
         right={
           <View style={styles.headerRight}>
-            {view === 'table' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}
+            {view !== 'search' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}
             <IconToggle<OccupancyView>
               accessibilityLabel={t('occupancy.views')}
               options={[
-                { key: 'table', icon: 'occupancy', label: t('occupancy.viewTable') },
+                { key: 'table', icon: 'viewRows', label: t('occupancy.viewTable') },
+                { key: 'day', icon: 'viewBoxes', label: t('occupancy.viewDay') },
                 { key: 'search', icon: 'search', label: t('occupancy.viewSearch') },
               ]}
               value={view}
@@ -89,23 +91,26 @@ export default function Occupancy() {
           </View>
         }
       />
-      {view === 'table' ? (
-        <WeekTable shifted={shifted} setShifted={setShifted} grid={grid} />
-      ) : (
+      {view === 'search' ? (
         <OccupancySearch />
+      ) : (
+        <Period view={view} shifted={shifted} setShifted={setShifted} grid={grid} />
       )}
-      {view === 'table' && edit ? (
+      {view !== 'search' && edit ? (
         <Fab accessibilityLabel={t('stays.newTitle')} onPress={() => router.push('/stays/new')} />
       ) : null}
     </Screen>
   );
 }
 
-function WeekTable({
+/** 30 days of stays with the arrows to the next 30, drawn as Çizelge or Gün. */
+function Period({
+  view,
   shifted,
   setShifted,
   grid,
 }: {
+  view: 'table' | 'day';
   shifted: string | null;
   setShifted: (from: string | null) => void;
   grid: RefObject<OccupancyGridHandle | null>;
@@ -165,6 +170,19 @@ function WeekTable({
     grid.current?.scrollToStart();
   };
 
+  const shared = {
+    ref: grid,
+    groups: structure.data.groups,
+    stays: occupancy.data.stays,
+    from,
+    days: DAYS,
+    today,
+    canEdit: edit,
+    stale: occupancy.isPlaceholderData,
+  };
+  const openStay = (stayId: string) => router.push(`/stays/${stayId}`);
+  const book = (roomId: string, day: string) => router.push(`/stays/new?roomId=${roomId}&checkIn=${day}`);
+
   return (
     <View style={styles.fill}>
       <View style={styles.periodBar}>
@@ -179,18 +197,11 @@ function WeekTable({
         <IconButton icon="chevronRight" accessibilityLabel={t('occupancy.nextPeriod')} onPress={() => shift(DAYS)} />
       </View>
       {error ? <ErrorText message={errorMessage(error, t)} /> : null}
-      <OccupancyGrid
-        ref={grid}
-        groups={structure.data.groups}
-        stays={occupancy.data.stays}
-        from={from}
-        days={DAYS}
-        today={today}
-        canEdit={edit}
-        stale={occupancy.isPlaceholderData}
-        onBarPress={(stayId) => router.push(`/stays/${stayId}`)}
-        onEmptyCellPress={(roomId, day) => router.push(`/stays/new?roomId=${roomId}&checkIn=${day}`)}
-      />
+      {view === 'table' ? (
+        <OccupancyGrid {...shared} onBarPress={openStay} onEmptyCellPress={book} />
+      ) : (
+        <DayRooms {...shared} onStayPress={openStay} onFreeRoomPress={book} />
+      )}
     </View>
   );
 }

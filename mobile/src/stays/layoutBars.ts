@@ -42,3 +42,13 @@ export function layoutBars(stays: OccupancyStay[], from: string, days: number): 
   for (const list of result.values()) list.sort((a, b) => a.startCol - b.startCol);
   return result;
 }
+
+/** The bar that fills the room on the night of column `col`. */
+export function barAt(roomBars: Bar[] | undefined, col: number): Bar | undefined {
+  return roomBars?.find((b) => b.startCol <= col && col < b.startCol + b.span);
+}
+
+/** How many of the rooms are free on each day of the window. */
+export function freeCounts(roomIds: string[], bars: Map<string, Bar[]>, days: number): number[] {
+  return Array.from({ length: days }, (_, col) => roomIds.filter((id) => !barAt(bars.get(id), col)).length);
+}

@@ -8,6 +8,7 @@ import path from 'path';
 //   in SURFACES with the reason.
 const SURFACES: Record<string, string> = {
   'src/stays/OccupancyGrid.tsx': 'a stay bar in the occupancy grid is a tappable chart surface, not a button',
+  'src/stays/DayRooms.tsx': 'a day of the strip and a room box are tappable calendar surfaces, not buttons',
   'src/stays/RoomCard.tsx': 'the collapsed room summary row is a tappable list row that expands the card',
 };
 

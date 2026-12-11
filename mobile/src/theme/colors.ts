@@ -28,8 +28,8 @@ export type Palette = {
   };
 };
 
-// Spec 5.3: opsiyon = çizgili desen + saat; bekleniyor = gri; geldi = yeşil + ✓;
-// çıktı = soluk + kesikli kenar; geliş günü geçti = turuncu + ⚠; ödeme alınmadı = kırmızı ₺.
+// Spec 5.3: opsiyon = sarı + kesikli kenar; bekleniyor = açık yeşil; geldi = yeşil + ✓;
+// çıktı = soluk + ince kenar; geliş günü geçti = turuncu + ⚠; ödeme alınmadı = kırmızı ₺.
 export const light: Palette = {
   background: '#F4F6F3',
   surface: '#FFFFFF',
@@ -48,7 +48,7 @@ export const light: Palette = {
   overlay: 'rgba(15,20,25,0.45)',
   status: {
     option: { color: '#8A5A12', icon: 'clock', fill: '#F6EBD7', onFill: '#7A4E0E' },
-    confirmed: { color: '#4B5563', icon: null, fill: '#C7CED3', onFill: '#2B3A33' },
+    confirmed: { color: '#4B5563', icon: null, fill: '#CFE6DA', onFill: '#17462F' },
     checkedIn: { color: '#1F6B4A', icon: '✓', fill: '#2E7D52', onFill: '#FFFFFF' },
     checkedOut: { color: '#6B7280', icon: null, fill: '#E5E7EB', onFill: '#4B5563' },
     attention: { color: '#B23A1E', icon: '⚠', fill: '#B23A1E', onFill: '#FFFFFF' },
@@ -74,7 +74,7 @@ export const dark: Palette = {
   overlay: 'rgba(0,0,0,0.6)',
   status: {
     option: { color: '#E8C27A', icon: 'clock', fill: '#3A2E16', onFill: '#E8C27A' },
-    confirmed: { color: '#AEB7C2', icon: null, fill: '#3A4450', onFill: '#F3F4F6' },
+    confirmed: { color: '#AEB7C2', icon: null, fill: '#24443A', onFill: '#BFEBD8' },
     checkedIn: { color: '#5FD3A4', icon: '✓', fill: '#2F8F67', onFill: '#0F1419' },
     checkedOut: { color: '#8B95A1', icon: null, fill: '#252E38', onFill: '#AEB7C2' },
     attention: { color: '#FF8A7A', icon: '⚠', fill: '#D9772E', onFill: '#0F1419' },

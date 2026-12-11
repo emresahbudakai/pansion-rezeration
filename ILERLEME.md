@@ -177,6 +177,14 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Yapıldı, `main`de (81b7aba), EAS Update ile gönderildi (1.1.0, grup 47375ec6); backend değişmedi; telefonda henüz denenmedi: baş harfli yuvarlaklar her yerden kalktı (Bugün, Misafirler, Ekip, misafir / rezervasyon / ekip üyesi başlığı; `Avatar` silindi). Rezervasyon detayında dolu düğme yok, "Geldi" de diğerleri gibi çerçeveli.
 - Claude'un kararları: aynı sebeple "Kesinleştir" ve "Ödeme alındı" da dolu değil; "Geldi" / "Kesinleştir" yine en üstte. Takvim çubuğunda tam ad sığmayınca yazan baş harfler kaldı (yuvarlak değil, çubuğun yazısı).
 
+## Takvim: iki görünüm (2026-12-11)
+
+- Yapıldı, `main`de; EAS Update ile henüz gönderilmedi; backend değişmedi. Üç çizim gösterildi, kullanıcı 1 ve 2'yi seçti, arada ikonla geçiş istedi: sağ üstte Bugün + Çizelge / Gün / Ara ikonları, son seçim telefonda hatırlanır.
+  - Çizelge (`src/stays/OccupancyGrid.tsx`): çubuk giriş gününün ortasından çıkış gününün ortasına; her günün altında boş oda sayısı; solda sadece oda numarası (kullanıcı altına kişi sayısı istemedi); çubukta ad + "2 kişi, 3 gece", sığmazsa ilk ad, sonra baş harfler.
+  - Gün (`src/stays/DayRooms.tsx`): üstte gün şeridi, altta odalar 4'lü kutular (büyük yazıda 3'lü); boş kutuda kaç gece boş, dolu kutuda misafir ve çıkış günü.
+- Claude'un kararları: "Bekleniyor" her yerde açık yeşil (eskiden gri), opsiyon takvimde kesikli kenar; ay adı ve 30 gün okları iki görünümde de kaldı; 30 günlük pencerede gelen yoksa "30+ gece" gibi yazar.
+- Gözle kontrol için: bileşenler proje dışında react-native-web ile tarayıcıda çizildi (projeye paket eklenmedi). Telefonda henüz denenmedi.
+
 ## Mağaza hazırlığı
 
 - Hesap silme canlıda (6126184, grup cab333f4, 2026-12-10; çizimi kullanıcı onayladı). Ayarlar > Kişisel > "Hesabımı sil".
@@ -306,7 +314,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı geri bildirim 6, 7 ve 8'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+1. Yeni takvim EAS Update ile gönderilir. Kullanıcı geri bildirim 6, 7, 8 ve yeni takvimi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).

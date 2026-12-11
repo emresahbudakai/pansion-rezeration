@@ -13,7 +13,7 @@ export function ScreenHeader({ title, overline, right }: Props) {
     <View style={styles.row}>
       <View style={styles.texts}>
         {overline ? <Text style={[type.label, { color: colors.textMuted }]}>{overline}</Text> : null}
-        <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[type.title, { color: colors.text }]}>
           {title}
         </Text>
       </View>

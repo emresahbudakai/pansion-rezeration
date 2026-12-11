@@ -1,17 +1,23 @@
-import { barText } from './barText';
+import { barText, shortName } from './barText';
 
-const text = (width: number, fontScale = 1) => barText('Ayşe Yılmaz', '5 gece', width, fontScale);
+const text = (width: number, fontScale = 1) => barText('Ayşe Yılmaz', '2 kişi, 5 gece', width, fontScale);
 
-test('a wide bar shows the full name and the nights', () => {
-  expect(text(150)).toBe('Ayşe Yılmaz : 5 gece');
+test('a wide bar shows the full name and the people and nights', () => {
+  expect(text(100)).toEqual({ name: 'Ayşe Yılmaz', detail: '2 kişi, 5 gece' });
 });
 
-test('without room for the nights the name stays whole; a narrow bar shows the initials', () => {
-  expect(text(100)).toBe('Ayşe Yılmaz');
-  expect(text(40)).toBe('AY');
+test('a narrower bar drops the second line and shortens to the first name, then the initials', () => {
+  expect(text(82)).toEqual({ name: 'Ayşe Yılmaz', detail: null });
+  expect(text(40)).toEqual({ name: 'Ayşe', detail: null });
+  expect(text(20)).toEqual({ name: 'AY', detail: null });
 });
 
 test('a large font needs more room', () => {
-  expect(text(150, 1.5)).toBe('Ayşe Yılmaz');
-  expect(text(100, 1.5)).toBe('AY');
+  expect(text(100, 1.5)).toEqual({ name: 'Ayşe', detail: null });
+});
+
+test('shortName keeps the first name and the last initial', () => {
+  expect(shortName('Mehmet Ali  Kaya')).toBe('Mehmet K.');
+  expect(shortName('ayşe inan')).toBe('ayşe İ.');
+  expect(shortName('Osman')).toBe('Osman');
 });

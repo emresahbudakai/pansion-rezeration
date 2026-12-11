@@ -4,7 +4,7 @@ import * as ReactNative from 'react-native';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import '@/i18n';
-import { addDays, formatDay, todayIn } from '@/stays/dates';
+import { addDays, formatDay, formatDayMonth, formatWeekday, todayIn } from '@/stays/dates';
 import { dark, light } from '@/theme/colors';
 
 import Occupancy from '../../app/(app)/(tabs)/(occupancy)/occupancy';
@@ -88,15 +88,18 @@ test('shows groups, rooms and bars for the week', async () => {
   await render(wrap(<Occupancy />));
   expect(await screen.findByText('Bahçe')).toBeOnTheScreen();
   expect(screen.queryByText('Ana')).toBeNull();
-  expect(screen.getByText('Oda 101')).toBeOnTheScreen();
-  expect(screen.getByText('Oda 102')).toBeOnTheScreen();
-  expect(screen.getByText('Oda 201')).toBeOnTheScreen();
+  // The number alone on screen (no beds under it), the full label for a screen reader.
+  for (const room of ['101', '102', '201']) expect(screen.getByText(room)).toBe(screen.getByLabelText(`Oda ${room}`));
+  expect(screen.queryByText(/kişilik/)).toBeNull();
   const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
   expect(bar).toBeOnTheScreen();
-  // Two nights: room for the full name only. Whether the guest paid is not shown here (the evening notification says it).
   expect(within(bar).getByText('Fatma Yılmaz')).toBeOnTheScreen();
+  expect(within(bar).getByText('2 kişi, 2 gece')).toBeOnTheScreen();
+  // Whether the guest paid is not shown here (the evening notification says it).
   expect(screen.queryByText(/₺/)).toBeNull();
-  expect(screen.getByLabelText(`${formatDay(today())}, Bugün`)).toBeOnTheScreen();
+  // Every day says how many of the three rooms are free.
+  expect(screen.getByLabelText(`${formatDay(today())}, Bugün, 3 oda boş`)).toBeOnTheScreen();
+  expect(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`)).toBeOnTheScreen();
 });
 
 test('a cell covered by a stay is not reachable as an empty cell', async () => {
@@ -134,7 +137,7 @@ test('loads 30 days; next requests from + 30', async () => {
   await screen.findByText('Bahçe');
   const query = mockGet.mock.calls.find((c) => c[0] === '/api/pensions/{pid}/occupancy')?.[1].params.query;
   expect(query).toEqual({ from: today(), days: 30 });
-  expect(screen.getByLabelText(formatDay(addDays(today(), 29)))).toBeOnTheScreen();
+  expect(screen.getByLabelText(`${formatDay(addDays(today(), 29))}, 3 oda boş`)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Sonraki 30 gün' }));
   await waitFor(() => expect(occupancyFroms()).toContain(addDays(today(), 30)));
 });
@@ -165,15 +168,11 @@ test('the fixed room column and the body have the same rows with the same height
   expect(column.map((r) => r.key)).toEqual(['room-r-1', 'room-r-2', 'group-g-2', 'room-r-3']);
   expect(rowsOf('grid-body')).toEqual(column);
   expect(column[2].height).not.toBe(column[0].height);
-  // The kat band spans the column and the body in the same colour.
-  const colBand = StyleSheet.flatten(screen.getByTestId('grid-col-group-g-2').props.style);
-  const bodyBand = StyleSheet.flatten(screen.getByTestId('grid-body-group-g-2').props.style);
-  expect(bodyBand.backgroundColor).toBe(colBand.backgroundColor);
   // The date header starts where the room column ends, and day columns match the body's: same size constants.
   const corner = StyleSheet.flatten(screen.getByTestId('grid-corner').props.style);
   const column0 = StyleSheet.flatten(screen.getByTestId('grid-col').props.style);
   expect(corner.width).toBe(column0.width);
-  const head = StyleSheet.flatten(screen.getByLabelText(`${formatDay(today())}, Bugün`).props.style);
+  const head = StyleSheet.flatten(screen.getByLabelText(`${formatDay(today())}, Bugün, 3 oda boş`).props.style);
   const cell = StyleSheet.flatten(
     screen.getByLabelText(new RegExp(`^Oda 101, ${formatDay(today())}, boş`)).props.style,
   );
@@ -196,7 +195,7 @@ test('an empty kat and an empty pension render without crashing', async () => {
 
   shape.groups = [];
   await render(wrap(<Occupancy />));
-  expect(await screen.findByLabelText(`${formatDay(today())}, Bugün`)).toBeOnTheScreen();
+  expect(await screen.findByLabelText(`${formatDay(today())}, Bugün, Boş oda yok`)).toBeOnTheScreen();
   expect(screen.queryAllByTestId(/^grid-col-/)).toEqual([]);
 });
 
@@ -258,7 +257,7 @@ test('remembers the last view', async () => {
   await render(wrap(<Occupancy />));
   expect(await screen.findByLabelText('Kişi sayısı')).toBeOnTheScreen();
   expect(screen.queryByText('Bahçe')).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Tablo' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Çizelge' }));
   expect(mockViewSet).toHaveBeenCalledWith('table');
   expect(await screen.findByText('Bahçe')).toBeOnTheScreen();
 });
@@ -273,21 +272,29 @@ test('a kat band shows the whole kat name across the screen, outside the scrolli
   await render(wrap(<Occupancy />));
   const title = await screen.findByRole('header', { name });
   const column = StyleSheet.flatten(screen.getByTestId('grid-col').props.style);
-  // Not squeezed into the 80 dp room column: the title is as wide as the grid row (column + five days).
+  // Not squeezed into the room column: the title is as wide as the grid row (column + five days).
   expect(StyleSheet.flatten(title.props.style).width).toBeGreaterThan(column.width * 4);
   // It lives in the fixed column, so it does not move when the days scroll sideways.
   expect(within(screen.getByTestId('grid-col')).getByText(name)).toBeOnTheScreen();
   expect(within(screen.getByTestId('grid-hscroll')).queryByText(name)).toBeNull();
 });
 
-test('today is marked with BUGÜN in its header, filled with the primary colour', async () => {
+test('today is marked with Bugün and a filled circle around its number', async () => {
   await render(wrap(<Occupancy />));
   await screen.findByText('Bahçe');
-  const head = screen.getByLabelText(`${formatDay(today())}, Bugün`);
-  expect(within(head).getByText('BUGÜN')).toHaveStyle({ color: light.onPrimary });
-  expect(StyleSheet.flatten(head.props.style).backgroundColor).toBe(light.primary);
-  const cell = screen.getByLabelText(new RegExp(`^Oda 101, ${formatDay(today())}, boş`));
-  expect(StyleSheet.flatten(cell.props.style).backgroundColor).toBe(light.primarySoft);
+  const head = screen.getByLabelText(`${formatDay(today())}, Bugün, 3 oda boş`);
+  expect(within(head).getByText('Bugün')).toBeOnTheScreen();
+  const circle = within(head).getByTestId('grid-today');
+  expect(StyleSheet.flatten(circle.props.style).backgroundColor).toBe(light.primary);
+  expect(within(circle).getByText(/^\d+$/)).toHaveStyle({ color: light.onPrimary });
+});
+
+test('a bar runs from the middle of the check-in day to the middle of the check-out day', async () => {
+  await render(wrap(<Occupancy />));
+  const bar = StyleSheet.flatten((await screen.findByLabelText(/^Oda 101, Fatma Yılmaz/)).props.style);
+  const day = StyleSheet.flatten(screen.getAllByLabelText(/^Oda 102, .*, boş/)[0].props.style).width as number;
+  expect(Math.abs(Number(bar.left) - 1.5 * day)).toBeLessThan(3);
+  expect(Math.abs(Number(bar.width) - 2 * day)).toBeLessThan(5);
 });
 
 describe('legend', () => {
@@ -310,7 +317,7 @@ describe('legend', () => {
     await waitFor(() => expect(legendLabels()).toContain('Çıktı'));
   });
 
-  test('an option is drawn like its bar: same fill, edge, stripes and symbol', async () => {
+  test('an option is drawn like its bar: same fill and dashed edge', async () => {
     withStays([{ ...stays()[0], status: 'OPTION', optionExpiresAt: '2099-01-01T00:00:00Z' }]);
     await render(wrap(<Occupancy />));
     const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz, .+, Opsiyonlu$/);
@@ -320,10 +327,7 @@ describe('legend', () => {
       return { backgroundColor, borderColor, borderWidth, borderStyle };
     };
     expect(look(swatch)).toEqual(look(bar));
-    for (const node of [bar, swatch]) {
-      expect(within(node).getByTestId('stripes', { includeHiddenElements: true })).toBeTruthy();
-      expect(within(node).getByText('◷', { includeHiddenElements: true })).toBeTruthy();
-    }
+    expect(look(bar).borderStyle).toBe('dashed');
   });
 
   test('an expired option on screen gets its own line', async () => {
@@ -354,19 +358,17 @@ describe('dark scheme', () => {
   beforeEach(() => scheme.mockReturnValue('dark'));
   afterEach(() => scheme.mockImplementation(original));
 
-  test('bars, today and the band use the dark palette', async () => {
+  test('bars and today use the dark palette', async () => {
     await render(wrap(<Occupancy />));
     await screen.findByText('Bahçe');
     const bar = screen.getByLabelText(/^Oda 101, Fatma Yılmaz/);
     expect(StyleSheet.flatten(bar.props.style).backgroundColor).toBe(dark.status.confirmed.fill);
     expect(within(bar).getByText('Fatma Yılmaz')).toHaveStyle({ color: dark.status.confirmed.onFill });
-    const head = screen.getByLabelText(`${formatDay(today())}, Bugün`);
-    expect(StyleSheet.flatten(head.props.style).backgroundColor).toBe(dark.primary);
-    expect(StyleSheet.flatten(screen.getByTestId('grid-col-group-g-2').props.style).backgroundColor).toBe(dark.surfaceAlt);
+    expect(StyleSheet.flatten(screen.getByTestId('grid-today').props.style).backgroundColor).toBe(dark.primary);
   });
 });
 
-test('a checked-out stay is an outline: transparent, dashed edge, muted text', async () => {
+test('a checked-out stay is an outline: transparent, thin edge, muted text', async () => {
   mockGet.mockImplementation(async (path: string) => {
     if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
     if (path === '/api/pensions/{pid}/structure') return ok(structure);
@@ -375,8 +377,8 @@ test('a checked-out stay is an outline: transparent, dashed edge, muted text', a
   });
   await render(wrap(<Occupancy />));
   const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz, .+, Çıktı$/);
-  expect(StyleSheet.flatten(bar.props.style)).toMatchObject({ backgroundColor: 'transparent', borderStyle: 'dashed' });
-  expect(within(bar).getByText('FY')).toHaveStyle({ color: light.textMuted });
+  expect(StyleSheet.flatten(bar.props.style)).toMatchObject({ backgroundColor: 'transparent', borderWidth: 1 });
+  expect(within(bar).getByText('Fatma')).toHaveStyle({ color: light.textMuted });
 });
 
 test('a long kat name wraps and both halves of its band grow to the measured title', async () => {
@@ -398,7 +400,7 @@ test('a long kat name wraps and both halves of its band grow to the measured tit
 });
 
 describe('one-night bars', () => {
-  const oneNight = () => [{ ...stays()[0], checkIn: today(), checkOut: addDays(today(), 1) }];
+  const oneNight = () => [{ ...stays()[0], checkIn: today(), checkOut: addDays(today(), 1), status: 'CHECKED_IN' }];
   beforeEach(() => {
     mockGet.mockImplementation(async (path: string) => {
       if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
@@ -408,19 +410,19 @@ describe('one-night bars', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  test('at a large font the initials win: no status icon', async () => {
-    jest.spyOn(ReactNative.PixelRatio, 'getFontScale').mockReturnValue(2);
+  test('at a large font the name wins: no status icon', async () => {
+    jest.spyOn(ReactNative.PixelRatio, 'getFontScale').mockReturnValue(2.7);
     await render(wrap(<Occupancy />));
     const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz/);
-    expect(within(bar).getByText('FY')).toBeOnTheScreen();
-    expect(within(bar).queryByText('○')).toBeNull();
+    expect(within(bar).getByText('Fatma')).toBeOnTheScreen();
+    expect(within(bar).queryByText('✓')).toBeNull();
   });
 
   test('at the normal font the icon stays', async () => {
     jest.spyOn(ReactNative.PixelRatio, 'getFontScale').mockReturnValue(1);
     await render(wrap(<Occupancy />));
     const bar = await screen.findByLabelText(/^Oda 101, Fatma Yılmaz/);
-    expect(within(bar).getByText('○')).toBeOnTheScreen();
+    expect(within(bar).getByText('✓')).toBeOnTheScreen();
   });
 });
 
@@ -436,7 +438,7 @@ test('a late stored "search" view resets a shifted table window', async () => {
     resolveView('search');
   });
   expect(await screen.findByLabelText('Kişi sayısı')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Tablo' }));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Çizelge' }));
   await waitFor(() => expect(screen.getByRole('header', { name: title(today()) })).toBeOnTheScreen());
 });
 
@@ -455,5 +457,92 @@ test('the bar counts every night of a stay that runs past the window', async () 
     return ok({ from: today(), to: addDays(today(), 30), stays: [{ ...stays()[0], checkIn: addDays(today(), -2), checkOut: addDays(today(), 5) }] });
   });
   await render(wrap(<Occupancy />));
-  expect(await screen.findByText('Fatma Yılmaz : 7 gece')).toBeOnTheScreen();
+  expect(await screen.findByText('2 kişi, 7 gece')).toBeOnTheScreen();
+});
+
+describe('day view', () => {
+  const open = async () => {
+    mockViewGet.mockResolvedValue('day');
+    await render(wrap(<Occupancy />));
+    await screen.findByText('Bahçe');
+  };
+
+  test('the icons switch between Çizelge, Gün and Ara, and the choice is remembered', async () => {
+    await render(wrap(<Occupancy />));
+    await screen.findByText('Bahçe');
+    expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual(['Çizelge', 'Gün', 'Ara']);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Gün' }));
+    expect(mockViewSet).toHaveBeenCalledWith('day');
+    expect(screen.getByTestId('day-rooms')).toBeOnTheScreen();
+    expect(screen.queryByTestId('grid-col')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Yeni rezervasyon' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Çizelge' }));
+    expect(screen.getByTestId('grid-col')).toBeOnTheScreen();
+  });
+
+  test('today: every room as a box, with how long a free one stays free', async () => {
+    await open();
+    expect(screen.getByRole('header', { name: '3 oda boş' })).toBeOnTheScreen();
+    expect(screen.getByText(/, bugün$/)).toBeOnTheScreen();
+    // The next guest comes tomorrow; nobody comes to 102 in the 30 days shown.
+    expect(screen.getByLabelText(/^Oda 101, boş, 1 gece\./)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Oda 102, boş, 30\+ gece\./)).toBeOnTheScreen();
+  });
+
+  test('another day: the guest and the check-out day; a tap opens the stay', async () => {
+    await open();
+    await fireEvent.press(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`));
+    expect(screen.getByRole('header', { name: '2 oda boş' })).toBeOnTheScreen();
+    const box = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
+    expect(within(box).getByText('Fatma Y.')).toBeOnTheScreen();
+    expect(within(box).getByText(`Çıkış ${formatWeekday(addDays(today(), 3))}`)).toBeOnTheScreen();
+    await fireEvent.press(box);
+    expect(mockPush).toHaveBeenCalledWith('/stays/S1');
+  });
+
+  test('a check-out more than a week away shows its date', async () => {
+    const checkOut = addDays(today(), 12);
+    mockGet.mockImplementation(async (path: string) => {
+      if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
+      if (path === '/api/pensions/{pid}/structure') return ok(structure);
+      return ok({ from: today(), to: addDays(today(), 30), stays: [{ ...stays()[0], checkIn: today(), checkOut }] });
+    });
+    await open();
+    expect(screen.getByText(`Çıkış ${formatDayMonth(checkOut)}`)).toBeOnTheScreen();
+  });
+
+  test('a free box starts a booking for that room and day', async () => {
+    await open();
+    const day = addDays(today(), 3);
+    await fireEvent.press(screen.getByLabelText(`${formatDay(day)}, 3 oda boş`));
+    await fireEvent.press(screen.getByLabelText(/^Oda 201, boş/));
+    expect(mockPush).toHaveBeenCalledWith(`/stays/new?roomId=r-3&checkIn=${day}`);
+  });
+
+  test('a viewer sees the free rooms but cannot book', async () => {
+    mockEdit = false;
+    await open();
+    expect(screen.queryByLabelText(/Yeni rezervasyon için dokunun/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Oda 201, boş, 30+ gece'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  test('Bugün goes back to today, also from another window', async () => {
+    await open();
+    await fireEvent.press(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`));
+    await fireEvent.press(screen.getByRole('button', { name: 'Bugün' }));
+    expect(screen.getByText(/, bugün$/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sonraki 30 gün' }));
+    await waitFor(() => expect(screen.queryByText(/, bugün$/)).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'Bugün' }));
+    expect(await screen.findByText(/, bugün$/)).toBeOnTheScreen();
+  });
+
+  test('taps are ignored while another window is loading', async () => {
+    await open();
+    mockGet.mockImplementation(() => new Promise(() => {}));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sonraki 30 gün' }));
+    await fireEvent.press(screen.getByLabelText(/^Oda 201, boş/));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });
