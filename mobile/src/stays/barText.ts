@@ -20,8 +20,10 @@ export function barText(name: string, detail: string, width: number, fontScale: 
   };
 }
 
-/** "Mehmet Ali Kaya" -> "Mehmet K.", for the small room boxes. */
-export function shortName(name: string): string {
-  const words = tidy(name).split(' ');
+/** For the room boxes: the full name, or "Mehmet K." when it does not fit in `width`. */
+export function boxName(name: string, width: number, fontScale: number): string {
+  const full = tidy(name);
+  if (full.length * NAME_CHAR * fontScale <= width) return full;
+  const words = full.split(' ');
   return words.length > 1 ? `${words[0]} ${words[words.length - 1][0].toLocaleUpperCase('tr-TR')}.` : words[0];
 }

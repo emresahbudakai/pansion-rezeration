@@ -486,30 +486,24 @@ describe('day view', () => {
     // The strip and the kat titles say enough: no headline with the count and the date.
     expect(screen.queryByText('3 oda boş')).toBeNull();
     // The next guest comes tomorrow; nobody comes to 102 in the 30 days shown.
-    expect(screen.getByLabelText(/^Oda 101, boş, 1 gece\./)).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Oda 102, boş, 30\+ gece\./)).toBeOnTheScreen();
+    const next = addDays(today(), 1);
+    const soon = screen.getByLabelText(/^Oda 101, boş, 1 gece\./);
+    expect(within(soon).getByText(`Gelen ${formatDayMonth(next)} ${formatWeekday(next)}`)).toBeOnTheScreen();
+    const long = screen.getByLabelText(/^Oda 102, boş, 30\+ gece\./);
+    expect(within(long).queryByText(/^Gelen/)).toBeNull();
   });
 
-  test('another day: the guest and the check-out day; a tap opens the stay', async () => {
+  test('another day: the guest, people and nights, the check-out day; a tap opens the stay', async () => {
     await open();
     await fireEvent.press(screen.getByLabelText(`${formatDay(addDays(today(), 1))}, 2 oda boş`));
     expect(screen.getByRole('button', { name: `${formatDay(addDays(today(), 1))}, 2 oda boş`, selected: true })).toBeOnTheScreen();
     const box = screen.getByLabelText(/^Oda 101, Fatma Yılmaz, .+, Bekleniyor$/);
-    expect(within(box).getByText('Fatma Y.')).toBeOnTheScreen();
-    expect(within(box).getByText(`Çıkış ${formatWeekday(addDays(today(), 3))}`)).toBeOnTheScreen();
+    expect(within(box).getByText('Fatma Yılmaz')).toBeOnTheScreen();
+    expect(within(box).getByText('2 kişi, 2 gece')).toBeOnTheScreen();
+    const out = addDays(today(), 3);
+    expect(within(box).getByText(`Çıkış ${formatDayMonth(out)} ${formatWeekday(out)}`)).toBeOnTheScreen();
     await fireEvent.press(box);
     expect(mockPush).toHaveBeenCalledWith('/stays/S1');
-  });
-
-  test('a check-out more than a week away shows its date', async () => {
-    const checkOut = addDays(today(), 12);
-    mockGet.mockImplementation(async (path: string) => {
-      if (path === '/api/pensions/{pid}') return ok({ id: 'p-1', name: 'Pansiyon', timezone: TZ });
-      if (path === '/api/pensions/{pid}/structure') return ok(structure);
-      return ok({ from: today(), to: addDays(today(), 30), stays: [{ ...stays()[0], checkIn: today(), checkOut }] });
-    });
-    await open();
-    expect(screen.getByText(`Çıkış ${formatDayMonth(checkOut)}`)).toBeOnTheScreen();
   });
 
   test('a free box starts a booking for that room and day', async () => {
