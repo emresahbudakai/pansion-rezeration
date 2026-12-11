@@ -16,7 +16,7 @@ Kullanıcı yeni sohbette "md dosyasını oku ve başlayalım" dediğinde: `CLAU
 
 ## Kural 1b: Ne zaman sorulur
 
-Doğru ve güvenli bulduğun işleri sormadan yap: `ILERLEME.md` güncellemek, commit, dalı `main`e birleştirmek (testler geçiyorsa), GitHub'a push. Sonra kullanıcıya kısa bir bilgi ver ("şunu yaptım"), uzun yazma.
+Doğru ve güvenli bulduğun işleri sormadan yap: `ILERLEME.md` güncellemek, commit, dalı `main`e birleştirmek (testler geçiyorsa), GitHub'a push, mobil kod değiştiyse EAS Update'i `preview` kanalına göndermek. Sonra kullanıcıya kısa bir bilgi ver ("şunu yaptım"), uzun yazma.
 
 Sadece kritik olanları sor: bir şeyi silmek ya da geri alınamaz işlemler (force push, geçmişi yeniden yazma), para veya hesapla ilgili işler, önemli ürün kararları. Soracaksan soruları tek mesajda topla.
 
