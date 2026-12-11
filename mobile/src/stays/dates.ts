@@ -114,6 +114,11 @@ export function formatDayMonth(day: string, style: 'short' | 'long' = 'short'): 
   return (style === 'long' ? dayMonthLong : dayMonthShort).format(utcNoon(day));
 }
 
+/** '15 Ara Sal' */
+export function formatDayMonthWeekday(day: string): string {
+  return `${formatDayMonth(day)} ${formatWeekday(day)}`;
+}
+
 // Turkish locative suffix by month (vowel harmony + consonant assimilation): "6 Aralık'ta", "6 Kasım'da".
 const LOCATIVE = ['ta', 'ta', 'ta', 'da', 'ta', 'da', 'da', 'ta', 'de', 'de', 'da', 'ta'];
 

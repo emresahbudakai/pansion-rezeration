@@ -8,7 +8,7 @@ import { Icon } from '@/ui/Icon';
 
 import { barLook } from './barLook';
 import { boxName } from './barText';
-import { daysFrom, formatDay, formatDayMonth, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
+import { daysFrom, formatDay, formatDayMonthWeekday, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
 import { GridLegend } from './GridLegend';
 import { barAt, freeCounts, layoutBars, type Bar, type OccupancyStay } from './layoutBars';
 import { freeText, legendKinds, type GridGroup, type GridRoom, type OccupancyGridHandle } from './OccupancyGrid';
@@ -151,9 +151,6 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
   );
 }
 
-/** '15 Ara Sal' */
-const dayText = (day: string) => `${formatDayMonth(day)} ${formatWeekday(day)}`;
-
 /** Nights until the next guest comes on `until`; null: nobody before the window ends, so it is at least that many. */
 function freeNights(roomBars: Bar[] | undefined, col: number, days: number): { count: number; until: string | null } {
   const next = roomBars?.find((b) => b.startCol > col);
@@ -212,7 +209,7 @@ function StayBox({
         })}
       </Text>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[type.caption, color]}>
-        {t('occupancy.checkOut', { day: dayText(stay.checkOut) })}
+        {t('occupancy.checkOut', { day: formatDayMonthWeekday(stay.checkOut) })}
       </Text>
     </Pressable>
   );
@@ -260,7 +257,7 @@ function FreeBox({
       </Text>
       {nights.until ? (
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[type.caption, { color: colors.textMuted }]}>
-          {t('occupancy.nextGuest', { day: dayText(nights.until) })}
+          {t('occupancy.nextGuest', { day: formatDayMonthWeekday(nights.until) })}
         </Text>
       ) : null}
     </Pressable>

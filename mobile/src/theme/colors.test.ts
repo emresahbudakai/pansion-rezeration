@@ -23,7 +23,7 @@ const pairs: [string, (c: Palette) => [string, string]][] = [
   ['onPrimary on primary', (c) => [c.onPrimary, c.primary]],
   ['onDanger on danger', (c) => [c.onDanger, c.danger]],
   ['primary on background', (c) => [c.primary, c.background]],
-  ['departure on surface', (c) => [c.departure, c.surface]],
+  ['attention on its soft fill', (c) => [c.status.attention.color, c.attentionSoft]],
   ['danger on background', (c) => [c.danger, c.background]],
   ['danger on surface', (c) => [c.danger, c.surface]],
   ['text on surfaceAlt', (c) => [c.text, c.surfaceAlt]],

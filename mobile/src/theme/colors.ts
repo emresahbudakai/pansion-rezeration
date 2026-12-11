@@ -11,8 +11,8 @@ export type Palette = {
   onPrimary: string;
   primarySoft: string;
   onPrimarySoft: string;
-  /** Departures, next to arrivals in primary. */
-  departure: string;
+  /** A quiet fill behind text in the attention colour. */
+  attentionSoft: string;
   danger: string;
   onDanger: string;
   border: string;
@@ -43,7 +43,7 @@ export const light: Palette = {
   onPrimary: '#FFFFFF',
   primarySoft: '#DCEFE5',
   onPrimarySoft: '#1F6B4A',
-  departure: '#2B5F9E',
+  attentionSoft: '#F7E1DA',
   danger: '#C62828',
   onDanger: '#FFFFFF',
   border: '#E3E8E4',
@@ -70,7 +70,7 @@ export const dark: Palette = {
   onPrimary: '#0F1419',
   primarySoft: '#33280F',
   onPrimarySoft: '#E8C27A',
-  departure: '#7FB3E8',
+  attentionSoft: '#4A2B22',
   danger: '#EF5350',
   onDanger: '#0F1419',
   border: '#252E38',
