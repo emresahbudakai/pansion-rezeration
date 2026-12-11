@@ -546,3 +546,15 @@ describe('day view', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 });
+
+test('the table shades every second day and room, and once more where they cross', async () => {
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  const cell = (room: string, offset: number) =>
+    StyleSheet.flatten(screen.getByLabelText(new RegExp(`^Oda ${room}, ${formatDay(addDays(today(), offset))}, boş`)).props.style).backgroundColor;
+  const [plain, shaded, crossed] = light.table.cells;
+  expect([cell('101', 0), cell('101', 3), cell('102', 0), cell('102', 1)]).toEqual([plain, shaded, shaded, crossed]);
+  const head = (offset: number) =>
+    StyleSheet.flatten(screen.getByLabelText(new RegExp(`^${formatDay(addDays(today(), offset))}, .*oda boş`)).props.style).backgroundColor;
+  expect([head(0), head(1), head(2)]).toEqual([light.table.heads[0], light.table.heads[1], light.table.heads[0]]);
+});
