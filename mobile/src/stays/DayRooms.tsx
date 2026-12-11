@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/useTheme';
 import { Icon } from '@/ui/Icon';
 
 import { barLook } from './barLook';
-import { shortName } from './barText';
+import { boxName } from './barText';
 import { daysFrom, formatDay, formatDayMonth, formatDayNumber, formatRange, formatWeekday, nightsBetween } from './dates';
 import { GridLegend } from './GridLegend';
 import { barAt, freeCounts, layoutBars, type Bar, type OccupancyStay } from './layoutBars';
@@ -16,8 +16,7 @@ import { roomLabel } from './roomLabel';
 import { stayKind } from './visual';
 
 const DAYS_SHOWN = 7;
-const COLUMNS = 4;
-const WEEK = 7;
+const COLUMNS = 3;
 
 type Props = {
   groups: GridGroup[];
@@ -60,7 +59,8 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
   const day = columns[col];
 
   // A large font gets wider boxes.
-  const perRow = PixelRatio.getFontScale() > 1.2 ? COLUMNS - 1 : COLUMNS;
+  const fontScale = PixelRatio.getFontScale();
+  const perRow = fontScale > 1.2 ? COLUMNS - 1 : COLUMNS;
   const boxWidth = Math.floor((width - space.sm * (perRow - 1)) / perRow);
   const dayWidth = (width - space.sm * (DAYS_SHOWN - 1)) / DAYS_SHOWN;
 
@@ -123,8 +123,8 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
                     key={room.id}
                     room={room}
                     stay={bar.stay}
-                    day={day}
                     width={boxWidth}
+                    fontScale={fontScale}
                     today={today}
                     now={now}
                     disabled={stale}
@@ -151,17 +151,20 @@ export function DayRooms({ groups, stays, from, days, today, canEdit, stale = fa
   );
 }
 
-/** Nights until the next guest; `open`: nobody comes before the window ends, so it is at least that many. */
-function freeNights(roomBars: Bar[] | undefined, col: number, days: number): { count: number; open: boolean } {
+/** '15 Ara Sal' */
+const dayText = (day: string) => `${formatDayMonth(day)} ${formatWeekday(day)}`;
+
+/** Nights until the next guest comes on `until`; null: nobody before the window ends, so it is at least that many. */
+function freeNights(roomBars: Bar[] | undefined, col: number, days: number): { count: number; until: string | null } {
   const next = roomBars?.find((b) => b.startCol > col);
-  return next ? { count: next.startCol - col, open: false } : { count: days - col, open: true };
+  return next ? { count: next.startCol - col, until: next.stay.checkIn } : { count: days - col, until: null };
 }
 
 function StayBox({
   room,
   stay,
-  day,
   width,
+  fontScale,
   today,
   now,
   disabled,
@@ -169,8 +172,8 @@ function StayBox({
 }: {
   room: GridRoom;
   stay: OccupancyStay;
-  day: string;
   width: number;
+  fontScale: number;
   today: string;
   now: Date;
   disabled: boolean;
@@ -181,8 +184,6 @@ function StayBox({
   const kind = stayKind(stay, today, now);
   const look = barLook(kind, colors);
   const color = { color: look.textColor };
-  // Within the week the weekday is enough; further away it needs the date.
-  const leaves = nightsBetween(day, stay.checkOut) < WEEK ? formatWeekday(stay.checkOut) : formatDayMonth(stay.checkOut);
   return (
     <Pressable
       accessibilityRole="button"
@@ -202,10 +203,16 @@ function StayBox({
         {look.icon ? <Text style={[type.small, color]}>{look.icon}</Text> : null}
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[type.bar, color]}>
-        {shortName(stay.guestName)}
+        {boxName(stay.guestName, width - BOX_EDGE * 2, fontScale)}
       </Text>
       <Text numberOfLines={1} style={[type.caption, color]}>
-        {t('occupancy.checkOut', { day: leaves })}
+        {t('occupancy.barDetail', {
+          people: t('stays.guestsValue', { count: stay.guestCount }),
+          nights: t('stays.nights', { count: nightsBetween(stay.checkIn, stay.checkOut) }),
+        })}
+      </Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[type.caption, color]}>
+        {t('occupancy.checkOut', { day: dayText(stay.checkOut) })}
       </Text>
     </Pressable>
   );
@@ -220,7 +227,7 @@ function FreeBox({
   onPress,
 }: {
   room: GridRoom;
-  nights: { count: number; open: boolean };
+  nights: { count: number; until: string | null };
   width: number;
   canEdit: boolean;
   disabled: boolean;
@@ -228,7 +235,7 @@ function FreeBox({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const length = t(nights.open ? 'occupancy.nightsAtLeast' : 'stays.nights', { count: nights.count });
+  const length = t(nights.until ? 'stays.nights' : 'occupancy.nightsAtLeast', { count: nights.count });
   return (
     <Pressable
       accessibilityRole={canEdit ? 'button' : undefined}
@@ -251,11 +258,19 @@ function FreeBox({
       <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>
         {length}
       </Text>
+      {nights.until ? (
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[type.caption, { color: colors.textMuted }]}>
+          {t('occupancy.nextGuest', { day: dayText(nights.until) })}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const METER = 5;
+const BOX_BORDER = 1.5;
+// What a box's text loses on each side.
+const BOX_EDGE = space.sm + BOX_BORDER;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, gap: space.sm },
@@ -273,7 +288,7 @@ const styles = StyleSheet.create({
   // Every box has an edge of the same width (see-through on a filled one), so the texts line up.
   box: {
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: BOX_BORDER,
     borderColor: 'transparent',
     paddingHorizontal: space.sm,
     paddingVertical: space.sm,

@@ -402,6 +402,7 @@
     "free": "Boş",
     "nightsAtLeast": "{{count}}+ gece",
     "checkOut": "Çıkış {{day}}",
+    "nextGuest": "Gelen {{day}}",
     "freeRoomLabel": "{{room}}, boş, {{nights}}",
     "newFreeRoomLabel": "{{room}}, boş, {{nights}}. Yeni rezervasyon için dokunun."
   },
