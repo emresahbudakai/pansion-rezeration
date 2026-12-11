@@ -29,18 +29,18 @@ test('every kind has an icon or a distinct pattern', () => {
   for (const palette of [light, dark]) {
     for (const kind of kinds) {
       const s = kindStyle(kind, palette);
-      expect(s.icon !== null || s.dashed || s.striped).toBe(true);
+      expect(s.icon !== null || s.dashed || s.tentative).toBe(true);
     }
     const tuples = kinds.map((k) => {
       const s = kindStyle(k, palette);
-      return JSON.stringify([s.icon, s.dashed, s.striped, s.color]);
+      return JSON.stringify([s.icon, s.dashed, s.tentative, s.color]);
     });
     expect(new Set(tuples).size).toBe(kinds.length);
   }
 });
 
-test('optionExpired is striped with the attention colour', () => {
+test('optionExpired is tentative (dashed on the calendar) with the attention colour', () => {
   const s = kindStyle('optionExpired', light);
-  expect(s.striped).toBe(true);
+  expect(s.tentative).toBe(true);
   expect(s.color).toBe(light.status.attention.color);
 });

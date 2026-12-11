@@ -387,12 +387,24 @@
     "restore": "Silmekten vazgeç"
   },
   "occupancy": {
-    "viewTable": "Tablo",
+    "viewTable": "Çizelge",
+    "viewDay": "Gün",
     "viewSearch": "Ara",
     "views": "Görünüm",
     "prevPeriod": "Önceki 30 gün",
     "nextPeriod": "Sonraki 30 gün",
-    "today": "Bugün"
+    "today": "Bugün",
+    "dayIsToday": "{{day}}, bugün",
+    "freeShort": "{{count}} boş",
+    "fullShort": "Dolu",
+    "freeRooms": "{{count}} oda boş",
+    "noFreeRooms": "Boş oda yok",
+    "barDetail": "{{people}}, {{nights}}",
+    "free": "Boş",
+    "nightsAtLeast": "{{count}}+ gece",
+    "checkOut": "Çıkış {{day}}",
+    "freeRoomLabel": "{{room}}, boş, {{nights}}",
+    "newFreeRoomLabel": "{{room}}, boş, {{nights}}. Yeni rezervasyon için dokunun."
   },
   "today": {
     "arrivals": "Bugün gelecekler",

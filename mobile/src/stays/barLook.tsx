@@ -1,47 +1,33 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
 
 import type { Palette } from '@/theme/colors';
 import { FILL } from '@/ui/StatusBadge';
 
 import { kindStyle, type StayKind } from './visual';
 
-const BAR_BORDER = 1.5;
-const STRIPE_COUNT = 60;
-const STRIPE_STEP = 8;
+const DASH_WIDTH = 1.5;
 
-type BarLook = { icon: string | null; textColor: string; striped: boolean; box: ViewStyle };
+type BarLook = { icon: string | null; textColor: string; box: ViewStyle };
 
-/** How a stay's bar is painted. The grid and its legend both use it, so the legend always shows the real bar. */
+/** How a stay is painted. The grid's bars, the day's room boxes and the legend all use it, so the legend shows the real thing. */
 export function barLook(kind: StayKind, colors: Palette): BarLook {
-  const style = kindStyle(kind, colors);
+  // Checked-out (and cancelled) stays are only a thin outline with muted text.
+  if (kind === 'checkedOut' || kind === 'cancelled') {
+    return {
+      icon: null,
+      textColor: colors.textMuted,
+      box: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.textMuted },
+    };
+  }
   const { fill, onFill } = colors.status[FILL[kind]];
-  // Checked-out (and cancelled) stays are only an outline: transparent, dashed edge, muted text.
-  const faded = kind === 'checkedOut' || kind === 'cancelled';
+  const style = kindStyle(kind, colors);
   return {
-    icon: style.icon,
-    textColor: faded ? colors.textMuted : onFill,
-    striped: style.striped,
+    // Waiting reads from its pale fill, an option from its dashed edge; the rest carry a symbol.
+    icon: kind === 'confirmed' || kind === 'option' ? null : style.icon,
+    textColor: onFill,
     box: {
-      backgroundColor: faded ? 'transparent' : fill,
-      ...(faded || style.striped
-        ? { borderWidth: BAR_BORDER, borderColor: style.color, borderStyle: faded ? 'dashed' : 'solid' }
-        : null),
+      backgroundColor: fill,
+      ...(style.tentative ? { borderWidth: DASH_WIDTH, borderColor: onFill, borderStyle: 'dashed' } : null),
     },
   };
 }
-
-/** Thin vertical stripes behind the text (spec 5.3 "çizgili desen"); clipped by the bar's overflow. */
-export function Stripes({ color }: { color: string }) {
-  return (
-    <View testID="stripes" pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.stripes}>
-      {Array.from({ length: STRIPE_COUNT }, (_, i) => (
-        <View key={i} style={[styles.stripe, { left: i * STRIPE_STEP, backgroundColor: color }]} />
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  stripes: StyleSheet.absoluteFill,
-  stripe: { position: 'absolute', top: 0, bottom: 0, width: 2, opacity: 0.2 },
-});

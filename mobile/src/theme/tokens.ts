@@ -15,6 +15,8 @@ export const type = {
   body: { fontSize: 15, fontWeight: '400' },
   bodyStrong: { fontSize: 15, fontWeight: '600' },
   label: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6 },
+  /** The guest's name on a calendar bar or room box. */
+  bar: { fontSize: 13, fontWeight: '600' },
   caption: { fontSize: 12, fontWeight: '400' },
   small: { fontSize: 11, fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
