@@ -5,7 +5,7 @@ import type { Palette } from '@/theme/colors';
 import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { ActionButtons, type Action } from './ActionButtons';
+import { ActionStrip, STRIP_BORDER, type Action } from './ActionStrip';
 import { Icon, type IconName } from './Icon';
 
 export type BoxTone = 'plain' | 'attention' | 'option' | 'unpaid' | 'done';
@@ -27,9 +27,7 @@ export type Box = {
   actions?: Action[];
 };
 
-const BORDER = 1.5;
 const PLATE = 28;
-const POINTER = 12;
 
 // A large font gets the whole width.
 const boxesPerRow = (fontScale: number) => (fontScale > 1.3 ? 1 : 2);
@@ -37,7 +35,7 @@ const boxesPerRow = (fontScale: number) => (fontScale > 1.3 ? 1 : 2);
 /** The width a box leaves for its texts, on a screen with the usual side padding. */
 export function boxTextWidth(windowWidth: number, fontScale: number): number {
   const perRow = boxesPerRow(fontScale);
-  return (windowWidth - space.lg * 2 - space.sm * (perRow - 1)) / perRow - (space.md + BORDER) * 2;
+  return (windowWidth - space.lg * 2 - space.sm * (perRow - 1)) / perRow - (space.md + STRIP_BORDER) * 2;
 }
 
 const toneColor = (tone: BoxTone, colors: Palette): string =>
@@ -128,37 +126,13 @@ function BoxView({ box, open }: { box: Box; open: boolean }) {
   );
 }
 
-/** `pointAt`: where the open box's middle is, 0-1 of the width. */
-function ActionStrip({ actions, pointAt }: { actions: Action[]; pointAt: number }) {
-  const { colors } = useTheme();
-  const edge = { backgroundColor: colors.surface, borderColor: colors.primary };
-  return (
-    <View testID="box-actions" style={[styles.strip, edge]}>
-      <View style={[styles.pointer, edge, { left: `${pointAt * 100}%` }]} />
-      <ActionButtons actions={actions} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   grid: { gap: space.sm },
   row: { flexDirection: 'row', gap: space.sm },
   // As wide as a box: with flex, the padding and the edge count on top.
-  spacer: { flex: 1, paddingHorizontal: space.md + BORDER },
-  box: { flex: 1, borderWidth: BORDER, borderRadius: radius.md, padding: space.md, paddingTop: space.sm },
+  spacer: { flex: 1, paddingHorizontal: space.md + STRIP_BORDER },
+  box: { flex: 1, borderWidth: STRIP_BORDER, borderRadius: radius.md, padding: space.md, paddingTop: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.xs },
   plate: { minHeight: PLATE, minWidth: PLATE, flexShrink: 1, paddingHorizontal: space.sm, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   tag: { flexShrink: 1 },
-  strip: { flexDirection: 'row', borderWidth: BORDER, borderRadius: radius.md, padding: space.xs },
-  // A square turned on its corner, half of it over the strip's top edge.
-  pointer: {
-    position: 'absolute',
-    top: -(POINTER / 2 + BORDER),
-    width: POINTER,
-    height: POINTER,
-    marginLeft: -POINTER / 2,
-    borderTopWidth: BORDER,
-    borderLeftWidth: BORDER,
-    transform: [{ rotate: '45deg' }],
-  },
 });

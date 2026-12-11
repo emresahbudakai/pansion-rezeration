@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { FlatList, Linking } from 'react-native';
 
 import '@/i18n';
-import { light } from '@/theme/colors';
 
 import Guests from '../../app/(app)/(tabs)/(guests)/guests';
 
@@ -135,33 +134,15 @@ test('a viewer cannot book', async () => {
   expect(actionLabels()).toEqual(['Detay, Ali Veli', 'Ara, Ali Veli', 'WhatsApp, Ali Veli']);
 });
 
-test('the letters at the side appear when the list does not fit, and jump to a letter', async () => {
+test('actions that would open below the edge are scrolled into view', async () => {
   const scrollTo = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
   await render(wrap(<Guests />));
   await settle(0);
-  const root = screen.getByTestId('guest-book-root');
-  const layout = (height: number) => fireEvent(root, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height } } });
-  await layout(5000);
-  const index = () => screen.queryByTestId('letter-index', { includeHiddenElements: true });
-  expect(index()).toBeNull();
-  await layout(100);
-  // Two letters, 20 high each: the second one.
-  await fireEvent(index()!, 'responderGrant', { nativeEvent: { locationY: 30 } });
-  expect(scrollTo).toHaveBeenLastCalledWith({ offset: expect.any(Number), animated: false });
-  expect(scrollTo.mock.calls.at(-1)![0].offset).toBeGreaterThan(0);
-  const calls = scrollTo.mock.calls.length;
-  await fireEvent(index()!, 'responderMove', { nativeEvent: { locationY: 35 } }); // the same letter
-  expect(scrollTo).toHaveBeenCalledTimes(calls);
-  await fireEvent(index()!, 'responderMove', { nativeEvent: { locationY: -10 } });
-  expect(scrollTo).toHaveBeenLastCalledWith({ offset: 0, animated: false });
-
-  // Scrolling moves the marked letter.
-  const letterColor = (letter: string) => within(index()!).getByText(letter, { includeHiddenElements: true });
-  expect(letterColor('A')).toHaveStyle({ color: light.primary });
-  await fireEvent.scroll(screen.getByTestId('guest-book'), {
-    nativeEvent: { contentOffset: { x: 0, y: 2000 }, contentSize: { width: 300, height: 2100 }, layoutMeasurement: { width: 300, height: 100 } },
-  });
-  expect(letterColor('Ş')).toHaveStyle({ color: light.primary });
+  await fireEvent(screen.getByTestId('guest-book-root'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 320 } } });
+  await fireEvent.press(screen.getByLabelText(/^Ali Veli, 0532/));
+  expect(scrollTo).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText(/^Şule Er, /));
+  expect(scrollTo).toHaveBeenCalledTimes(1);
   scrollTo.mockRestore();
 });
 

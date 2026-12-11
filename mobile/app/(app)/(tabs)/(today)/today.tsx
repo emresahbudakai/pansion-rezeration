@@ -21,7 +21,7 @@ import { useStayMutation } from '@/stays/useStayMutation';
 import { stayKind } from '@/stays/visual';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Action } from '@/ui/ActionButtons';
+import type { Action } from '@/ui/ActionStrip';
 import { BoxGrid, boxTextWidth, type Box } from '@/ui/BoxGrid';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
