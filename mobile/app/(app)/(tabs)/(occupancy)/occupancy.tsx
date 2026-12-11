@@ -35,7 +35,7 @@ export default function Occupancy() {
   const { edit } = useCan();
   const [view, setView] = useState<OccupancyView>('table');
   // The window start of Çizelge and Gün; null = "the window starting today" (stays correct if the app is open past midnight).
-  // Kept here so the header's Bugün can reset it; opening the search resets it.
+  // Kept here so Çizelge's Bugün in the header can reset it; opening the search resets it.
   const [shifted, setShifted] = useState<string | null>(null);
   const grid = useRef<OccupancyGridHandle>(null);
 
@@ -77,7 +77,7 @@ export default function Occupancy() {
         right={
           <IconToggle<OccupancyView>
             accessibilityLabel={t('occupancy.views')}
-            action={view !== 'search' ? { icon: 'goToday', label: t('occupancy.today'), onPress: goToday } : undefined}
+            action={view === 'table' ? { icon: 'goToday', label: t('occupancy.today'), onPress: goToday } : undefined}
             options={[
               { key: 'table', icon: 'viewRows', label: t('occupancy.viewTable') },
               { key: 'day', icon: 'viewBoxes', label: t('occupancy.viewDay') },

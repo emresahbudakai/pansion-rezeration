@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -117,7 +117,7 @@ describe.each([
     );
     const box = within(screen.getByTestId('icon-toggle'));
     const action = box.getByRole('button', { name: 'Bugün' });
-    expect(Number(flat(action).height) + action.props.hitSlop.top + action.props.hitSlop.bottom).toBeGreaterThanOrEqual(hit.min);
+    expect(flat(action).height).toBeGreaterThanOrEqual(hit.min);
     await fireEvent.press(action);
     expect(onPress).toHaveBeenCalledTimes(1);
     await fireEvent.press(box.getByRole('tab', { name: 'Ara' }));
@@ -126,7 +126,19 @@ describe.each([
     expect(picked.backgroundColor).toBe(colors.primary);
     // Without this Android loses the corners when a view is picked later.
     expect(screen.getByTestId('icon-toggle-picked').props.collapsable).toBe(false);
-    expect(Number(picked.borderRadius) + space.xs).toBe(flat(screen.getByTestId('icon-toggle')).borderRadius);
+    expect(Number(picked.borderRadius) + space.xs).toBe(flat(screen.getByTestId('icon-toggle-box')).borderRadius);
+  });
+
+  test('IconToggle: the action fills while it is pressed', async () => {
+    const onPress = jest.fn();
+    await render(
+      <IconToggle accessibilityLabel="Görünüm" options={[]} value="a" onChange={jest.fn()} action={{ icon: 'goToday', label: 'Bugün', onPress }} />,
+    );
+    const square = () => flat(screen.getByTestId('icon-toggle-action')).backgroundColor;
+    expect(square()).toBeUndefined();
+    const action = screen.getByRole('button', { name: 'Bugün' });
+    await fireEvent(action, 'responderGrant', { persist: () => {}, nativeEvent: { pageX: 0, pageY: 0 }, currentTarget: { measure: jest.fn() } });
+    await waitFor(() => expect(square()).toBe(colors.primary));
   });
 
   test('Segmented marks the selected tab and reports changes', async () => {
