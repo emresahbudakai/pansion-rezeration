@@ -2035,6 +2035,46 @@
         }
       }
     },
+    "/api/pensions/{pid}/guests" : {
+      "get" : {
+        "tags" : [ "Guests" ],
+        "operationId" : "listGuests",
+        "parameters" : [ {
+          "name" : "pid",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GuestSummary"
+                  }
+                }
+              }
+            }
+          },
+          "default" : {
+            "description" : "Error",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pensions/{pid}/availability" : {
       "get" : {
         "tags" : [ "Occupancy" ],

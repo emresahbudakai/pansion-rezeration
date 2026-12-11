@@ -119,6 +119,26 @@ class GuestLookupAndSearchTest extends ApiTestBase {
     }
 
     @Test
+    void listShowsEveryGuestOfThePensionByName() throws Exception {
+        Setup a = newPension();
+        Setup b = newPension();
+        for (int i = 10; i < 35; i++) {
+            insertGuest(a, "Misafir " + i, "+9053212345" + i);
+        }
+        insertGuest(a, "Şule", null);
+        insertGuest(a, "Ali", "+905331234567");
+        insertGuest(b, "Başka Pansiyon", "+905321234567");
+        UUID gone = insertGuest(a, "Ali Gone", null);
+        jdbc.update("update guest set anonymized_at = now() where id = ?", gone);
+        getJson(a.token(), base(a)).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(27))) // not cut at the search limit
+                .andExpect(jsonPath("$[0].name").value("Ali"))
+                .andExpect(jsonPath("$[0].phone").value("+905331234567"))
+                .andExpect(jsonPath("$[26].name").value("Şule"));
+        getJson(b.token(), base(a)).andExpect(status().isNotFound());
+    }
+
+    @Test
     void searchValidatesQueryLength() throws Exception {
         Setup s = newPension();
         postJson(s.token(), base(s) + "/search", "{\"query\":\"\"}").andExpect(status().isBadRequest());

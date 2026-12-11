@@ -35,6 +35,12 @@ public class GuestController {
         this.service = service;
     }
 
+    @Operation(operationId = "listGuests")
+    @GetMapping
+    List<GuestSummary> list(@PathVariable UUID pid) {
+        return service.list(pid);
+    }
+
     @Operation(operationId = "lookupGuest")
     @PostMapping("/lookup")
     LookupResponse lookup(@PathVariable UUID pid, @Valid @RequestBody LookupRequest request) {

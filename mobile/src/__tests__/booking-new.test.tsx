@@ -848,6 +848,24 @@ test('Vazgeç (bottom) and the back arrow close an untouched form, and ask first
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(3));
 });
 
+test('opened for a guest: the number is there, name and note come from the record, and leaving does not ask', async () => {
+  lookupResult = () => ok({ guest: { id: 'G1', name: 'Fatma Yılmaz', phone: '+905321112233', note: 'Konyalı', visitCount: 2 } });
+  mockParams = { phone: '905321112233' };
+  await render(wrap(<NewStay />));
+  expect(await screen.findByText('2 kez geldi')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Telefon')).toHaveDisplayValue('0532 111 22 33');
+  expect(screen.getByLabelText('Misafir adı')).toHaveDisplayValue('Fatma Yılmaz');
+  expect(screen.getByLabelText('Not')).toHaveDisplayValue('Konyalı');
+  expect(lookupCalls()).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(screen.queryByText('Değişiklikler kaydedilmeyecek')).toBeNull();
+  expect(mockBack).toHaveBeenCalledTimes(1);
+
+  await fireEvent.changeText(screen.getByLabelText('Not'), 'Konyalı, sessiz oda');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }));
+  expect(screen.getByText('Değişiklikler kaydedilmeyecek')).toBeOnTheScreen();
+});
+
 test('adding a room collapses the others to one line; tapping a line opens it', async () => {
   const checkIn = addDays(today(), 1);
   mockParams = { roomId: 'r-1', checkIn, checkOut: addDays(checkIn, 3) };

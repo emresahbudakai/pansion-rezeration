@@ -72,6 +72,14 @@ public class GuestService {
         return found.isEmpty() ? null : found.get(0);
     }
 
+    /** Every non-anonymized guest of the pension, by name (the guest book). */
+    @Transactional(readOnly = true)
+    public List<GuestSummary> list(UUID pensionId) {
+        access.require(pensionId, Role.VIEWER);
+        return jdbc.query(SUMMARY_SELECT + " where g.pension_id = ? and g.anonymized_at is null"
+                + " order by g.name_search, g.name, g.id", GuestService::summary, pensionId);
+    }
+
     /**
      * Up to 20 non-anonymized guests, by name. Matches the folded name; when the query holds at least 3
      * digits it also matches phones containing the digits (leading zeros dropped, as typed nationally).

@@ -34,7 +34,7 @@ import {
   zonedDateTimeToIso,
 } from '@/stays/dates';
 import { GUEST_NAME_MAX, GUEST_NOTE_MAX, STAY_NIGHTS_MAX, maxGuests } from '@/stays/limits';
-import { formatPhoneInput, limitPhoneDigits } from '@/stays/phone';
+import { formatPhoneInput, limitPhoneDigits, phoneText } from '@/stays/phone';
 import { usePhoneCheck } from '@/stays/usePhoneCheck';
 import { useStayMutation } from '@/stays/useStayMutation';
 import { space, type } from '@/theme/tokens';
@@ -62,7 +62,7 @@ import { RoomPickTile, isTaken, roomsFreeQuery, useRoomTaken } from '@/stays/roo
 type Room = components['schemas']['RoomDto'];
 type Pension = components['schemas']['PensionDto'];
 type Guest = components['schemas']['GuestSummary'];
-type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string };
+type Params = { roomId?: string; checkIn?: string; checkOut?: string; rooms?: string; guests?: string; /** A known guest's number, digits only with the country's. */ phone?: string };
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_GUESTS = 2;
@@ -153,10 +153,11 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   const [today] = useState(() => todayIn(tz));
   const [initial] = useState(() => initialValues(params, rooms, today));
 
-  const [phone, setPhone] = useState('');
+  const [initialPhone] = useState(() => (params.phone ? phoneText(`+${params.phone}`, pension.countryCode) : ''));
+  const [phone, setPhone] = useState(initialPhone);
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
-  const [known, setKnown] = useState<{ phone: string; visitCount: number } | null>(null);
+  const [known, setKnown] = useState<Guest | null>(null);
   const [checkIn, setCheckIn] = useState(initial.checkIn);
   const [checkOut, setCheckOut] = useState(initial.checkOut);
   const [lines, setLines] = useState<RoomLine[]>(initial.lines);
@@ -200,7 +201,7 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
           setKnown(null);
           return null;
         }
-        setKnown({ phone: value, visitCount: guest.visitCount });
+        setKnown({ ...guest, phone: value });
         // Only empty fields are filled: what the owner typed wins.
         setName((n) => (n.trim() === '' ? guest.name : n));
         setNote((n) => (n.trim() === '' ? (guest.note ?? '') : n));
@@ -220,9 +221,9 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   useEffect(() => {
     typedPhone.current = phone;
     if (phone.replace(/\D/g, '').length < LOOKUP_DIGITS) return;
-    const timer = setTimeout(() => lookUpQuietly(phone), LOOKUP_DELAY_MS);
+    const timer = setTimeout(() => lookUpQuietly(phone), phone === initialPhone ? 0 : LOOKUP_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [phone, lookUpQuietly]);
+  }, [phone, initialPhone, lookUpQuietly]);
 
   // --- which rooms are taken: on the common dates (also for the room picker), and per room with its own dates ---
   const availability = useQuery({ ...roomsFreeQuery(pensionId, { checkIn, checkOut }), enabled: lines.length > 0 || adding });
@@ -320,10 +321,12 @@ function Form({ pensionId, pension, rooms, params }: { pensionId: string; pensio
   if (lines.length === 0) missing.push(t('stays.missingRoom'));
   if (askPresent && guestPresent === null) missing.push(t('stays.missingGuestPresent'));
   const canSave = missing.length === 0 && depositOk;
+  // Opened for a known guest: what the lookup filled in is not the owner's typing.
+  const given = initialPhone !== '' && known?.phone === initialPhone ? known : null;
   const dirty =
-    phone !== '' ||
-    name !== '' ||
-    note !== '' ||
+    phone !== initialPhone ||
+    name !== (given?.name ?? '') ||
+    note !== (given?.note ?? '') ||
     checkIn !== initial.checkIn ||
     checkOut !== initial.checkOut ||
     JSON.stringify(lines) !== JSON.stringify(initial.lines) ||
