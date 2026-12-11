@@ -17,7 +17,7 @@ import { callUrl, whatsAppUrl } from '@/stays/phone';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import type { Action } from '@/ui/ActionButtons';
+import type { Action } from '@/ui/ActionStrip';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { RecentSearches } from '@/ui/RecentSearches';
