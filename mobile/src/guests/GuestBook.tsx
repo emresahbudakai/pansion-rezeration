@@ -52,7 +52,8 @@ export function GuestBook({ guests, lettered, query = '', countryCode, actionsOf
     );
     const heights = { guest: GUEST_HEIGHT * scale, letter: LETTER_HEIGHT * scale, actions: ACTIONS_HEIGHT + ACTIONS_TEXT_HEIGHT * scale };
     const starts = [0];
-    all.forEach((row, i) => starts.push(starts[i] + heights[row.kind]));
+    // The opened guest's frame keeps clear of the row above it.
+    all.forEach((row, i) => starts.push(starts[i] + heights[row.kind] + (row.kind === 'guest' && row.guest.id === openId ? space.sm : 0)));
     return {
       rows: all,
       offsets: starts,
@@ -97,33 +98,33 @@ export function GuestBook({ guests, lettered, query = '', countryCode, actionsOf
     const [before, match, after] = splitMatch(guest.name, query);
     const first = index === 0 || rows[index - 1].kind === 'letter';
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={[guest.name, phone, ...(visits ? [visits] : [])].join(', ')}
-        accessibilityState={{ expanded: open }}
-        onPress={() => {
-          setOpenId(open ? null : guest.id);
-          if (!open) onOpen?.();
-        }}
-        style={({ pressed }) => [
-          styles.guest,
-          size,
-          { backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
-          !first && !open && { borderTopWidth: 1, borderTopColor: colors.table.line },
-          open && [styles.open, { borderColor: colors.primary }],
-        ]}>
-        <View style={styles.texts}>
-          <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>
-            {before}
-            {match ? <Text style={{ backgroundColor: colors.status.option.fill, color: colors.status.option.onFill }}>{match}</Text> : null}
-            {after}
-          </Text>
-          <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>
-            {phone}
-          </Text>
-        </View>
-        {visits ? <Text style={[type.caption, { color: colors.textMuted }]}>{visits}</Text> : null}
-      </Pressable>
+      <View style={[size, !first && { borderTopWidth: 1, borderTopColor: colors.table.line }, open && styles.around]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={[guest.name, phone, ...(visits ? [visits] : [])].join(', ')}
+          accessibilityState={{ expanded: open }}
+          onPress={() => {
+            setOpenId(open ? null : guest.id);
+            if (!open) onOpen?.();
+          }}
+          style={({ pressed }) => [
+            styles.guest,
+            { backgroundColor: pressed ? colors.surfaceAlt : colors.surface },
+            open && [styles.open, { borderColor: colors.primary }],
+          ]}>
+          <View style={styles.texts}>
+            <Text numberOfLines={1} style={[type.bodyStrong, { color: colors.text }]}>
+              {before}
+              {match ? <Text style={{ backgroundColor: colors.status.option.fill, color: colors.status.option.onFill }}>{match}</Text> : null}
+              {after}
+            </Text>
+            <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>
+              {phone}
+            </Text>
+          </View>
+          {visits ? <Text style={[type.caption, { color: colors.textMuted }]}>{visits}</Text> : null}
+        </Pressable>
+      </View>
     );
   };
 
@@ -156,9 +157,10 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   card: { maxHeight: '100%', borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   letter: { justifyContent: 'center', paddingHorizontal: space.md },
-  guest: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md },
+  guest: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md },
   texts: { flex: 1 },
-  // A frame of its own; the texts stay where they were.
-  open: { marginHorizontal: space.xs, paddingHorizontal: space.md - space.xs - STRIP_BORDER, borderWidth: STRIP_BORDER, borderRadius: radius.md },
-  actions: { paddingHorizontal: space.xs, paddingVertical: space.sm },
+  // The same space around the frames on every side.
+  around: { paddingTop: space.sm, paddingHorizontal: space.sm },
+  open: { paddingHorizontal: space.sm, borderWidth: STRIP_BORDER, borderRadius: radius.md },
+  actions: { padding: space.sm },
 });
