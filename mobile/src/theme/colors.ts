@@ -18,8 +18,9 @@ export type Palette = {
   border: string;
   shadow: string;
   overlay: string;
-  /** The calendar table. cells: plain, in a shaded row or column, where the two cross; heads: the dates, in turn. */
-  table: { cells: readonly [string, string, string]; heads: readonly [string, string]; line: string };
+  /** The calendar table. cells: plain, in a shaded row or column, where the two cross; heads: the dates, in turn;
+   *  group: the band with a kat's name. */
+  table: { cells: readonly [string, string, string]; heads: readonly [string, string]; group: string; line: string };
   status: {
     option: StatusStyle;
     confirmed: StatusStyle;
@@ -48,7 +49,7 @@ export const light: Palette = {
   border: '#E3E8E4',
   shadow: 'rgba(22,37,30,0.10)',
   overlay: 'rgba(15,20,25,0.45)',
-  table: { cells: ['#FFFFFF', '#F2F6F3', '#E5EDE8'], heads: ['#E6EDE9', '#D9E4DD'], line: '#DDE4DF' },
+  table: { cells: ['#FFFFFF', '#F2F6F3', '#E5EDE8'], heads: ['#E6EDE9', '#D9E4DD'], group: '#CADBD1', line: '#DDE4DF' },
   status: {
     option: { color: '#8A5A12', icon: 'clock', fill: '#F6EBD7', onFill: '#7A4E0E' },
     confirmed: { color: '#4B5563', icon: null, fill: '#CFE6DA', onFill: '#17462F' },
@@ -75,7 +76,7 @@ export const dark: Palette = {
   border: '#252E38',
   shadow: 'transparent',
   overlay: 'rgba(0,0,0,0.6)',
-  table: { cells: ['#151C23', '#1C252E', '#24303B'], heads: ['#222C37', '#2C3946'], line: '#2A343F' },
+  table: { cells: ['#151C23', '#1C252E', '#24303B'], heads: ['#222C37', '#2C3946'], group: '#364655', line: '#2A343F' },
   status: {
     option: { color: '#E8C27A', icon: 'clock', fill: '#3A2E16', onFill: '#E8C27A' },
     confirmed: { color: '#AEB7C2', icon: null, fill: '#24443A', onFill: '#BFEBD8' },

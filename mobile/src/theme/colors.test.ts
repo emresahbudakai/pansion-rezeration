@@ -30,6 +30,7 @@ const pairs: [string, (c: Palette) => [string, string]][] = [
   ['primary on surfaceAlt', (c) => [c.primary, c.surfaceAlt]],
   // The calendar's darkest tones are the hardest to read on.
   ['text on a table cell', (c) => [c.text, c.table.cells[2]]],
+  ['text on a kat band', (c) => [c.text, c.table.group]],
   ['text on a table head', (c) => [c.text, c.table.heads[1]]],
   ['primary on a table head', (c) => [c.primary, c.table.heads[1]]],
   ['attention on a table head', (c) => [c.status.attention.color, c.table.heads[1]]],

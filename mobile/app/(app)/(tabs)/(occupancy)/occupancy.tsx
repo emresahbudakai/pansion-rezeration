@@ -77,7 +77,7 @@ export default function Occupancy() {
         right={
           <IconToggle<OccupancyView>
             accessibilityLabel={t('occupancy.views')}
-            action={view !== 'search' ? { title: t('occupancy.today'), onPress: goToday } : undefined}
+            action={view !== 'search' ? { icon: 'goToday', label: t('occupancy.today'), onPress: goToday } : undefined}
             options={[
               { key: 'table', icon: 'viewRows', label: t('occupancy.viewTable') },
               { key: 'day', icon: 'viewBoxes', label: t('occupancy.viewDay') },
