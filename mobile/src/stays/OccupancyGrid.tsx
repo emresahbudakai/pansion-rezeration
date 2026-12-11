@@ -102,11 +102,13 @@ export function OccupancyGrid({
     headerRef.current?.scrollTo({ x: e.nativeEvent.contentOffset.x, animated: false });
 
   const bodyWidth = sizes.dayWidth * days;
+  const { table } = colors;
+  const line = { borderColor: table.line };
 
   return (
     <View style={[styles.fill, stale && styles.stale]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={[styles.row, styles.head, { borderBottomColor: colors.border }]}>
-        <View testID="grid-corner" style={{ width: sizes.roomColWidth, height: sizes.headerHeight }} />
+        <View testID="grid-corner" style={{ width: sizes.roomColWidth, height: sizes.headerHeight, backgroundColor: table.heads[0] }} />
         <ScrollView ref={headerRef} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false}>
           <View style={[styles.row, { width: bodyWidth }]}>
             {columns.map((day, col) => {
@@ -116,8 +118,8 @@ export function OccupancyGrid({
                   key={day}
                   accessible
                   accessibilityLabel={[formatDay(day), ...(isToday ? [t('occupancy.today')] : []), freeText(free[col], t)].join(', ')}
-                  style={[styles.headCell, { width: sizes.dayWidth, height: sizes.headerHeight }]}>
-                  <Text numberOfLines={1} style={[type.caption, { color: colors.textMuted }]}>
+                  style={[styles.headCell, line, { width: sizes.dayWidth, height: sizes.headerHeight, backgroundColor: table.heads[col % 2] }]}>
+                  <Text numberOfLines={1} style={[type.caption, { color: colors.text }]}>
                     {isToday ? t('occupancy.today') : formatWeekday(day)}
                   </Text>
                   <View
@@ -147,13 +149,13 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.groupTitle, { height: heightOf(row) }]}>
+                  style={[styles.groupTitle, line, { height: heightOf(row) }]}>
                   {/* The title spans the column and the days (it overflows the narrow column), so the full kat name
                       shows and stays put while the days scroll sideways under it. Long names wrap. */}
                   <Text
                     accessibilityRole="header"
                     onLayout={(e) => onTitleLayout(row.key, e.nativeEvent.layout.height)}
-                    style={[type.bodyStrong, { width: gridWidth, color: colors.text }]}>
+                    style={[type.bodyStrong, { width: gridWidth - space.sm, color: colors.text }]}>
                     {row.group.name}
                   </Text>
                 </View>
@@ -161,7 +163,7 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.nameCell, { height: heightOf(row) }]}>
+                  style={[styles.nameCell, line, { height: heightOf(row), backgroundColor: table.cells[row.shaded ? 1 : 0] }]}>
                   <Text numberOfLines={1} accessibilityLabel={roomLabel(row.room.name)} style={[type.subheading, { color: colors.text }]}>
                     {row.room.name.trim()}
                   </Text>
@@ -174,12 +176,13 @@ export function OccupancyGrid({
               {rows.map((row) =>
                 row.kind === 'group' ? (
                   // Keeps the rows level with the room column, where the kat title is.
-                  <View key={row.key} testID={`grid-body-${row.key}`} style={{ height: heightOf(row) }} />
+                  <View key={row.key} testID={`grid-body-${row.key}`} style={[styles.bottomLine, line, { height: heightOf(row) }]} />
                 ) : (
                   <RoomRow
                     key={row.key}
                     testID={`grid-body-${row.key}`}
                     room={row.room}
+                    shaded={row.shaded}
                     roomBars={bars.get(row.room.id) ?? []}
                     columns={columns}
                     sizes={sizes}
@@ -204,6 +207,7 @@ export function OccupancyGrid({
 function RoomRow({
   testID,
   room,
+  shaded,
   roomBars,
   columns,
   sizes,
@@ -216,6 +220,7 @@ function RoomRow({
 }: {
   testID: string;
   room: GridRoom;
+  shaded: boolean;
   roomBars: Bar[];
   columns: string[];
   sizes: GridSizes;
@@ -229,8 +234,7 @@ function RoomRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const taken = occupiedColumns(roomBars);
-  // A check-out day is free, but the leaving guest's bar ends in the middle of it: no dot there.
-  const checkOuts = new Set(roomBars.map((b) => b.startCol + b.span));
+  const { table } = colors;
   return (
     <View testID={testID} style={[styles.row, { height: sizes.rowHeight }]}>
       {columns.map((day, col) => {
@@ -250,9 +254,11 @@ function RoomRow({
               date: formatDay(day),
             })}
             onPress={() => onEmptyCellPress(room.id, day)}
-            style={[styles.cell, { width: sizes.dayWidth }]}>
-            {covered || checkOuts.has(col) ? null : <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />}
-          </Pressable>
+            style={[
+              styles.cell,
+              { width: sizes.dayWidth, borderColor: table.line, backgroundColor: table.cells[(shaded ? 1 : 0) + (col % 2)] },
+            ]}
+          />
         );
       })}
       {roomBars.map((bar) => (
@@ -385,7 +391,6 @@ const BAR_INSET = 1.5;
 const BAR_GAP = 3;
 const ICON_WIDTH = 12;
 const DAY_CIRCLE = 32;
-const DOT = 4;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
@@ -394,12 +399,12 @@ const styles = StyleSheet.create({
   content: { paddingBottom: space.xxl * 3 },
   row: { flexDirection: 'row' },
   head: { borderBottomWidth: 1 },
-  nameCell: { paddingRight: space.xs, justifyContent: 'center' },
-  headCell: { alignItems: 'center', justifyContent: 'center' },
+  bottomLine: { borderBottomWidth: 1 },
+  nameCell: { paddingLeft: space.sm, paddingRight: space.xs, justifyContent: 'center', borderBottomWidth: 1 },
+  headCell: { alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1 },
   dayNumber: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  cell: { alignItems: 'center', justifyContent: 'center' },
-  dot: { width: DOT, height: DOT, borderRadius: radius.pill, opacity: 0.5 },
-  groupTitle: { justifyContent: 'flex-end', paddingBottom: space.xs },
+  cell: { borderLeftWidth: 1, borderBottomWidth: 1 },
+  groupTitle: { justifyContent: 'flex-end', paddingLeft: space.sm, paddingBottom: space.xs, borderBottomWidth: 1 },
   bar: {
     position: 'absolute',
     top: BAR_GAP,

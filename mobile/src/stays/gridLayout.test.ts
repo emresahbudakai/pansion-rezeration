@@ -37,3 +37,11 @@ test('sizes: rows and header grow with the font scale, never shrink below the ba
 test('sizes: a named room needs a wider room column than plain numbers', () => {
   expect(gridSizes(400, 1, ['101', 'Bahçe odası']).roomColWidth).toBeGreaterThan(gridSizes(400, 1, ['101', '102']).roomColWidth);
 });
+
+test('rows: every second room is shaded, each kat starts plain', () => {
+  const rows = gridRows([
+    { id: 'g-1', name: '1. Kat', isDefault: false, rooms: [room('101'), room('102'), room('103')] },
+    { id: 'g-2', name: '2. Kat', isDefault: false, rooms: [room('201')] },
+  ]);
+  expect(rows.map((r) => (r.kind === 'room' ? r.shaded : null))).toEqual([null, false, true, false, null, false]);
+});

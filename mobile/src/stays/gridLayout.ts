@@ -3,7 +3,7 @@ export type GridGroup = { id: string; name: string; isDefault: boolean; rooms: G
 
 export type GridRow =
   | { kind: 'group'; key: string; group: GridGroup }
-  | { kind: 'room'; key: string; room: GridRoom };
+  | { kind: 'room'; key: string; room: GridRoom; /** Rooms of a kat take turns, starting plain. */ shaded: boolean };
 
 /** Day columns that fit on screen: five and the edge of the next one, which shows that the days scroll. */
 export const VISIBLE_DAYS = 5.3;
@@ -44,7 +44,7 @@ export function gridRows(groups: GridGroup[]): GridRow[] {
   const rows: GridRow[] = [];
   for (const group of groups) {
     if (!group.isDefault) rows.push({ kind: 'group', key: `group-${group.id}`, group });
-    for (const room of group.rooms) rows.push({ kind: 'room', key: `room-${room.id}`, room });
+    group.rooms.forEach((room, i) => rows.push({ kind: 'room', key: `room-${room.id}`, room, shaded: i % 2 === 1 }));
   }
   return rows;
 }

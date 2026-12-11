@@ -16,10 +16,10 @@ import { Checkbox } from './Checkbox';
 import { ChoiceChip, ChoiceChipGroup } from './ChoiceChip';
 import { Fab } from './Fab';
 import { IconButton } from './IconButton';
+import { IconToggle } from './IconToggle';
 import { InfoRow } from './InfoRow';
 import { ListRow } from './ListRow';
 import { PersonHeader } from './PersonHeader';
-import { Pill } from './Pill';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionHeader } from './SectionHeader';
 import { Segmented } from './Segmented';
@@ -100,15 +100,31 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
   });
 
-  test('Pill is an outlined primary button, 44 dp tall to touch', async () => {
+  test('IconToggle: a text action and the views in one box, the picked one with the same soft corners', async () => {
+    const onChange = jest.fn();
     const onPress = jest.fn();
-    await render(<Pill title="Bugün" onPress={onPress} />);
-    const pill = screen.getByRole('button', { name: 'Bugün' });
-    expect(flat(pill).minHeight).toBeGreaterThanOrEqual(hit.min);
-    expect(flat(screen.getByTestId('pill'))).toMatchObject({ borderColor: colors.primary, borderWidth: 1.5 });
-    expect(flat(screen.getByText('Bugün')).color).toBe(colors.primary);
-    await fireEvent.press(pill);
+    await render(
+      <IconToggle
+        accessibilityLabel="Görünüm"
+        options={[
+          { key: 'a', icon: 'viewRows', label: 'Çizelge' },
+          { key: 'b', icon: 'search', label: 'Ara' },
+        ]}
+        value="a"
+        onChange={onChange}
+        action={{ title: 'Bugün', onPress }}
+      />,
+    );
+    const box = within(screen.getByTestId('icon-toggle'));
+    const action = box.getByRole('button', { name: 'Bugün' });
+    expect(flat(action).minHeight).toBeGreaterThanOrEqual(hit.min);
+    await fireEvent.press(action);
     expect(onPress).toHaveBeenCalledTimes(1);
+    await fireEvent.press(box.getByRole('tab', { name: 'Ara' }));
+    expect(onChange).toHaveBeenCalledWith('b');
+    const picked = flat(screen.getByTestId('icon-toggle-picked'));
+    expect(picked.backgroundColor).toBe(colors.primary);
+    expect(Number(picked.borderRadius) + space.xs).toBe(flat(screen.getByTestId('icon-toggle')).borderRadius);
   });
 
   test('Segmented marks the selected tab and reports changes', async () => {

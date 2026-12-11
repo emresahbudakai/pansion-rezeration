@@ -23,7 +23,6 @@ import { ErrorText } from '@/ui/ErrorText';
 import { Fab } from '@/ui/Fab';
 import { IconButton } from '@/ui/IconButton';
 import { IconToggle } from '@/ui/IconToggle';
-import { Pill } from '@/ui/Pill';
 import { Screen } from '@/ui/Screen';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
@@ -36,7 +35,7 @@ export default function Occupancy() {
   const { edit } = useCan();
   const [view, setView] = useState<OccupancyView>('table');
   // The window start of Çizelge and Gün; null = "the window starting today" (stays correct if the app is open past midnight).
-  // Kept here so the header's Bugün pill can reset it; opening the search resets it.
+  // Kept here so the header's Bugün can reset it; opening the search resets it.
   const [shifted, setShifted] = useState<string | null>(null);
   const grid = useRef<OccupancyGridHandle>(null);
 
@@ -76,19 +75,17 @@ export default function Occupancy() {
       <ScreenHeader
         title={t('tabs.occupancy')}
         right={
-          <View style={styles.headerRight}>
-            {view !== 'search' ? <Pill title={t('occupancy.today')} onPress={goToday} /> : null}
-            <IconToggle<OccupancyView>
-              accessibilityLabel={t('occupancy.views')}
-              options={[
-                { key: 'table', icon: 'viewRows', label: t('occupancy.viewTable') },
-                { key: 'day', icon: 'viewBoxes', label: t('occupancy.viewDay') },
-                { key: 'search', icon: 'search', label: t('occupancy.viewSearch') },
-              ]}
-              value={view}
-              onChange={choose}
-            />
-          </View>
+          <IconToggle<OccupancyView>
+            accessibilityLabel={t('occupancy.views')}
+            action={view !== 'search' ? { title: t('occupancy.today'), onPress: goToday } : undefined}
+            options={[
+              { key: 'table', icon: 'viewRows', label: t('occupancy.viewTable') },
+              { key: 'day', icon: 'viewBoxes', label: t('occupancy.viewDay') },
+              { key: 'search', icon: 'search', label: t('occupancy.viewSearch') },
+            ]}
+            value={view}
+            onChange={choose}
+          />
         }
       />
       {view === 'search' ? (
@@ -207,7 +204,6 @@ function Period({
 }
 
 const styles = StyleSheet.create({
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   fill: { flex: 1, gap: space.sm },
   periodBar: { flexDirection: 'row', alignItems: 'center' },
   periodTitle: { flex: 1, textAlign: 'center' },
