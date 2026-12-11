@@ -174,7 +174,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 
 ## Geri bildirim 8 (2026-12-11, 2 madde)
 
-- Yapıldı, `main`de; EAS Update ile henüz gönderilmedi; backend değişmedi: baş harfli yuvarlaklar her yerden kalktı (Bugün, Misafirler, Ekip, misafir / rezervasyon / ekip üyesi başlığı; `Avatar` silindi). Rezervasyon detayında dolu düğme yok, "Geldi" de diğerleri gibi çerçeveli.
+- Yapıldı, `main`de (81b7aba), EAS Update ile gönderildi (1.1.0, grup 47375ec6); backend değişmedi; telefonda henüz denenmedi: baş harfli yuvarlaklar her yerden kalktı (Bugün, Misafirler, Ekip, misafir / rezervasyon / ekip üyesi başlığı; `Avatar` silindi). Rezervasyon detayında dolu düğme yok, "Geldi" de diğerleri gibi çerçeveli.
 - Claude'un kararları: aynı sebeple "Kesinleştir" ve "Ödeme alındı" da dolu değil; "Geldi" / "Kesinleştir" yine en üstte. Takvim çubuğunda tam ad sığmayınca yazan baş harfler kaldı (yuvarlak değil, çubuğun yazısı).
 
 ## Mağaza hazırlığı
@@ -306,7 +306,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Geri bildirim 8 EAS Update ile gönderilir. Kullanıcı geri bildirim 6, 7 ve 8'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+1. Kullanıcı geri bildirim 6, 7 ve 8'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).
