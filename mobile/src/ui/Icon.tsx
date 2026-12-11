@@ -9,6 +9,7 @@ type IonName = ComponentProps<typeof Ionicons>['name'];
 const GLYPHS = {
   occupancy: 'calendar-outline',
   today: 'sunny-outline',
+  goToday: 'today-outline',
   viewRows: 'reorder-four-outline',
   viewBoxes: 'grid-outline',
   guests: 'people-outline',

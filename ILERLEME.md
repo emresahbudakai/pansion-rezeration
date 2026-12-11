@@ -184,6 +184,8 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Gün (`src/stays/DayRooms.tsx`): üstte gün şeridi, altta odalar 4'lü kutular (büyük yazıda 3'lü); boş kutuda kaç gece boş, dolu kutuda misafir ve çıkış günü.
 - Claude'un kararları: "Bekleniyor" her yerde açık yeşil (eskiden gri), opsiyon takvimde kesikli kenar; ay adı ve 30 gün okları iki görünümde de kaldı; 30 günlük pencerede gelen yoksa "30+ gece" gibi yazar.
 - Ek (82a1a84, grup 79162aa1; çizimi kullanıcı onayladı): Çizelge Excel gibi: noktalar yerine ince çizgiler, satırlar ve günler sırayla bir açık bir koyu (üç ton, `colors.table`). "Bugün" düğmesi görünüm ikonlarıyla aynı kutuda (`src/ui/IconToggle.tsx` `action`), seçili ikonun köşeleri dış kutu gibi yumuşak; `Pill` silindi. Ara açıkken "Bugün" görünmez (eskisi gibi).
+- Ek 2 (main'de, EAS Update HENÜZ gönderilmedi, kullanıcı onayı bekleniyor): "Bugün" artık ikon (`today-outline`, görünümlerden ince çizgiyle ayrı), sağ üst kutu 44 → 40 (dokunma alanı 44 kaldı), kat adları tablonun tam genişlikte, daha koyu tonlu satırı (`colors.table.group`).
+- Android tuzağı (gerçek telefonda çıktı, tarayıcı ve jest göstermez): arka planı olmayan `View` Android'de hiç oluşturulmaz; arka plan sonradan gelirse `View` sadece o değişiklikle kurulur ve `borderRadius` kaybolur (köşeli kutu). Rengi sonradan gelen yuvarlak `View`'a `collapsable={false}` ver (`Pressable`'da gerekmez).
 - Gözle kontrol için: bileşenler proje dışında react-native-web ile tarayıcıda çizildi (projeye paket eklenmedi). Telefonda henüz denenmedi.
 
 ## Mağaza hazırlığı

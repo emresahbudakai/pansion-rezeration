@@ -100,7 +100,7 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Önceki' })).toBeDisabled();
   });
 
-  test('IconToggle: a text action and the views in one box, the picked one with the same soft corners', async () => {
+  test('IconToggle: an action and the views in one box, the picked one with the same soft corners', async () => {
     const onChange = jest.fn();
     const onPress = jest.fn();
     await render(
@@ -112,18 +112,20 @@ describe.each([
         ]}
         value="a"
         onChange={onChange}
-        action={{ title: 'Bugün', onPress }}
+        action={{ icon: 'goToday', label: 'Bugün', onPress }}
       />,
     );
     const box = within(screen.getByTestId('icon-toggle'));
     const action = box.getByRole('button', { name: 'Bugün' });
-    expect(flat(action).minHeight).toBeGreaterThanOrEqual(hit.min);
+    expect(Number(flat(action).height) + action.props.hitSlop.top + action.props.hitSlop.bottom).toBeGreaterThanOrEqual(hit.min);
     await fireEvent.press(action);
     expect(onPress).toHaveBeenCalledTimes(1);
     await fireEvent.press(box.getByRole('tab', { name: 'Ara' }));
     expect(onChange).toHaveBeenCalledWith('b');
     const picked = flat(screen.getByTestId('icon-toggle-picked'));
     expect(picked.backgroundColor).toBe(colors.primary);
+    // Without this Android loses the corners when a view is picked later.
+    expect(screen.getByTestId('icon-toggle-picked').props.collapsable).toBe(false);
     expect(Number(picked.borderRadius) + space.xs).toBe(flat(screen.getByTestId('icon-toggle')).borderRadius);
   });
 

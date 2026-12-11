@@ -122,7 +122,9 @@ export function OccupancyGrid({
                   <Text numberOfLines={1} style={[type.caption, { color: colors.text }]}>
                     {isToday ? t('occupancy.today') : formatWeekday(day)}
                   </Text>
+                  {/* Not collapsable: see IconToggle; the circle moves to another day at midnight. */}
                   <View
+                    collapsable={false}
                     testID={isToday ? 'grid-today' : undefined}
                     style={[
                       styles.dayNumber,
@@ -149,7 +151,7 @@ export function OccupancyGrid({
                 <View
                   key={row.key}
                   testID={`grid-col-${row.key}`}
-                  style={[styles.groupTitle, line, { height: heightOf(row) }]}>
+                  style={[styles.groupTitle, line, { height: heightOf(row), backgroundColor: table.group }]}>
                   {/* The title spans the column and the days (it overflows the narrow column), so the full kat name
                       shows and stays put while the days scroll sideways under it. Long names wrap. */}
                   <Text
@@ -176,7 +178,7 @@ export function OccupancyGrid({
               {rows.map((row) =>
                 row.kind === 'group' ? (
                   // Keeps the rows level with the room column, where the kat title is.
-                  <View key={row.key} testID={`grid-body-${row.key}`} style={[styles.bottomLine, line, { height: heightOf(row) }]} />
+                  <View key={row.key} testID={`grid-body-${row.key}`} style={[styles.bottomLine, line, { height: heightOf(row), backgroundColor: table.group }]} />
                 ) : (
                   <RoomRow
                     key={row.key}
@@ -404,7 +406,7 @@ const styles = StyleSheet.create({
   headCell: { alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1 },
   dayNumber: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   cell: { borderLeftWidth: 1, borderBottomWidth: 1 },
-  groupTitle: { justifyContent: 'flex-end', paddingLeft: space.sm, paddingBottom: space.xs, borderBottomWidth: 1 },
+  groupTitle: { justifyContent: 'center', paddingLeft: space.sm, borderBottomWidth: 1 },
   bar: {
     position: 'absolute',
     top: BAR_GAP,

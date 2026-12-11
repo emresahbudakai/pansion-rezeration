@@ -558,3 +558,11 @@ test('the table shades every second day and room, and once more where they cross
     StyleSheet.flatten(screen.getByLabelText(new RegExp(`^${formatDay(addDays(today(), offset))}, .*oda boş`)).props.style).backgroundColor;
   expect([head(0), head(1), head(2)]).toEqual([light.table.heads[0], light.table.heads[1], light.table.heads[0]]);
 });
+
+test('a kat title is a band of the table, across the room column and the days', async () => {
+  await render(wrap(<Occupancy />));
+  await screen.findByText('Bahçe');
+  const bands = [...screen.getAllByTestId(/^grid-col-group-/), ...screen.getAllByTestId(/^grid-body-group-/)];
+  expect(bands.length).toBeGreaterThanOrEqual(2);
+  for (const band of bands) expect(StyleSheet.flatten(band.props.style).backgroundColor).toBe(light.table.group);
+});
