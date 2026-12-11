@@ -5,6 +5,13 @@ export const callUrl = (e164: string): string => `tel:${e164}`;
 
 export const whatsAppUrl = (e164: string): string => `https://wa.me/${e164.replace(/\D/g, '')}`;
 
+/** A stored number as it is read in the country: '0532 123 45 67' at home, '+49 …' for a foreign one. */
+export function phoneText(e164: string, countryCode: string | undefined): string {
+  const parsed = parsePhoneNumberFromString(e164);
+  if (!parsed) return e164;
+  return parsed.country === countryCode ? parsed.formatNational() : parsed.formatInternational();
+}
+
 export type PhoneProblem = 'tooShort' | 'invalid';
 
 /** Digits of a full national (mobile) number in the country, e.g. 10 for TR. */

@@ -9,6 +9,7 @@ import path from 'path';
 const SURFACES: Record<string, string> = {
   'src/stays/OccupancyGrid.tsx': 'a stay bar in the occupancy grid is a tappable chart surface, not a button',
   'src/stays/DayRooms.tsx': 'a day of the strip and a room box are tappable calendar surfaces, not buttons',
+  'src/guests/GuestBook.tsx': 'a guest of the book is a tappable list row that opens its actions',
   'src/stays/RoomCard.tsx': 'the collapsed room summary row is a tappable list row that expands the card',
 };
 

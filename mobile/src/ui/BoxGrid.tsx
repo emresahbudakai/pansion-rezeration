@@ -2,14 +2,13 @@ import { Fragment } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Palette } from '@/theme/colors';
-import { hit, radius, space, type } from '@/theme/tokens';
+import { radius, space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { ActionButtons, type Action } from './ActionButtons';
 import { Icon, type IconName } from './Icon';
 
 export type BoxTone = 'plain' | 'attention' | 'option' | 'unpaid' | 'done';
-
-export type BoxAction = { icon: IconName; title: string; accessibilityLabel: string; onPress: () => void; disabled?: boolean };
 
 export type Box = {
   key: string;
@@ -25,7 +24,7 @@ export type Box = {
   /** Without it the box only shows its texts. */
   onPress?: () => void;
   /** Opened under the box while it is the open one. */
-  actions?: BoxAction[];
+  actions?: Action[];
 };
 
 const BORDER = 1.5;
@@ -130,32 +129,13 @@ function BoxView({ box, open }: { box: Box; open: boolean }) {
 }
 
 /** `pointAt`: where the open box's middle is, 0-1 of the width. */
-function ActionStrip({ actions, pointAt }: { actions: BoxAction[]; pointAt: number }) {
+function ActionStrip({ actions, pointAt }: { actions: Action[]; pointAt: number }) {
   const { colors } = useTheme();
   const edge = { backgroundColor: colors.surface, borderColor: colors.primary };
   return (
     <View testID="box-actions" style={[styles.strip, edge]}>
       <View style={[styles.pointer, edge, { left: `${pointAt * 100}%` }]} />
-      {actions.map((a, i) => (
-        <Pressable
-          key={a.title}
-          accessibilityRole="button"
-          accessibilityLabel={a.accessibilityLabel}
-          accessibilityState={{ disabled: a.disabled ?? false }}
-          disabled={a.disabled}
-          onPress={a.onPress}
-          style={({ pressed }) => [
-            styles.action,
-            i > 0 && { borderLeftWidth: 1, borderLeftColor: colors.border },
-            pressed && { backgroundColor: colors.surfaceAlt },
-            a.disabled && styles.inactive,
-          ]}>
-          <Icon name={a.icon} color={colors.primary} />
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[type.bar, { color: colors.primary }]}>
-            {a.title}
-          </Text>
-        </Pressable>
-      ))}
+      <ActionButtons actions={actions} />
     </View>
   );
 }
@@ -181,6 +161,4 @@ const styles = StyleSheet.create({
     borderLeftWidth: BORDER,
     transform: [{ rotate: '45deg' }],
   },
-  action: { flex: 1, minHeight: hit.min + space.sm, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.xs / 2 },
-  inactive: { opacity: 0.45 },
 });

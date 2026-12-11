@@ -21,7 +21,8 @@ import { useStayMutation } from '@/stays/useStayMutation';
 import { stayKind } from '@/stays/visual';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { BoxGrid, boxTextWidth, type Box, type BoxAction } from '@/ui/BoxGrid';
+import type { Action } from '@/ui/ActionButtons';
+import { BoxGrid, boxTextWidth, type Box } from '@/ui/BoxGrid';
 import { Button } from '@/ui/Button';
 import { ErrorText } from '@/ui/ErrorText';
 import { FAB_SIZE, Fab } from '@/ui/Fab';
@@ -195,7 +196,7 @@ export default function Today() {
               ? t('today.checkInDay', { day: formatDayMonthWeekday(item.checkIn) })
               : t('occupancy.checkOut', { day: formatDayMonthWeekday(item.checkOut) }),
         };
-    const action = (title: string, icon: BoxAction['icon'], onPress: () => void, disabled = false): BoxAction => ({
+    const action = (title: string, icon: Action['icon'], onPress: () => void, disabled = false): Action => ({
       title,
       accessibilityLabel: t('today.buttonLabel', { action: title, room, guest: item.guestName }),
       icon,

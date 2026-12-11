@@ -15,6 +15,7 @@ const GLYPHS = {
   guests: 'people-outline',
   settings: 'settings-outline',
   add: 'add',
+  book: 'add-circle-outline',
   remove: 'remove',
   call: 'call-outline',
   whatsapp: 'logo-whatsapp',

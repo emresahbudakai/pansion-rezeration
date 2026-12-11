@@ -1,4 +1,4 @@
-import { callUrl, formatPhoneInput, limitPhoneDigits, phoneProblem, whatsAppUrl } from './phone';
+import { callUrl, formatPhoneInput, limitPhoneDigits, phoneProblem, phoneText, whatsAppUrl } from './phone';
 
 test('whatsapp url drops plus sign', () => {
   expect(whatsAppUrl('+905321234567')).toBe('https://wa.me/905321234567');
@@ -36,4 +36,10 @@ test('limitPhoneDigits caps the digit count by prefix', () => {
   expect(digits(limitPhoneDigits('5321234567890'))).toHaveLength(10);
   expect(limitPhoneDigits('0532-123-45-67-8')).toBe('0532-123-45-67');
   expect(limitPhoneDigits('0532 123')).toBe('0532 123');
+});
+
+test('phoneText writes a number as it is dialled at home, a foreign one with its country', () => {
+  expect(phoneText('+905321234567', 'TR')).toBe('0532 123 45 67');
+  expect(phoneText('+4915112345678', 'TR')).toBe('+49 1511 2345678');
+  expect(phoneText('abc', 'TR')).toBe('abc');
 });
