@@ -12,7 +12,6 @@ import { invitesQueryKey, membersQueryKey } from '@/settings/keys';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 import { ActionBar } from '@/ui/ActionBar';
-import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { ChoiceChip, ChoiceChipGroup } from '@/ui/ChoiceChip';
 import { ErrorText } from '@/ui/ErrorText';
@@ -127,7 +126,6 @@ export default function Team() {
               key={m.userId}
               title={m.name}
               subtitle={t(`roles.${m.role}`)}
-              left={<Avatar name={m.name} />}
               right={manage && m.role !== 'OWNER' ? <Icon name="chevronRight" /> : undefined}
               onPress={
                 manage && m.role !== 'OWNER'

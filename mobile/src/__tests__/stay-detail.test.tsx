@@ -519,22 +519,21 @@ describe.each([
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
   });
 
-  test('header, top row and one primary action, first of the buttons', async () => {
+  test('header, top row and the buttons, none of them filled', async () => {
     await render(wrap(<StayDetail />));
-    expect(await screen.findByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByText('+905321112233')).toBeOnTheScreen();
+    expect(await screen.findByText('+905321112233')).toBeOnTheScreen();
+    expect(screen.queryByText('AV', { includeHiddenElements: true })).toBeNull();
 
     const tiles = within(screen.getByTestId('action-tiles')).getAllByRole('button');
     expect(tiles.map((b) => b.props.accessibilityLabel)).toEqual(['Ara', 'WhatsApp', 'Paylaş']);
 
-    // The first action (Geldi) is the only filled button; İptal et is outlined red at the end.
+    // Geldi comes first but looks like the others; İptal et is outlined red at the end.
     const bar = screen.getByTestId('action-bar');
     const inBar = within(bar).getAllByRole('button');
     expect(inBar.map((b) => b.props.accessibilityLabel)).toEqual(['Geldi', 'Ödeme alındı', 'Uzat', 'Düzenle', 'İptal et']);
-    expect(flat(inBar[0]).backgroundColor).toBe(colors.primary);
     expect(flat(inBar[4]).backgroundColor).toBeUndefined();
     expect(flat(within(bar).getByText('İptal et')).color).toBe(colors.danger);
-    for (const name of ['Ödeme alındı', 'Uzat', 'Düzenle']) {
+    for (const name of ['Geldi', 'Ödeme alındı', 'Uzat', 'Düzenle']) {
       const button = screen.getByRole('button', { name });
       expect(flat(button).borderColor).toBe(colors.primary);
       expect(flat(button).backgroundColor).toBeUndefined();

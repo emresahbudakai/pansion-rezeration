@@ -291,29 +291,29 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
 
   const releaseOption = () => askCancel('OPTION_RELEASED', t('stays.action.releaseOption'));
   const markNoShow = () => askCancel('NO_SHOW', t('stays.action.noShow'));
-  const renderAction = (action: Action, variant: 'primary' | 'secondary') => {
+  const renderAction = (action: Action) => {
     switch (action) {
       case 'checkIn':
-        return <Button key={action} title={t('stays.action.checkIn')} variant={variant} fullWidth disabled={busy} onPress={checkIn} />;
+        return <Button key={action} title={t('stays.action.checkIn')} variant="secondary" fullWidth disabled={busy} onPress={checkIn} />;
       case 'undoCheckIn':
-        return <Button key={action} title={t('stays.action.undoCheckIn')} variant={variant} fullWidth disabled={busy} onPress={undoCheckIn} />;
+        return <Button key={action} title={t('stays.action.undoCheckIn')} variant="secondary" fullWidth disabled={busy} onPress={undoCheckIn} />;
       case 'payment':
         return (
           <Button
             key={action}
             title={stay.paymentReceived ? t('stays.action.paymentNotReceived') : t('stays.action.paymentReceived')}
-            variant={variant}
+            variant="secondary"
             fullWidth
             disabled={busy}
             onPress={() => setPayment(!stay.paymentReceived)}
           />
         );
       case 'confirmOption':
-        return <Button key={action} title={t('stays.action.confirmOption')} variant={variant} fullWidth disabled={busy} onPress={confirmOption} />;
+        return <Button key={action} title={t('stays.action.confirmOption')} variant="secondary" fullWidth disabled={busy} onPress={confirmOption} />;
       case 'extendOption':
         return (
           <View key={action} style={styles.panel}>
-            <Button title={t('stays.action.extendOption')} variant={variant} fullWidth disabled={busy} onPress={openOptionExpiry} />
+            <Button title={t('stays.action.extendOption')} variant="secondary" fullWidth disabled={busy} onPress={openOptionExpiry} />
             {optionOpen ? (
               <>
                 <DateField label={t('stays.optionUntilDay')} value={optionDay} minimumDay={today} onChange={setOptionDay} />
@@ -328,7 +328,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           <Button
             key={action}
             title={t('stays.action.releaseOption')}
-            variant={variant}
+            variant="secondary"
             fullWidth
             disabled={busy}
             onPress={releaseOption}
@@ -339,7 +339,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           <Button
             key={action}
             title={t('stays.action.noShow')}
-            variant={variant}
+            variant="secondary"
             fullWidth
             disabled={busy}
             onPress={markNoShow}
@@ -348,7 +348,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
       case 'extend':
         return (
           <View key={action} style={styles.panel}>
-            <Button title={t('stays.action.extend')} variant={variant} fullWidth disabled={busy} onPress={() => setExtendOpen((o) => !o)} />
+            <Button title={t('stays.action.extend')} variant="secondary" fullWidth disabled={busy} onPress={() => setExtendOpen((o) => !o)} />
             {extendOpen ? (
               <>
                 <Button title={t('stays.action.plusOneNight')} fullWidth disabled={busy} onPress={() => extendTo(addDays(stay.checkOut, 1))} />
@@ -368,7 +368,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
           <Button
             key={action}
             title={t('stays.action.edit')}
-            variant={variant}
+            variant="secondary"
             fullWidth
             onPress={() => router.push(`/stays/${stay.id}/edit`)}
           />
@@ -378,12 +378,10 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
         return null;
     }
   };
-  // One filled button first, only for a step forward: Geldi, then Kesinleştir, then an unpaid stay's
-  // "Ödeme alındı". Everything else (the payment reversal too) is outlined, in order, under it; "İptal et" is last.
+  // Every button is outlined, none stands out. A step forward (Geldi, else Kesinleştir) comes first; "İptal et" is last.
   const rest = actions.filter((a) => a !== 'share' && a !== 'cancel');
-  const forward = (a: Action) => (a === 'payment' ? !stay.paymentReceived : a === 'checkIn' || a === 'confirmOption');
-  const primary = (['checkIn', 'confirmOption', 'payment'] as const).find((a) => rest.includes(a) && forward(a));
-  const secondary = rest.filter((a) => a !== primary);
+  const first = (['checkIn', 'confirmOption'] as const).find((a) => rest.includes(a));
+  const ordered = first ? [first, ...rest.filter((a) => a !== first)] : rest;
   const canCancel = actions.includes('cancel');
   const hasBar = rest.length > 0 || canCancel;
   // A one-line refusal sits right above the bar's buttons; a conflict notice stays in the content.
@@ -396,8 +394,7 @@ function Detail({ pensionId, pension, stay, fetching }: { pensionId: string; pen
   ) : null;
   const actionBar = hasBar ? (
     <ActionBar message={shortError}>
-      {primary !== undefined ? renderAction(primary, 'primary') : null}
-      {secondary.map((a) => renderAction(a, 'secondary'))}
+      {ordered.map(renderAction)}
       {canCancel ? (
         <Button
           title={t('stays.action.cancel')}

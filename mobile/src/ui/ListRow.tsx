@@ -11,14 +11,12 @@ type Props = {
   subtitle?: string;
   onPress?: () => void;
   right?: ReactNode;
-  /** Avatar slot. */
-  left?: ReactNode;
   /** Overrides the label read from the texts (e.g. to add a status). */
   accessibilityLabel?: string;
 };
 
 /** One card per row; the list around the rows spaces them (gap: space.sm), no hairlines. */
-export function ListRow({ title, subtitle, onPress, right, left, accessibilityLabel }: Props) {
+export function ListRow({ title, subtitle, onPress, right, accessibilityLabel }: Props) {
   const { colors } = useTheme();
   const card = useCardStyle();
   return (
@@ -28,7 +26,6 @@ export function ListRow({ title, subtitle, onPress, right, left, accessibilityLa
       disabled={!onPress}
       onPress={onPress}
       style={[card, styles.row]}>
-      {left}
       <View style={styles.texts}>
         <Text style={[type.bodyStrong, { color: colors.text }]}>{title}</Text>
         {subtitle ? <Text style={[type.caption, { color: colors.textMuted }]}>{subtitle}</Text> : null}

@@ -1,6 +1,6 @@
 # İlerleme
 
-Son güncelleme: 2026-12-10
+Son güncelleme: 2026-12-11
 
 ## Şu anki aşama
 
@@ -57,9 +57,8 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Mobil: Android kanalı `reservations` (yüksek öncelik, titreşim), uygulama açıkken ses; "Bana bildirim gönder" anahtarı kalktı; saat seçici 1 saat kayma hatası düzeldi; gece çiplerine 10 eklendi; telefon rakam sınırı; boş yere dokununca klavye kapanır; sekmeye tekrar dokununca köke döner (zaten çalışıyordu, testle sabitlendi); Çıkacaklar'da "Geldi" yerine ödeme durumu; doluluk tablosu hizalı, tarih satırı ve oda sütunu sabit, 30 gün sağa kaydırma, "Bugün" düğmesi; aramada "Pansiyonda N kişilik oda yok" ve gece çipleri; kurulumda oda kartları 3'lü ızgara; "Grup" → "Kat", tek Odalar ekranı (kat başlığında "Adı düzenle" / "Bu kata oda ekle"); yeni rezervasyonda kapanan oda kartları ve "Bu odanın tarihleri farklı"; paylaş mesajı farklı tarihli odaları ayrı yazar; misafir aramasında son 5 arama (sadece telefonda, çıkışta silinir), ✕ ve "Geçmişi temizle".
 - Plan 9 (görsel tasarım, 11 task) yazıldı, uygulandı ve `main`e birleştirildi (2026-12-09): `docs/superpowers/plans/2026-12-09-plan-9-gorsel-tasarim.md`, spec ve taslaklar `docs/superpowers/specs/`. Her task ve sonda tüm dal incelendi. Mobil 642 jest testi geçiyor. İçerik:
   - Açık tema yeşil (ferah), koyu tema altın (premium); renk, yazı ve boşluk değerleri `src/theme/tokens.ts`te; kontrast testi en az 4.5:1.
-  - Ortak parçalar `src/ui/`: Button (primary / secondary / danger = kırmızı yazı / quiet = gri "Vazgeç"), ActionBar (alttaki sabit şerit: sadece düğmeler + en fazla bir kısa mesaj), Screen (tek kaydırma + şerit iskeleti), Card, TextField, Avatar, PersonHeader, ActionTile (Ara / WhatsApp / Paylaş), ChoiceChip(+Group), Checkbox, Pill, IconButton, Stepper, Sheet, InfoRow, Fab, Segmented vb. Ekranlarda renk/boyut sayısı yazmak stil testiyle yasak (PENDING listesi boş).
+  - Ortak parçalar `src/ui/`: Button (primary / secondary / danger = kırmızı yazı / quiet = gri "Vazgeç"), ActionBar (alttaki sabit şerit: sadece düğmeler + en fazla bir kısa mesaj), Screen (tek kaydırma + şerit iskeleti), Card, TextField, PersonHeader, ActionTile (Ara / WhatsApp / Paylaş), ChoiceChip(+Group), Checkbox, Pill, IconButton, Stepper, Sheet, InfoRow, Fab, Segmented vb. Ekranlarda renk/boyut sayısı yazmak stil testiyle yasak (PENDING listesi boş).
   - Sekme simgeleri (Ionicons). Bugün'de üstte küçük gün özeti. Doluluk: kat şeridinde tam ad, kutuda baş harfler, bugün sütunu işaretli, durum açıklaması. Formlar ve detaylar yeni düzende; her "Kaydet" aynı tam genişlik ana düğme, alttaki şeritte.
-  - Detayda ana düğme sadece ileri adım: Geldi, Kesinleştir ya da (ödenmemişse) Ödeme alındı.
 - Kullanılan sürümler: Spring Boot 4.2.0, Java 25, Maven 3.10.2, PostgreSQL 18 (Docker), springdoc 3.2.1, Testcontainers 2.0.5. Mobil: Expo SDK 58, React Native 0.88.1, TypeScript 6, Expo Router, TanStack Query, i18next.
 - GitHub deposu (private): https://github.com/emresahbudakai/pansion-rezeration. `main` push edildi (2026-12-03). Push emresahbudakai hesabıyla yapılır (bilgisayarda ayrıca emreesahbudak hesabı da kayıtlı, onun bu depoya izni yok). CI: `.github/workflows/backend.yml`.
 
@@ -172,6 +171,11 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
 - Ek (1e32e1d, grup d343c04a): takvim açıklaması çubukların küçük kopyası (ikisi de `src/stays/barLook.tsx` kullanır); "Çıktı" sadece geçmiş günlere bakarken, "Opsiyon süresi doldu" sadece ekranda öyle kayıt varken listelenir.
 - Ek (3bb94b0, grup 227e3d42; çizimi kullanıcı onayladı): yeni rezervasyonda "Rezervasyon türü: Kesin | Opsiyonlu" seçimi, Opsiyonlu'da bitiş günü ve saati yan yana, altta tek kaydet düğmesi ("Kaydet" / "Opsiyonlu kaydet"). Sebep: eskiden opsiyon süresi açıkken "Kaydet"e basınca opsiyon sessizce düşüyordu.
 - Ek (43a6643, grup b5e360da): ekipten çıkarılan kişinin uygulaması pansiyondan kendiliğinden çıkar. Pansiyon isteği 404 dönünce `/me` yeniden sorulur; üyelik yoksa önbellek ve arama geçmişi silinir, "Erişiminiz kaldırıldı" penceresi çıkar, başka pansiyonu varsa seçim, yoksa ilk kurulum ekranı açılır. Çıkarma özelliği zaten vardı (Ayarlar > Ekip > kişi > Ekipten çıkar). Opsiyon bildirimi ekranı uyandırmıyor: uygulama değil telefon ayarı (Samsung'da "Kısa" açılır pencere stili), kod değişmedi.
+
+## Geri bildirim 8 (2026-12-11, 2 madde)
+
+- Yapıldı, `main`de; EAS Update ile henüz gönderilmedi; backend değişmedi: baş harfli yuvarlaklar her yerden kalktı (Bugün, Misafirler, Ekip, misafir / rezervasyon / ekip üyesi başlığı; `Avatar` silindi). Rezervasyon detayında dolu düğme yok, "Geldi" de diğerleri gibi çerçeveli.
+- Claude'un kararları: aynı sebeple "Kesinleştir" ve "Ödeme alındı" da dolu değil; "Geldi" / "Kesinleştir" yine en üstte. Takvim çubuğunda tam ad sığmayınca yazan baş harfler kaldı (yuvarlak değil, çubuğun yazısı).
 
 ## Mağaza hazırlığı
 
@@ -302,7 +306,7 @@ Sonradan değiştirmesi zor olduğu için baştan kurulacaklar:
 
 ## Sıradaki adımlar
 
-1. Kullanıcı geri bildirim 6 ve 7'yi telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
+1. Geri bildirim 8 EAS Update ile gönderilir. Kullanıcı geri bildirim 6, 7 ve 8'i telefonda dener (1.1.0 APK kendi telefonunda kurulu); yeni geri bildirim varsa yapılır. Babanın telefonuna da 1.1.0 kurulur: https://expo.dev/accounts/emresahbudakai/projects/pansiyon/builds/34009fa1-bf91-4ef9-b165-1671559591a5
 2. Baba kullanmaya başlayınca: Railway ücretli plan + yedekler, geri yükleme denemesi (rehber Bölüm 3–4).
 3. Mağaza hazırlığı (kullanıcı istedi, 2026-12-10), sırayla: gizlilik politikası/KVKK sayfası, iOS ayarları (Google iOS kimliği `app.json`'da yer tutucu), mağaza görselleri. Sonra Apple Developer hesabı (kullanıcının kendi hesabı) ile TestFlight, en son Google Play kapalı testi.
 4. Babanın telefonundan pansiyonu kullanıcı kuracak (sahip: babanın Google hesabı).

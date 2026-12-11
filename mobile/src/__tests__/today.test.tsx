@@ -444,14 +444,13 @@ test('a failed availability query hides only the free-room box', async () => {
   expect(screen.queryByText('boş oda')).toBeNull();
 });
 
-test('segment labels carry no counts and rows show the guest initials', async () => {
+test('segment labels carry no counts and rows have no initials circle', async () => {
   data.arrivals = [item('S1', '101', 'Ali Veli')];
   await render(wrap(<Today />));
   await screen.findByText('Oda 101 · Ali Veli');
   expect(screen.getByText('Gelecekler')).toBeOnTheScreen();
   expect(screen.getByText('Çıkacaklar')).toBeOnTheScreen();
-  // The avatar is decorative (hidden from accessibility); the guest name stays in the row text.
-  expect(screen.getByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryByText('AV', { includeHiddenElements: true })).toBeNull();
 });
 
 test('editor sees the new-booking button, viewer does not', async () => {

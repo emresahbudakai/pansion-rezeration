@@ -13,7 +13,6 @@ import { GUEST_SEARCH_MAX } from '@/stays/limits';
 import { useRefreshOnFocus } from '@/stays/useRefreshOnFocus';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { Avatar } from '@/ui/Avatar';
 import { ErrorText } from '@/ui/ErrorText';
 import { Icon } from '@/ui/Icon';
 import { IconButton } from '@/ui/IconButton';
@@ -123,7 +122,6 @@ export default function Guests() {
                 <ListRow
                   key={g.id}
                   title={g.name}
-                  left={<Avatar name={g.name} />}
                   subtitle={g.phone ? t('guests.resultLine', { phone: g.phone, visits }) : visits}
                   onPress={() => {
                     remember(text);

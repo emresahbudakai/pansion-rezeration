@@ -10,7 +10,6 @@ import { hit, space, type } from '@/theme/tokens';
 
 import { ActionBar } from './ActionBar';
 import { ActionTile, ActionTileRow } from './ActionTile';
-import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card, useCardStyle } from './Card';
 import { Checkbox } from './Checkbox';
@@ -133,24 +132,8 @@ describe.each([
     expect(onChange).toHaveBeenCalledWith('b');
   });
 
-  test('Avatar shows initials in soft primary, or status colours for a kind', async () => {
-    const { rerender } = await render(<Avatar name="Mehmet Ali Karaosmanoğlu" />);
-    expect(flat(screen.getByText('MK', { includeHiddenElements: true })).color).toBe(colors.onPrimarySoft);
-    await rerender(<Avatar name="ismail özkan" kind="checkedIn" />);
-    expect(flat(screen.getByText('İÖ', { includeHiddenElements: true })).color).toBe(colors.status.checkedIn.onFill);
-  });
-
-  test('Avatar has two named sizes: md 40, lg 52', async () => {
-    const circle = () => screen.getByTestId('avatar', { includeHiddenElements: true });
-    const { rerender } = await render(<Avatar name="Ali Veli" />);
-    expect(flat(circle())).toMatchObject({ width: 40, height: 40 });
-    await rerender(<Avatar name="Ali Veli" size="lg" />);
-    expect(flat(circle())).toMatchObject({ width: 52, height: 52 });
-  });
-
-  test('PersonHeader: large initials, heading name, muted phone and detail line', async () => {
+  test('PersonHeader: heading name, muted phone and detail line', async () => {
     await render(<PersonHeader name="Mehmet Ali Karaosmanoğlu" phone="+905321112233" detail="3 kez geldi" />);
-    expect(screen.getByText('MK', { includeHiddenElements: true })).toBeOnTheScreen();
     const name = screen.getByRole('header', { name: 'Mehmet Ali Karaosmanoğlu' });
     expect(flat(name)).toMatchObject({ color: colors.text, fontSize: 20 });
     expect(screen.getByText('+905321112233')).toBeOnTheScreen();
@@ -202,17 +185,16 @@ describe.each([
     expect(flat(screen.getByText('Geldi')).color).toBe(colors.status.checkedIn.onFill);
   });
 
-  test('Card uses the surface, ListRow shows the left slot and stays a button', async () => {
+  test('Card uses the surface, ListRow stays a button', async () => {
     await render(
       <>
         <Card>
           <Text>{BODY}</Text>
         </Card>
-        <ListRow title="Ahmet" left={<Avatar name="Ahmet" />} onPress={jest.fn()} />
+        <ListRow title="Ahmet" onPress={jest.fn()} />
       </>,
     );
     expect(screen.getByRole('button', { name: /Ahmet/ })).toBeOnTheScreen();
-    expect(screen.getByText('A', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(flat(screen.getByTestId('card')).backgroundColor).toBe(colors.surface);
   });
 

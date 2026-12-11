@@ -306,11 +306,11 @@ test('viewerSeesNoGuestEdit', async () => {
   expect(open).toHaveBeenCalledWith('tel:+905321112233');
 });
 
-test('header matches the stay detail: avatar, name, phone and the Ara / WhatsApp tiles', async () => {
+test('header matches the stay detail: name, phone and the Ara / WhatsApp tiles', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(wrap(<GuestDetail />));
   expect(await screen.findByText('Ali Veli')).toBeOnTheScreen();
-  expect(screen.getByText('AV', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryByText('AV', { includeHiddenElements: true })).toBeNull();
   const tiles = within(screen.getByTestId('action-tiles'));
   expect(tiles.getByRole('button', { name: 'Ara' })).toBeOnTheScreen();
   expect(tiles.queryByRole('button', { name: 'Paylaş' })).toBeNull();

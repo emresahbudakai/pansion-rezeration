@@ -18,7 +18,6 @@ import { useStayMutation } from '@/stays/useStayMutation';
 import { stayKind } from '@/stays/visual';
 import { space, type } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { Avatar } from '@/ui/Avatar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { CardActions, type CardAction } from '@/ui/CardActions';
@@ -26,7 +25,7 @@ import { ErrorText } from '@/ui/ErrorText';
 import { FAB_SIZE, Fab } from '@/ui/Fab';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Segmented } from '@/ui/Segmented';
-import { FILL, StatusBadge } from '@/ui/StatusBadge';
+import { StatusBadge } from '@/ui/StatusBadge';
 import { roomLabel } from '@/stays/roomLabel';
 
 type Item = components['schemas']['TodayItem'];
@@ -157,14 +156,11 @@ export default function Today() {
       : [];
     return (
       <Card key={item.stayId} testID="today-card" onPress={() => router.push(`/stays/${item.stayId}`)} style={styles.card}>
-        <View style={styles.head}>
-          <Avatar name={item.guestName} kind={FILL[kind]} />
-          <View style={styles.texts}>
-            <Text style={[type.bodyStrong, { color: colors.text }]}>
-              {t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
-            </Text>
-            <Text style={[type.caption, { color: colors.textMuted }]}>{t('today.rowSubtitle', { people, nights })}</Text>
-          </View>
+        <View>
+          <Text style={[type.bodyStrong, { color: colors.text }]}>
+            {t('today.rowTitle', { room: roomLabel(item.roomName), guest: item.guestName })}
+          </Text>
+          <Text style={[type.caption, { color: colors.textMuted }]}>{t('today.rowSubtitle', { people, nights })}</Text>
         </View>
         {hasTags ? (
           <View style={styles.tags}>
@@ -315,7 +311,5 @@ const styles = StyleSheet.create({
   section: { gap: space.sm },
   attentionHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { gap: space.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  texts: { flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
 });

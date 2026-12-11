@@ -194,7 +194,7 @@ test('team: create sits in the action bar, members have chevrons; invite: share 
   await render(wrap(<Team />));
   await screen.findByText('Ayşe Hanım');
   expect(within(screen.getByTestId('action-bar')).getByRole('button', { name: 'Davet oluştur' })).toBeOnTheScreen();
-  expect(within(screen.getByRole('button', { name: /^A.*Ayşe Düzenleyici/ })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
+  expect(within(screen.getByRole('button', { name: /^Ayşe Düzenleyici/ })).getByTestId('icon-chevron-forward')).toBeOnTheScreen();
 });
 
 test('invite: share is outlined primary, revoke is danger', async () => {
