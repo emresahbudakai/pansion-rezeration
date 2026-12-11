@@ -183,6 +183,7 @@ Canlıya çıkışta nerede kaldık (2026-12-06):
   - Çizelge (`src/stays/OccupancyGrid.tsx`): çubuk giriş gününün ortasından çıkış gününün ortasına; her günün altında boş oda sayısı; solda sadece oda numarası (kullanıcı altına kişi sayısı istemedi); çubukta ad + "2 kişi, 3 gece", sığmazsa ilk ad, sonra baş harfler.
   - Gün (`src/stays/DayRooms.tsx`): üstte gün şeridi, altta odalar 4'lü kutular (büyük yazıda 3'lü); boş kutuda kaç gece boş, dolu kutuda misafir ve çıkış günü.
 - Claude'un kararları: "Bekleniyor" her yerde açık yeşil (eskiden gri), opsiyon takvimde kesikli kenar; ay adı ve 30 gün okları iki görünümde de kaldı; 30 günlük pencerede gelen yoksa "30+ gece" gibi yazar.
+- Ek (82a1a84, grup 79162aa1; çizimi kullanıcı onayladı): Çizelge Excel gibi: noktalar yerine ince çizgiler, satırlar ve günler sırayla bir açık bir koyu (üç ton, `colors.table`). "Bugün" düğmesi görünüm ikonlarıyla aynı kutuda (`src/ui/IconToggle.tsx` `action`), seçili ikonun köşeleri dış kutu gibi yumuşak; `Pill` silindi. Ara açıkken "Bugün" görünmez (eskisi gibi).
 - Gözle kontrol için: bileşenler proje dışında react-native-web ile tarayıcıda çizildi (projeye paket eklenmedi). Telefonda henüz denenmedi.
 
 ## Mağaza hazırlığı
